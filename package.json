@@ -28,7 +28,17 @@
     "seedance",
     "wan",
     "sora",
-    "short-video"
+    "short-video",
+    "cursor-skill",
+    "gemini-cli",
+    "openclaw",
+    "veo",
+    "jimeng",
+    "anti-drift",
+    "prompt-compiler",
+    "9-16-vertical",
+    "youtube-shorts",
+    "tiktok"
   ],
   "scripts": {
     "avatar": "node scripts/avatar_spec.mjs",
@@ -42,6 +52,8 @@
     "test": "node --test tests/run_tests.mjs"
   },
   "pi": {
-    "skills": ["./skills/roblox-style-video"]
+    "skills": [
+      "./skills/roblox-style-video"
+    ]
   }
 }

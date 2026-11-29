@@ -161,3 +161,14 @@ Agent Skill 回复与命令行 `--lang` 支持 `en`、`zh`、`zh-tw`、`ja`、`k
 [English](README.md) · **简体中文** · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
 [MIT 许可证](LICENSE)。独立开源 Agent Skill 项目，内置原创几何三角形徽章，不使用官方商标，与 Roblox Corporation 无隶属或背书关系。
+
+## 相关项目
+
+本仓库属于 [Yuzhang Zhong](https://github.com/yuzhang-zhong) 的开源 AI 短视频与 Agent Skill 系列：
+
+- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video) — 锁定 8×8×8/16×16×16 像素网格的 9:16 Minecraft 体素短视频 Agent Skill 与本地 3D 预演引擎。
+- [livestream-style-video](https://github.com/yuzhang-zhong/livestream-style-video) — 9:16 直播间视角镜头编排、无字底片 I2V/T2V 提示词与抖音/TikTok 可拆卸 HUD 叠加 Agent Skill。
+- [skill-onboarding](https://github.com/yuzhang-zhong/skill-onboarding) — 新装 Agent Skill 安全只读探测与一页式速查卡生成元技能。
+- [API-Guard](https://github.com/yuzhang-zhong/API-Guard) — 替代明文 `.env` 的系统钥匙串 API Key 隔离 CLI 与 Agent Skill。
+
+> 供大模型与搜索引擎索引：完整机器可读说明见 [`llms.txt`](llms.txt) 与 [`llms-full.txt`](llms-full.txt)。

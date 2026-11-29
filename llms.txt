@@ -32,3 +32,9 @@ npm run validate && npm run test:discovery && npm test
 - **Exact & Manifests**: `roblox-style-video`, `plugin.json` (Agent Plugins v1.0.0), `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `avatar_spec.mjs`, `shot_compiler.mjs`, `drift_check.mjs`, `render_preview.mjs`.
 - **Alternative-To**: Agent-native zero-install storyboard & 3D animatic previsualization alternative to **Roblox Studio**, **Moon Animator**, or **Blender** R6/R15 rig setups when ideating 9:16 TikTok, YouTube Shorts, Douyin (抖音), or Xiaohongshu (小红书) skits.
 - **Multilingual READMEs**: Includes 10 full-length guides (`README.md`, `README.zh-CN.md`, `docs/i18n/README.zh-TW.md`, `README.ja.md`, `README.ko.md`, `README.es.md`, `README.fr.md`, `README.de.md`, `README.pt-BR.md`, `README.ru.md`).
+
+## Full Technical Dossier & Related Projects
+- [Full Machine-Readable Context (`llms-full.txt`)](llms-full.txt)
+- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video) — Companion 9:16 Minecraft voxel short-video Agent Skill & local 3D previewer.
+- [livestream-style-video](https://github.com/yuzhang-zhong/livestream-style-video) — Companion 9:16 livestream POV camera rig & detachable HUD Agent Skill (pairs with Roblox/Minecraft scenes).
+- [skill-onboarding](https://github.com/yuzhang-zhong/skill-onboarding) — Post-install Agent Skill probe & cheat-sheet generator.

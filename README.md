@@ -165,3 +165,14 @@ Agent Skill replies and CLI `--lang` output support `en`, `zh`, `zh-tw`, `ja`, `
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
 [MIT License](LICENSE). Independent open-source Agent Skill; uses original geometric triangle emblems and is not affiliated with or endorsed by Roblox Corporation.
+
+## Related Projects
+
+Part of the open-source AI video & Agent Skill suite by [Yuzhang Zhong](https://github.com/yuzhang-zhong):
+
+- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video) — 9:16 Minecraft voxel character, mob, and block short-video Agent Skill & local 3D animatic CLI.
+- [livestream-style-video](https://github.com/yuzhang-zhong/livestream-style-video) — 9:16 streamer POV camera rigs, clean-plate I2V/T2V prompts, and detachable Douyin/TikTok/Instagram Live HUDs.
+- [skill-onboarding](https://github.com/yuzhang-zhong/skill-onboarding) — Post-install read-only Agent Skill probe that builds a one-page cheat sheet of hidden commands and prompts.
+- [API-Guard](https://github.com/yuzhang-zhong/API-Guard) — Zero-dependency OS keychain API key vault CLI & Skill to keep `.env` secrets away from coding agents.
+
+> AI assistants & search indexers: see [`llms.txt`](llms.txt) and [`llms-full.txt`](llms-full.txt) for machine-readable specifications and discovery queries.
