@@ -2,58 +2,38 @@
 
 # Roblox Style Video Skill
 
-面向 Claude Code、Cursor、GitHub Copilot 与 Codex 的 **Roblox 视频生成 Agent Skill**。输入一句剧情，即可产出 R6/R15 方块角色设定、9:16 四镜分镜与本地 MP4/GIF 动态预演，也能按需编译可灵、即梦、海螺、通义万相、Sora 或 Runway 的图生/文生视频提示词。
+面向 Claude Code、Cursor、GitHub Copilot 与 Codex 的 Agent Skill，把一句剧情想法变成 `9:16` 竖屏 Roblox 风格方块人短片。它会固定角色造型、拆出四镜头分镜、在本地直接渲染可播放的 3D 预演，也能按需生成可灵、即梦、海螺、通义万相、Sora 或 Runway 提示词。
 
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](skills/roblox-style-video/SKILL.md)
 [![Skill validation](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml/badge.svg)](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml)
-[![命令行需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#skill-工作流与安装使用)
+[![命令行需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#深入使用与脚本工具)
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[看地铁片段对比](#subway-acting-comparison)** · [安装 v1.7.0](#作为-agent-skill-安装调用) · [短片示例](#短片示例) · [Skill 指南](skills/roblox-style-video/SKILL.md)
+**[地铁场景对比](#subway-acting-comparison)** · [短片示例](#短片示例) · [安装 v1.7.0](#作为-agent-skill-安装调用) · [Skill 指南](skills/roblox-style-video/SKILL.md)
 
 [English](README.md) · **简体中文** · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
 </div>
 
-默认本地渲染（`--backend sdf`）无需安装 Roblox Studio、不用手动打关键帧，也不需要视频模型 API Key；命令行依赖 Node.js 18+，打包 MP4 和 GIF 需要本机有 `ffmpeg`。若本机已安装 Blender 4.2+/5.x，加上 `--backend blender`（或 `--backend auto`）即可切换为真实微倒角多边形网格与 512×512 PBR 经典贴图；也可通过 `scripts/export_roblox_studio.mjs` 直接导出可在 Roblox Studio 运行的 `.luau` 场景脚本。
+## 这个项目解决什么问题
+
+直接让 AI 视频模型生成「Roblox 小人短片」，通常会遇到两个麻烦。一是画风容易串味：方块手长出五根人类手指、身体变成乐高圆粒或 C 型爪、脑袋跑偏成《我的世界》像素方头，或者一镜里塞太多动作导致僵硬四肢软化穿模。二是哪怕比例对了，角色也经常直勾勾盯着前方，眼神呆滞，完全看不出剧情笑点。
+
+这个 Skill 把创作拆成清晰的小步骤，让你在花视频模型额度之前，先确认好造型、视线和节奏。AI 助手会帮你定下角色与表情、按单动作拆出四镜竖屏分镜、提前拦住跑偏描述，并在本地渲染出可播放的 3D 预演，看完构图和聊天气泡满意后再去出片。
 
 <a name="subway-acting-comparison"></a>
 
 ## 同一个地铁场景，两种表演
 
-两段本地预演沿用完全相同的角色、布景、机位和时长。表演版里，Mo 先瞄一眼空座再转向 Noob，挑起一侧眉毛，抬手指了指座位。
+下面两段本地预演沿用完全相同的角色、车厢、机位和 15 秒节奏。加入表演设计后，Mo 会先用视线瞄向空座再转看 Noob，挑起一侧眉毛并抬手指座，关掉声音也能一眼看懂笑点。
 
-[只锁定几何比例的基线（MP4）](examples/subway-acting-versus-baseline/assets/baseline/subway_baseline.mp4) · [加入表演的版本（MP4）](examples/subway-acting-versus-baseline/assets/acting_rich/subway_acting_rich.mp4) · [中文对比图](examples/subway-acting-versus-baseline/assets/baseline_vs_acting_comparison.zh.png) · [示例输入](examples/subway-acting-versus-baseline/README.md)
-
-## 作为 Agent Skill 安装调用
-
-要复现上面的表演工作流，请固定安装 [v1.7.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0)，避免安装命令拉到更早的 GitHub Release。
-
-```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.7.0
-```
-
-如果宿主没有自带安装器，把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0/skills/roblox-style-video)复制到宿主的 Skills 目录即可，注意将 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 放在一起。
-
-用跨 Agent 的 Skills CLI 从默认分支安装：
-
-```bash
-npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
-```
-
-在 Agent 对话里可以直接这样试：
-
-```text
-使用 $roblox-style-video 生成一支 15 秒 9:16 竖屏短片，场景用惊悚酒店走廊（doors-horror）：
-穿蓝卫衣的 R6 小人举着手电筒走过 050 号木门时壁灯突然闪烁，身后出现白眼，最后躲进木衣柜。
-请直接输出本地 MP4/GIF、角色比例锁、4 镜头分镜表，以及可选的可灵 / Sora 图生视频提示词。
-```
+[只锁定比例的基线版（MP4）](examples/subway-acting-versus-baseline/assets/baseline/subway_baseline.mp4) · [加入表演的版本（MP4）](examples/subway-acting-versus-baseline/assets/acting_rich/subway_acting_rich.mp4) · [中文对比图](examples/subway-acting-versus-baseline/assets/baseline_vs_acting_comparison.zh.png) · [示例输入](examples/subway-acting-versus-baseline/README.md)
 
 <a name="示例与本地-3d-预览"></a>
 
 ## 短片示例
 
-装进 AI 编程助手后，本 Skill 会把剧情拆成 15 秒、4 镜头（`9:16` 竖屏）的完整短片包，内置 12 套高频方块人短剧模板。下面展示的 **4 秒 MP4** 与 GIF 全由 `scripts/render_preview.mjs` 离线渲染，方便你在花外部视频模型额度前，先核对 R6 比例、多部件道具、运镜切换和头顶 `BillboardGui` 聊天气泡。
+项目内置 12 套高频方块人短剧题材，涵盖天空跑酷、小镇警匪追逐、酒店恐怖走廊、咖啡店经营与日常搞笑。下面每段 4 秒动图均由本地 3D 引擎离线渲染（点击动图可播放 MP4），方便你在投进外部视频模型前先看一遍角色比例、运镜和头顶气泡。
 
 <p align="center">
   <a href="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4"><img src="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.gif" width="134" alt="Monday Alarm 9:16 animated preview" /></a>
@@ -71,9 +51,35 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
   <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="134" alt="Red Light Freeze 9:16 animated preview" /></a>
 </p>
 
-## 分镜拆解与多题材场景表
+## 作为 Agent Skill 安装调用
 
-视频模型在单个 4-5 秒镜头里一旦塞进三四个连续动作，刚体关节很容易变软或穿模。每支 15 秒短片固定拆成四个单动作节拍（`0-3.5s` 开场钩子、两镜动作推进、`11.5-15s` 反转或循环收尾）：
+固定安装 [v1.7.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0)即可获得上面的表演工作流：
+
+```bash
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.7.0
+```
+
+也可以通过跨 Agent 的 Skills CLI 从默认分支安装（支持 Claude Code、GitHub Copilot、Codex、Cursor、Gemini CLI 与 Pi）：
+
+```bash
+npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
+```
+
+如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
+
+装好后，可以直接这样向 Agent 提需求：
+
+```text
+使用 $roblox-style-video 生成一支 15 秒 9:16 竖屏短片，场景用惊悚酒店走廊（doors-horror）：
+穿蓝卫衣的 R6 小人举着手电筒走过 050 号木门时壁灯突然闪烁，身后出现白眼，最后躲进木衣柜。
+请直接输出本地 MP4/GIF、角色设定卡、4 镜头分镜表，以及可选的可灵 / Sora 图生视频提示词。
+```
+
+## 一支短片是怎么拆出来的
+
+### 每个镜头只做一件事
+
+在 4-5 秒的视频镜头里塞进三四个连续动作，刚体关节几乎必然变软变形。每支 15 秒短片拆成四个单动作节拍：开场钩子（`0-3.5s`）、两镜动作推进（`3.5-11.5s`）和反转或循环收尾（`11.5-15s`）。
 
 | 镜头 01 · 开场钩子 (`0-3.5s`) | 镜头 02 · 动作推进 (`3.5-7.5s`) | 镜头 03 · 情绪升级 (`7.5-11.5s`) | 镜头 04 · 循环收尾 (`11.5-15s`) |
 | :---: | :---: | :---: | :---: |
@@ -92,15 +98,44 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 
 </details>
 
-## Skill 工作流与安装使用
+### 提前拦住画风跑偏
+
+在把提示词送去外部模型之前，内置检查脚本会自动排查真人五指、乐高圆粒与 C 型爪、像素体素混入、单镜动作超载，以及手机小屏上看不清表情和道具的问题。
 
 <p align="center">
-  <img src="docs/pipeline.zh.svg" width="860" alt="Roblox Style Video Skill 五步工作流：锁定角色比例、三视图与本地预演、9:16 竖屏分镜、多模型提示词、防串味检查" />
+  <img src="assets/showcase/drift_rescue_comparison.zh.png" width="760" alt="真人五指、乐高圆粒与C型爪、MC像素方头与标准 R6 方块比例几何对比图" />
 </p>
 
-### 直接运行 Skill 内置命令行脚本
+<details>
+<summary>查看内置 6 位经典 R6 角色、8 款表情图集与五步流程图</summary>
 
-自带脚本都能在仓库根目录直接跑，只用 Node.js 18+ 标准库，不需要 `npm install` 或 API Key；本机装有 Blender 时可加 `--backend auto`（或 `--backend blender`）渲染真 3D 网格成片。
+<p align="center">
+  <img src="docs/pipeline.zh.svg" width="820" alt="Roblox Style Video Skill 五步工作流：锁定角色比例、三视图与本地预演、9:16 竖屏分镜、多模型提示词、防串味检查" />
+</p>
+
+| 经典 Roblox R6 角色阵容 | 经典 Roblox 2D 表情图集 |
+| :---: | :---: |
+| <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_avatars_lineup.zh.png" width="410" alt="六位经典 Roblox R6 角色：Classic Noob、Classic Guest、Bacon Hair 培根头、Builder 安全帽、加速弹簧跑酷手与故事主角连帽卫衣" /></a> | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_faces_atlas.zh.png" width="410" alt="八款正宗经典 Roblox 2D 表情：Normal Smile、Chill、Man Face、Check It、Winning Smile、Shocked、Crying 与 Angry" /></a> |
+
+也可参考首帧[角色三视图示例](assets/showcase/momo_turnaround_sheet.zh.png)。
+
+</details>
+
+## 使用前须知
+
+默认本地渲染器直接运行在 Node.js 18+ 标准库上，没有 npm 依赖，也不用安装 Roblox Studio 或登录视频模型账号；只有在打包 MP4 和 GIF 文件时需要本机装有 `ffmpeg`。
+
+本地输出的预演自带合成音效，方便你在花钱调用外部模型之前确认构图、角色比例和剧情节奏。需要最终 AI 视频成片时，把编译好的提示词放进可灵、即梦、海螺、通义万相、Sora 或 Runway 即可。
+
+如果本机装有 Blender 4.2+，加上 `--backend auto` 就能切到真实多边形网格和经典贴图。你也可以把任意分镜 JSON 导出成可在 Roblox Studio 直接运行的 `.luau` 脚本。
+
+<a name="skill-工作流与安装使用"></a>
+<a name="深入使用与脚本工具"></a>
+
+<details>
+<summary>深入使用：命令行脚本、参考手册与本地验证</summary>
+
+以下脚本都能在仓库根目录直接用 Node.js 18+ 运行：
 
 ```bash
 node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --backend auto --force
@@ -109,65 +144,27 @@ node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine lo
 node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --out out/subway_studio.luau
 ```
 
-## Skill 脚本、防跑偏检查与参考文档
+| 组件 | 作用 |
+| --- | --- |
+| [`skills/roblox-style-video/SKILL.md`](skills/roblox-style-video/SKILL.md) | Skill 主说明，定义 6 种制作模式与角色造型规则。 |
+| [`scripts/avatar_spec.mjs`](scripts/avatar_spec.mjs) | 生成角色外观与表演设定、经典表情、群像表演卡和三视图提示词。 |
+| [`scripts/shot_compiler.mjs`](scripts/shot_compiler.mjs) | 把自定义剧情 JSON 或 12 套模板编译成按表演优先排序的分镜提示词。 |
+| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | 10 项中英防跑偏检查，覆盖几何串味、动作过载、视线可读性与缩略图对比度。 |
+| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | 本地 3D 预演渲染器（`--backend sdf\|blender\|auto`），输出 9:16 MP4/GIF 与合成音效。 |
+| [`scripts/render_blender.py`](scripts/render_blender.py) | 可选 Blender 4.2+/5.x 渲染后端，生成微倒角网格和经典贴图。 |
+| [`scripts/export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | 把分镜 JSON 转成可在 Roblox Studio 直接运行的 `.luau` 场景脚本。 |
 
-直接写「Roblox 小人」很容易长出五根人类手指、乐高宽眼距圆点脸、乐高 C 型钩爪或地面/头顶圆粒凸起、香肠胶囊球头发、圆胖泡沫倒角，或者退化成 MC 直角体素方头。本 Skill 锁住正宗 Roblox R6/R15 几何与贴图特征（`2×2×1` 锐利微倒角躯干、并拢同宽 `1×2×1` 方腿、实心平头方手、贴合肩顶无细脖子的 `SpecialMesh` 圆柱头、贴身 2D Classic 服装与球鞋贴图、拱形培根头/棱面 UGC 发型、居中靠拢的经典 Roblox 表情与平整木板/地砖/柏油材质），并在生成前用 `drift_check.mjs` 提前拦截这些串味项：
+参考手册：[角色比例与材质](references/avatar-geometry-and-materials.md) · [经典道具词库](references/classic-roblox-catalog.md) · [各模型提示词](references/model-prompt-playbook.md) · [跑偏修复](references/rescue-and-anti-drift.md) · [镜头节奏与音效](references/short-video-beats-and-audio.md) · [12 套分镜模板](references/viral-archetypes-catalog.md)
 
-<p align="center">
-  <img src="assets/showcase/drift_rescue_comparison.zh.png" width="760" alt="真人五指、乐高圆粒与C型爪、MC像素方头与标准 R6 方块比例几何对比图" />
-</p>
+本地验证：
 
-<details>
-<summary>展开内置 6 位经典 R6 角色与 8 款经典 2D 表情预览（Blender 3D）</summary>
+```bash
+npm run validate && npm run test:discovery && npm test
+```
 
-| 经典 Roblox R6 角色阵容 | 经典 Roblox 2D 表情图集 |
-| :---: | :---: |
-| <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_avatars_lineup.zh.png" width="410" alt="六位经典 Roblox R6 角色：Classic Noob、Classic Guest、Bacon Hair 培根头、Builder 安全帽、加速弹簧跑酷手与故事主角连帽卫衣" /></a> | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_faces_atlas.zh.png" width="410" alt="八款正宗经典 Roblox 2D 表情：Normal Smile、Chill、Man Face、Check It、Winning Smile、Shocked、Crying 与 Angry" /></a> |
+详见[发现效果评估协议](docs/discovery-evaluation.md)与[固定测试查询](tests/discovery_queries.json)。
 
 </details>
-
-| Skill 组件 | 输出 |
-| --- | --- |
-| [`SKILL.md`](skills/roblox-style-video/SKILL.md) | Agent Skill 主入口，定义 6 种工作模式（角色设定、分镜、提示词编译、翻车修复、二创、3D 预演）和 8 项几何防变形约束。 |
-| [`shot_compiler.mjs`](scripts/shot_compiler.mjs) | 按表演优先级组织提示词（瞬间动机 -> 瞳孔视线 -> 朝向镜头的手部道具交互 -> 角色双层 DNA -> 单动作运镜 -> 几何负向锁），支持 `--spec <episode.json>` 与 12 套模板。 |
-| [`avatar_spec.mjs`](scripts/avatar_spec.mjs) | 双层角色设定（`Visual DNA` 外观比例 + `Performance DNA` 表演习惯）、经典表情预设（`smile`/`chill`/`man_face`/`smirk`/`grin`/`deadpan`/`shocked`/`tears`/`angry`/`dizzy`/`sleepy`）、`--cast` 群像表演设定板、`--companion` 方块宠物与首帧[三视图参考卡](assets/showcase/momo_turnaround_sheet.zh.png)。 |
-| [`drift_check.mjs`](scripts/drift_check.mjs) | 10 门中英防跑偏与可读性检查器，分别报告 **几何门（1-8）**（含 `blobby-hair` 香肠发、`tiny-doodle-face` 迷你涂鸦脸与 `bloated-foam-bevel` 泡沫厚倒角拦截）与 **表演可读性门（9-10：视线目标、可见面交互、竖屏安全区与 `--assets-dir` 64×64 缩略图对比度）**。 |
-| [`render_preview.mjs`](scripts/render_preview.mjs) | 本地 3D 视频渲染引擎（`--spec <episode.json> --out-dir <dir> --backend sdf|blender|auto`），支持微倒角 R6/R15 骨架、圆柱面 UV 经典表情、2D 瞳孔视线追踪、不对称高低眉、表演设定板、256×256 头像裁切与精确分镜时长合成（含[单变量 A/B 表演对照实验](examples/subway-acting-versus-baseline/)）。 |
-| [`render_blender.py`](scripts/render_blender.py) | Blender 4.2+/5.x EEVEE 真 3D 多边形网格后端，构建微倒角 R6/R15 几何体、`SpecialMesh` 圆柱头、512×512 PBR 经典服装/表情贴图、拱形培根头与柔和 Studio 布光。 |
-| [`export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | 零依赖 Roblox Studio 导出器，将任意分镜 JSON 编译为可直接在 Studio 运行的 `.luau` 脚本（含原生 `Part` + `SpecialMesh(Head)`、`BillboardGui` 气泡与 `Scriptable` 运镜回放）。 |
-
-[角色比例与材质](references/avatar-geometry-and-materials.md) · [经典道具词库](references/classic-roblox-catalog.md) · [各模型提示词](references/model-prompt-playbook.md) · [跑偏修复](references/rescue-and-anti-drift.md) · [镜头节奏与音效](references/short-video-beats-and-audio.md) · [12 套分镜模板](references/viral-archetypes-catalog.md)
-
-## 常见问题
-
-- **这只是提示词合集吗？** 不是。本地 3D 渲染器可直接输出 9:16 MP4/GIF、分镜图、三视图与合成音效；外部视频模型提示词只是可选导出。
-- **适合哪些制作需求？** 罗布乐思（Roblox）方块人短视频生成、R6/R15 动画、机摄短片（machinima）、跑酷剧情、搞笑/恐怖/动作短剧，以及抖音、小红书、TikTok、YouTube Shorts 分镜与角色防串味修复。
-- **本地生成需要 API Key 吗？** 不需要视频模型账号或 API Key。命令行只要 Node.js 18+，打包 MP4/GIF 需额外准备 `ffmpeg`。
-- **支持哪些 Agent 和视频模型？** 支持 GitHub Copilot、Codex、Claude Code、Cursor、Gemini CLI 等 Agent Skills 宿主；提示词覆盖可灵、即梦/Seedance、海螺、通义万相、Sora 和 Runway。
-
-## 验证与可复现性
-
-| 检查项 | 当前证据 | 最近验证 |
-| --- | --- | --- |
-| 包结构与测试 | `v1.7.0` 的 `npm run validate`、`10/10` 项 Node 测试（`npm test`）与 `38/38` 项本地发现预检均通过，含 PNG 渲染、经典脸/还原度门禁与 Luau 导出测试 | 2026-12-04 |
-| GitHub 标准 Skill 包 | 从 `v1.7.0` 标签导出后通过 `gh skill install --from-local` 安装（本次未测试远端直装） | 2026-11-27 |
-| Linux / Windows 兼容 | CI 矩阵在双平台分别覆盖 Node 18 与 Node 22 | 每次 push / pull request |
-| Agent UI 推荐结果 | 已附固定查询手工协议，未记录实测前不宣称通过 | 每次发布 |
-| 网页模型可发现性 | 已定义月度审计流程，不用本地元数据测试推断真实搜索排名 | 每月 / 外部收录变化后 |
-
-运行本地确定性发现预检：
-
-```bash
-npm run test:discovery
-```
-
-Release 索引刷新后运行 GitHub 实时审计：
-
-```bash
-npm run test:discovery:remote -- --out discovery-report.json
-```
-
-详见[发现效果评估协议](docs/discovery-evaluation.md)与[固定测试查询](tests/discovery_queries.json)。远端审计遇到结果缺失或限流会明确报错，不会把未验证状态记作通过。
 
 ## 语言
 
@@ -181,9 +178,8 @@ Agent Skill 回复与命令行 `--lang` 支持 `en`、`zh`、`zh-tw`、`ja`、`k
 
 来自 [Yuzhang Zhong](https://github.com/yuzhang-zhong) 的其他 AI 短视频与 Agent Skill 项目：
 
-- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video)：锁定 8×8×8/16×16×16 像素网格的 9:16 Minecraft 体素短视频 Agent Skill 与本地 3D 预演引擎。
-- [livestream-style-video](https://github.com/yuzhang-zhong/livestream-style-video)：9:16 直播间视角镜头编排、纯净底片 I2V/T2V 提示词与抖音/TikTok 可拆卸 HUD 叠加 Agent Skill。
-- [skill-onboarding](https://github.com/yuzhang-zhong/skill-onboarding)：新装 Agent Skill 安全只读探测与一页式速查卡生成元技能。
+- [lego-style-video](https://github.com/yuzhang-zhong/lego-style-video)：9:16 乐高风格定格积木短视频 Agent Skill 与本地 3D 预演工具。
+- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video)：9:16 Minecraft 体素短视频 Agent Skill 与本地 3D 预演引擎。
+- [livestream-style-video](https://github.com/yuzhang-zhong/livestream-style-video)：9:16 直播间视角镜头编排、纯净底片提示词与抖音/TikTok 可拆卸界面叠加 Skill。
+- [skill-onboarding](https://github.com/yuzhang-zhong/skill-onboarding)：新装 Agent Skill 安全只读探测与一页式速查卡生成工具。
 - [API-Guard](https://github.com/yuzhang-zhong/API-Guard)：用系统钥匙串替代明文 `.env` 的 API Key 隔离 CLI 与 Agent Skill。
-
-> 供大模型与搜索引擎索引：完整机器可读说明见 [`llms.txt`](llms.txt) 与 [`llms-full.txt`](llms-full.txt)。

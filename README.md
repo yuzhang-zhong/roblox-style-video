@@ -2,58 +2,38 @@
 
 # Roblox Style Video Skill
 
-An installable Agent Skill for **Roblox video generation** in Claude Code, Cursor, GitHub Copilot, and Codex. Turn a story into consistent R6/R15 blocky-avatar characters, 9:16 storyboards, offline MP4/GIF animatics, and optional Kling, Seedance, Hailuo, Wan, Sora, or Runway I2V/T2V prompt packs.
+An Agent Skill for Claude Code, Cursor, GitHub Copilot, and Codex that turns a short story idea into a `9:16` Roblox-style animated short. It builds consistent blocky characters, a 4-shot vertical storyboard, an offline 3D MP4/GIF preview you can watch before paying for video credits, and optional prompts for Kling, Seedance, Hailuo, Wan, Sora, or Runway.
 
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](skills/roblox-style-video/SKILL.md)
 [![Skill validation](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml/badge.svg)](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml)
-[![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#skill-workflow-and-quick-start)
+[![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#under-the-hood)
 [![MIT license](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[See the subway comparison](#subway-acting-comparison)** · [Install v1.7.0](#install-as-an-agent-skill) · [Video examples](#video-examples) · [Skill guide](skills/roblox-style-video/SKILL.md)
+**[Subway acting comparison](#subway-acting-comparison)** · [Video examples](#video-examples) · [Install v1.7.0](#install-as-an-agent-skill) · [Skill guide](skills/roblox-style-video/SKILL.md)
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
 </div>
 
-The default local renderer (`--backend sdf`) needs no Roblox Studio, manual keyframing, or video-model API keys (zero API keys, zero npm dependencies). It runs on Node.js 18+ and uses `ffmpeg` to package MP4 and GIF previews. When Blender 4.2+/5.x is installed locally, `--backend blender` (or `--backend auto`) switches to true beveled polygon meshes with 512×512 PBR UV clothing and classic face decals, and `scripts/export_roblox_studio.mjs` exports runnable Luau scenes for native Roblox Studio playback.
+## Why this exists
+
+Asking an AI video model for "a Roblox short" usually runs into two problems. First, the style drifts: blocky hands sprout five human fingers, avatars pick up Lego C-claws or floor studs, heads turn into Minecraft cubes, and limbs bend like rubber whenever a single clip tries to pack in too many actions. Second, even when the proportions stay intact, blocky characters stare straight ahead and look lifeless.
+
+This skill splits the work into clear steps so you can lock both the look and the acting before spending generation credits. Your agent plans the cast and expressions, breaks the story into four single-action shots, checks prompts for style drift, and renders an offline 3D animatic locally so you can review framing, timing, and chat bubbles first.
 
 <a name="subway-acting-comparison"></a>
 
 ## One subway scene, rendered twice
 
-Both local animatics share the exact same cast, set, camera, and timing. In the acting version, Mo glances from the empty seat to Noob, raises a brow, and points toward the seat.
+Both previews use the exact same cast, subway car, camera, and 15-second timing. In the acting version, Mo glances from the empty seat to Noob, raises a brow, and points toward the seat so the joke lands even with the sound off.
 
 [Geometry-only baseline (MP4)](examples/subway-acting-versus-baseline/assets/baseline/subway_baseline.mp4) · [Acting version (MP4)](examples/subway-acting-versus-baseline/assets/acting_rich/subway_acting_rich.mp4) · [Comparison sheet and inputs](examples/subway-acting-versus-baseline/README.md)
-
-## Install as an Agent Skill
-
-Pin the [v1.7.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0) to get the acting workflow shown above instead of an older published GitHub Release.
-
-```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.7.0
-```
-
-If your agent host has no CLI installer, copy the entire [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
-
-To install from the default branch with the cross-agent Skills CLI:
-
-```bash
-npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
-```
-
-Try prompting your agent:
-
-```text
-Use $roblox-style-video to generate a 15-second 9:16 short set in a dim hotel corridor (doors-horror):
-an R6 avatar in a blue hoodie sweeps a flashlight past Door 050 when the lights flicker.
-Produce the local MP4/GIF animatic, character geometry lock, 4-shot storyboard, and optional Sora / Kling I2V prompts.
-```
 
 <a name="examples-and-local-3d-previews"></a>
 
 ## Video examples
 
-Once installed in an AI coding agent, this skill converts a story idea into a 15-second, four-shot vertical (`9:16`) package across 12 classic blocky story formats. Each **4-second MP4** and GIF below is an offline 3D animatic rendered by `scripts/render_preview.mjs`, letting you inspect R6 proportions, multi-part props, camera moves, and overhead `BillboardGui` chat bubbles before spending credits in an external video model.
+Twelve classic blocky story formats are built in, from Obby runs and Brookhaven chases to hotel horror corridors and slapstick comedy. Each 4-second loop below is an offline 3D animatic rendered locally (click any GIF to play its MP4). These previews let you check character proportions, camera movement, and overhead chat bubbles before taking the prompts to an external video model.
 
 <p align="center">
   <a href="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4"><img src="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.gif" width="134" alt="Monday Alarm 9:16 animated preview" /></a>
@@ -71,9 +51,35 @@ Once installed in an AI coding agent, this skill converts a story idea into a 15
   <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="134" alt="Red Light Freeze 9:16 animated preview" /></a>
 </p>
 
-## Scene boards and shot pacing
+## Install as an Agent Skill
 
-Video models melt rigid blocky limbs whenever a single 4-5 second prompt chains three or four actions. Each short splits the story into four single-action beats (`0-3.5s` hook, two escalation shots, and an `11.5-15s` payoff or loop return):
+Pin the [v1.7.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0) to get the acting workflow shown above:
+
+```bash
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.7.0
+```
+
+Or install from the default branch with the cross-agent Skills CLI (Claude Code, GitHub Copilot, Codex, Cursor, Gemini CLI, and Pi):
+
+```bash
+npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
+```
+
+If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
+
+Once installed, try prompting your agent:
+
+```text
+Use $roblox-style-video to generate a 15-second 9:16 short set in a dim hotel corridor (doors-horror):
+an R6 avatar in a blue hoodie sweeps a flashlight past Door 050 when the lights flicker.
+Produce the local MP4/GIF animatic, character sheet, 4-shot storyboard, and optional Sora / Kling I2V prompts.
+```
+
+## How a short comes together
+
+### One clear beat per shot
+
+Chaining three or four actions inside a 4-5 second clip causes video models to melt rigid joints. Each 15-second short breaks the story into four focused beats: an opening hook (`0-3.5s`), two escalations (`3.5-11.5s`), and a payoff or loop return (`11.5-15s`).
 
 | Shot 01 · Hook (`0-3.5s`) | Shot 02 · Action (`3.5-7.5s`) | Shot 03 · Twist (`7.5-11.5s`) | Shot 04 · Loop (`11.5-15s`) |
 | :---: | :---: | :---: | :---: |
@@ -92,15 +98,44 @@ Video models melt rigid blocky limbs whenever a single 4-5 second prompt chains 
 
 </details>
 
-## Skill workflow and quick start
+### Keeping the blocky look consistent
+
+Before you spend paid video credits, the skill checks each prompt for common style leaks (human fingers, Lego claws and floor studs, voxel cubes, or action overload) and verifies that expressions and props remain readable on a small phone screen.
 
 <p align="center">
-  <img src="docs/pipeline.en.svg" width="860" alt="Five-step Roblox Style Video Skill workflow: Lock Avatar DNA, 3D Animatic and I2V, 9:16 Storyboard, Engine Prompts, and Anti-Drift Lint" />
+  <img src="assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
-### Run the skill's CLI tools directly
+<details>
+<summary>Preview 6 built-in classic R6 avatars, 8 face decals, and the 5-step workflow</summary>
 
-Every helper script runs standalone from the repository root on Node.js 18+ using only built-in modules (zero `npm install`, zero API keys). Pass `--backend auto` (or `--backend blender`) to render true 3D polygon meshes when Blender is installed locally.
+<p align="center">
+  <img src="docs/pipeline.en.svg" width="820" alt="Five-step Roblox Style Video Skill workflow: Lock Avatar DNA, 3D Animatic and I2V, 9:16 Storyboard, Engine Prompts, and Anti-Drift Lint" />
+</p>
+
+| Classic Roblox Avatars Lineup | Classic Roblox Face Decals Atlas |
+| :---: | :---: |
+| <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars including Noob, Guest, Bacon Hair, Builderman, Obby Speedrunner with Speed Coil, and Storytime Hoodie" /></a> | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals including Smile, Chill, Man Face, Check It, Winning Smile, Shocked, Crying, and Angry" /></a> |
+
+See also the [three-view character turnaround example](assets/showcase/momo_turnaround_sheet.en.png).
+
+</details>
+
+## Good to know
+
+The default local renderer runs on Node.js 18+ with zero npm dependencies, and needs no Roblox Studio installation or video-model API key. You only need `ffmpeg` when packaging MP4 and GIF files.
+
+Local previews come with synthesized sound so you can judge pacing, staging, and proportions before paying for video generation. When you want finished AI video clips, paste the generated prompts into Kling, Seedance, Hailuo, Wan, Sora, or Runway.
+
+If Blender 4.2+ is installed locally, passing `--backend auto` switches the previewer to beveled polygon meshes and classic clothing textures. You can also export any story spec into a runnable Roblox Studio `.luau` script.
+
+<a name="skill-workflow-and-quick-start"></a>
+<a name="under-the-hood"></a>
+
+<details>
+<summary>Under the hood: CLI commands, scripts, references, and verification</summary>
+
+Every script runs standalone from the repository root on Node.js 18+:
 
 ```bash
 node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --backend auto --force
@@ -109,85 +144,42 @@ node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine lo
 node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --out out/subway_studio.luau
 ```
 
-## Skill scripts, anti-drift checks, and references
+| Component | Role |
+| --- | --- |
+| [`skills/roblox-style-video/SKILL.md`](skills/roblox-style-video/SKILL.md) | Skill instructions, production modes, and geometry rules. |
+| [`scripts/avatar_spec.mjs`](scripts/avatar_spec.mjs) | Builds character specs, face presets, multi-character casts, and turnaround/acting sheet prompts. |
+| [`scripts/shot_compiler.mjs`](scripts/shot_compiler.mjs) | Compiles custom JSON specs or 12 built-in templates into acting-first shot prompts across supported models. |
+| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | Checks prompts and rendered assets for geometry leaks, action overload, gaze/prop readability, and `64x64` thumbnail contrast. |
+| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | Renders local 3D MP4/GIF animatics (`--backend sdf\|blender\|auto`) with exact shot timing and synthesized audio. |
+| [`scripts/render_blender.py`](scripts/render_blender.py) | Optional Blender 4.2+/5.x backend for beveled R6/R15 meshes and PBR clothing/face decals. |
+| [`scripts/export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | Exports an episode spec to a runnable Roblox Studio `.luau` scene. |
 
-Generic video prompts routinely sprout five human fingers, Lego wide-set dot faces, Lego floor/head studs and C-claws, blobby sausage hair, bloated foam bevels, or Minecraft voxel cubes instead of authentic Roblox geometry (`2x2x1` torso, flush `1x2x1` legs, solid block hands, sleek `1.2x1.2x1.2` `SpecialMesh` head seated flush on shoulders, flat 2D Classic Shirt/Pants UV textures, arched Pal Hair / faceted UGC hair, close-set classic Roblox face decals, smooth architectural floors, and multi-part props). `drift_check.mjs` catches these failure modes before you spend generation credits:
+Reference guides: [Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md)
 
-<p align="center">
-  <img src="assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
-</p>
+Local verification:
 
-<details>
-<summary>Preview 6 classic R6 avatars & 8 classic 2D face decals (Blender 3D)</summary>
+```bash
+npm run validate && npm run test:discovery && npm test
+```
 
-| Classic Roblox Avatars Lineup | Classic Roblox Face Decals Atlas |
-| :---: | :---: |
-| <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars including Noob, Guest, Bacon Hair, Builderman, Obby Speedrunner with Speed Coil, and Storytime Hoodie" /></a> | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals including Smile, Chill, Man Face, Check It, Winning Smile, Shocked, Crying, and Angry" /></a> |
+See [the discovery evaluation protocol](docs/discovery-evaluation.md) and [fixed test queries](tests/discovery_queries.json).
 
 </details>
 
-| Skill component | Output |
-| --- | --- |
-| [`SKILL.md`](skills/roblox-style-video/SKILL.md) | Main Agent Skill entry point defining 6 production modes (`Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`) and 8 geometry invariants. |
-| [`shot_compiler.mjs`](scripts/shot_compiler.mjs) | Acting-first prompt compiler (`Beat Intent -> Gaze -> Camera-Facing Interaction -> Character DNA -> Single Action -> Geometry Guard`) for custom `--spec <episode.json>` stories or 12 built-in templates across `local3d`, Kling, Seedance, Hailuo, Wan, Sora, and Runway. |
-| [`avatar_spec.mjs`](scripts/avatar_spec.mjs) | Two-layer Character DNA (`Visual DNA` + `Performance DNA`), authentic classic face presets (`smile`, `chill`, `man_face`, `smirk`, `grin`, `deadpan`, `shocked`, `tears`, `angry`, `dizzy`, `sleepy`), `--cast` multi-character locks, **Cast Acting Sheet** prompts, `--companion` blocky pets, and [three-view turnaround](assets/showcase/momo_turnaround_sheet.en.png) prompts. |
-| [`drift_check.mjs`](scripts/drift_check.mjs) | 10-gate Unicode-safe linter reporting separate **Geometry Gates (1–8)** (including `blobby-hair`, `tiny-doodle-face`, and `bloated-foam-bevel` likeness guards) and **Acting & Readability Gates (Gates 9–10)** (`gazeTarget`, camera-facing prop `interaction`, 9:16 safe-zone checks, and `64x64` PNG thumbnail contrast via `--assets-dir`). |
-| [`render_preview.mjs`](scripts/render_preview.mjs) | Local 3D `.mp4` / `.gif` renderer (`--spec <episode.json> --out-dir <dir> --backend sdf|blender|auto`) with micro-beveled R6/R15 rigs, cylindrical-UV classic Roblox faces, 2D pupil tracking, asymmetrical brows, Cast Acting Sheets, `256×256` avatar crops, and exact per-shot timing (see the [controlled A/B acting study](examples/subway-acting-versus-baseline/)). |
-| [`render_blender.py`](scripts/render_blender.py) | Blender 4.2+/5.x EEVEE polygon-mesh backend building real beveled R6/R15 geometry, `SpecialMesh`-matched heads, 512×512 PBR UV Classic clothing/face decals, arched Pal Hair, and soft Roblox Studio lighting. |
-| [`export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | Zero-dependency compiler from any episode spec JSON into a runnable Roblox Studio `.luau` script with native `Part` + `SpecialMesh(Head)` rigs, `BillboardGui` chat bubbles, and `Scriptable` camera playback. |
-
-[Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md)
-
-## Frequently asked
-
-- **Is this just a prompt collection?** No. The local 3D renderer produces 9:16 MP4/GIF animatics, storyboard sheets, turnaround images, and synthesized audio; external-model prompt packs are optional.
-- **Which Roblox video use cases does it cover?** Roblox AI video generation, R6/R15 blocky-avatar animation, machinima, Obby stories, comedy, horror, action, and TikTok, YouTube Shorts, or Douyin short-video storyboards.
-- **Does the local workflow need API keys?** No video-model account or API key is needed. Node.js 18+ runs the CLI, and `ffmpeg` handles MP4/GIF packaging.
-- **Which agents and video models work with it?** Installs cleanly in GitHub Copilot, Codex, Claude Code, Cursor, Gemini CLI, and other Agent Skills hosts. Prompt compilation supports Kling, Seedance/Jimeng, Hailuo MiniMax, Wan, Sora, and Runway.
-
-## Verification and reproducibility
-
-| Check | Current evidence | Last verified |
-| --- | --- | --- |
-| Package validation and tests | `npm run validate`, `10/10` Node tests (`npm test`), and `38/38` local discovery checks pass on `v1.7.0` (including PNG render, authentic face/likeness gates, and Luau export tests) | 2026-12-04 |
-| Standard GitHub Skill package | Installed `v1.7.0` from a Git archive with `gh skill install --from-local`; remote install was not verified in that run | 2026-11-27 |
-| Linux and Windows compatibility | CI matrix tests Node 18 and 22 on both OSes | Each push and pull request |
-| Agent UI recommendation | Manual query protocol is included; no automated pass is claimed until recorded | Per release |
-| Web-model discovery | Monthly audit process is defined; local metadata tests do not imply live search rank | Monthly / after placement changes |
-
-Run the deterministic local preflight:
-
-```bash
-npm run test:discovery
-```
-
-After a release propagates, run the live GitHub registry audit:
-
-```bash
-npm run test:discovery:remote -- --out discovery-report.json
-```
-
-See [the discovery evaluation protocol](docs/discovery-evaluation.md) and [fixed test queries](tests/discovery_queries.json). The live audit fails explicitly on missing results or rate limits so an unverified query never shows as green.
-
-## 中文简介
-
-`roblox-style-video`（v1.7.0）面向 GitHub Copilot、Claude Code、Codex 与 Cursor，是一款 **Roblox（罗布乐思）R6/R15 方块人 9:16 竖屏短视频 Agent Skill 与双后端本地 3D 预演引擎**（默认零依赖 Node.js SDF 引擎，本机有 Blender 时可 `--backend blender` 切换真 3D 多边形网格与 512×512 PBR 贴图，也可导出原生 Roblox Studio `.luau` 脚本）。不用装 Roblox Studio 或手动 K 帧，也不需要视频模型账号和 API Key，就能产出适合抖音、小红书、TikTok 和 YouTube Shorts 的方块人短视频分镜与本地 MP4/GIF 动态预览。内置 12 套高频模板（Obby 跑酷、Bacon Hair 与萌新反差、Brookhaven 追逐、DOORS 恐怖走廊、双人剑斗、灾难塔龙卷风等）、按经典原图校准的正宗 Roblox 表情（`Smile`、`Chill`、`Man Face`、`Check It`、`The Winning Smile` 等）、2D 瞳孔视线追踪（`gazeTarget`）与群像表演卡（Cast Acting Sheet），通过 **10 门防串味与可读性检查（`drift_check.mjs`）**拦住五根人类手指、乐高圆粒与 C 型爪、MC 体素方头和眼神呆滞等常见问题，并可为可灵（Kling）、即梦（Seedance）、海螺（Hailuo）、通义万相（Wan）、Sora 与 Runway 编译图生/文生视频提示词。详见[简体中文完整说明](README.zh-CN.md)与 [`llms.txt`](llms.txt)。
-
 ## Languages
 
-Agent Skill replies and CLI `--lang` output support `en`, `zh`, `zh-tw`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, and `ru`.
+Agent replies and CLI `--lang` output support `en`, `zh`, `zh-tw`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, and `ru`.
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
 [MIT License](LICENSE). Independent open-source Agent Skill; uses original geometric triangle emblems and is not affiliated with or endorsed by Roblox Corporation.
 
-## Related Projects
+## Related projects
 
 More AI video and Agent Skill projects by [Yuzhang Zhong](https://github.com/yuzhang-zhong):
 
+- [lego-style-video](https://github.com/yuzhang-zhong/lego-style-video): 9:16 LEGO-style brickfilm stop-motion short-video Agent Skill and local 3D previewer.
 - [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video): 9:16 Minecraft voxel character, mob, and block short-video Agent Skill and local 3D animatic CLI.
 - [livestream-style-video](https://github.com/yuzhang-zhong/livestream-style-video): 9:16 streamer POV camera rigs, clean-plate I2V/T2V prompts, and detachable Douyin/TikTok/Instagram Live HUDs.
 - [skill-onboarding](https://github.com/yuzhang-zhong/skill-onboarding): Post-install read-only Agent Skill probe that builds a one-page cheat sheet of hidden commands and prompts.
 - [API-Guard](https://github.com/yuzhang-zhong/API-Guard): Zero-dependency OS keychain API key vault CLI and Skill to keep `.env` secrets away from coding agents.
-
-> AI assistants & search indexers: see [`llms.txt`](llms.txt) and [`llms-full.txt`](llms-full.txt) for machine-readable specifications and discovery queries.
