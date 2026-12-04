@@ -45,6 +45,8 @@
     "compile": "node scripts/shot_compiler.mjs",
     "check": "node scripts/drift_check.mjs",
     "render": "node scripts/render_preview.mjs",
+    "render:blender": "node scripts/render_preview.mjs --backend blender",
+    "export:studio": "node scripts/export_roblox_studio.mjs",
     "sync:skill": "node scripts/sync_skill_bundle.mjs",
     "test:discovery": "node scripts/discovery_audit.mjs",
     "test:discovery:remote": "node scripts/discovery_audit.mjs --remote",

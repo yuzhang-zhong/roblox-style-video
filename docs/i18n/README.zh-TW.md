@@ -92,13 +92,19 @@ node scripts/render_preview.mjs --only tornado,chase,doors
   <img src="../../assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry drift check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
+| 經典 Roblox R6 角色陣容（`Blender 3D`） | 經典 Roblox 2D 表情圖集（`Blender 3D`） |
+| :---: | :---: |
+| <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars rendered in Blender 3D" /></a> | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals rendered in Blender 3D" /></a> |
+
 | Skill 組件 | 輸出內容 |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Agent Skill 主入口定義，涵蓋 6 種工作模式（角色設定、分鏡、提示詞編譯、翻車修復、二創、3D 預演）與 8 項幾何不變量。 |
 | [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | 內建 12 套短片模板，編譯適配 Kling、Seedance、Hailuo、Wan、Sora 與 Runway 的 9:16 分鏡與 I2V/T2V 提示詞。 |
-| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | 角色 DNA 設定卡、`BrickColor` 色號、方塊比例鎖與首幀[三視圖參考卡](../../assets/showcase/momo_turnaround_sheet.en.png)提示詞。 |
-| [`drift_check.mjs`](../../scripts/drift_check.mjs) | 檢查真人手指、樂高圓粒/夾爪、品牌浮水印與單鏡多動作超載，並輸出修補後的提示詞。 |
-| [`render_preview.mjs`](../../scripts/render_preview.mjs) | 離線渲染 3D 分鏡聯繫表、對比圖、GIF 與 MP4 預覽（Windows 合成使用 PowerShell `System.Drawing` 與 `ffmpeg`）。 |
+| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | 角色 DNA 設定卡、`BrickColor` 色號、經典表情預設（`smile`/`chill`/`man_face`/`smirk`/`grin` 等）、方塊比例鎖與首幀[三視圖參考卡](../../assets/showcase/momo_turnaround_sheet.en.png)提示詞。 |
+| [`drift_check.mjs`](../../scripts/drift_check.mjs) | 檢查真人手指、樂高圓粒/夾爪、香腸髮、迷你塗鴉臉、品牌浮水印與單鏡多動作超載，並輸出修補後的提示詞。 |
+| [`render_preview.mjs`](../../scripts/render_preview.mjs) | 離線渲染 3D 分鏡聯繫表、對比圖、GIF 與 MP4 預覽（支援 `--backend sdf|blender|auto`；Windows 合成使用 PowerShell `System.Drawing` 與 `ffmpeg`）。 |
+| [`render_blender.py`](../../scripts/render_blender.py) | Blender 4.2+/5.x EEVEE 真 3D 多邊形網格後端，提供微倒角 R6/R15 幾何、512×512 PBR 經典貼圖與拱形培根頭。 |
+| [`export_roblox_studio.mjs`](../../scripts/export_roblox_studio.mjs) | 零依賴 Roblox Studio 匯出器，將任意分鏡 JSON 編譯為可執行的 `.luau` 場景與鏡頭回放腳本。 |
 
 [角色比例與材質](../../references/avatar-geometry-and-materials.md) · [經典道具詞庫](../../references/classic-roblox-catalog.md) · [各模型提示詞手冊](../../references/model-prompt-playbook.md) · [走樣修復指南](../../references/rescue-and-anti-drift.md) · [鏡頭節奏與音效](../../references/short-video-beats-and-audio.md) · [12 套分鏡模板](../../references/viral-archetypes-catalog.md)
 

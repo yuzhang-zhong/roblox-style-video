@@ -749,10 +749,10 @@ export const TEMPLATES = {
 };
 
 const NEGATIVE_GUARD =
-  "official Roblox logo, tilted square Roblox trademark emblem, Roblox R badge, brand logos, watermarks, human fingers, five-fingered hand, Lego C-shaped claw hands, Lego hook hands, Lego top head studs, raised circular Lego floor studs, studded Lego baseplate, cylindrical brick pegs, Minecraft sharp voxel cube head, featureless blank single-box props, separated thin legs with thigh gap, protruding human sneakers, realistic human face, 3D protruding nose, skin pores, rubbery noodle limbs, soft-body limb bending, foot sliding, morphing clothes";
+  "official Roblox logo, tilted square Roblox trademark emblem, Roblox R badge, brand logos, watermarks, human fingers, five-fingered hand, Lego C-shaped claw hands, Lego hook hands, Lego top head studs, visible thin Lego neck peg, raised circular Lego floor studs, studded Lego baseplate, cylindrical brick pegs, Minecraft sharp voxel cube head, bloated soft foam bevels, bulky protruding 3D slab pockets or slippers, blobby round sausage capsule hair, tiny bunched-up doodle face, anime sparkle dots in classic eyes, featureless blank single-box props, separated thin legs with thigh gap, protruding human sneakers, realistic human face, 3D protruding nose, skin pores, rubbery noodle limbs, soft-body limb bending, foot sliding, morphing clothes";
 
 const NEGATIVE_GUARD_ZH =
-  "官方Roblox商标Logo，倾斜方框标志，R字品牌徽标，任何品牌水印，人类五指，真实人手，乐高C型夹爪手，乐高钩子手，乐高头顶圆柱凸起颗粒，乐高地面凸起圆粒，乐高积木凸点底板，我的世界直角像素方块头，简陋无细节纯色单一方块道具，双腿分叉有空隙，外凸真人运动鞋，真实人类面部骨骼，3D凸起高鼻梁，皮肤毛孔，橡胶面条状软体弯曲四肢，脚底打滑，服装中途变形";
+  "官方Roblox商标Logo，倾斜方框标志，R字品牌徽标，任何品牌水印，人类五指，真实人手，乐高C型夹爪手，乐高钩子手，乐高头顶圆柱凸起颗粒，乐高细长脖子，乐高地面凸起圆粒，乐高积木凸点底板，我的世界直角像素方块头，肥厚圆润泡沫倒角，肚皮凸块口袋或外凸大拖鞋，香肠胶囊圆球头发，挤在脸中央的迷你涂鸦脸，经典笑眼内二次元白高光点，简陋无细节纯色单一方块道具，双腿分叉有空隙，外凸真人运动鞋，真实人类面部骨骼，3D凸起高鼻梁，皮肤毛孔，橡胶面条状软体弯曲四肢，脚底打滑，服装中途变形";
 
 function printHelp() {
   console.log(`Usage:

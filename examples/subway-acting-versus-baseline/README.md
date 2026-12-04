@@ -1,7 +1,7 @@
 # Controlled Comparison: Geometry-Only Baseline vs. Acting-Rich Spec (`v1.7.0`)
 
 This folder demonstrates a **strict single-variable controlled experiment**:
-- **Held constant**: identical cast Visual DNA (`Mo` `chibi-blocky` `commuter` + `Noob` `r6` `noob`), identical `subway_car` SmoothPlastic stage & lighting, identical camera presets (`push_in`, `medium`, `medium`, `wide_two_shot`), identical `15.0s` timing (`3.5s / 4.0s / 4.0s / 3.5s`), and identical `chatEn` bubbles.
+- **Held constant**: identical cast Visual DNA (`Mo` `chibi-blocky` `commuter` + `Noob` `r6` `noob`), identical `subway_car` SmoothPlastic stage & Blender 3D polygon-mesh lighting (`--backend blender`), identical camera presets (`push_in`, `medium`, `medium`, `wide_two_shot`), identical `15.0s` timing (`3.5s / 4.0s / 4.0s / 3.5s`), and identical `chatEn` bubbles.
 - **Single variable changed**: adding the **`v1.7.0` Acting & Readability Grammar** (`performanceDNA`, `beatIntent`, `audienceRead`, `actingAnchor`, `performance.gazeTarget` + asymmetrical `eyebrows` + `bodyAttitude`, camera-facing `interaction`, and sightline-clean `actors[]` placement).
 
 ![Baseline vs Acting-Rich Comparison](assets/baseline_vs_acting_comparison.en.png)

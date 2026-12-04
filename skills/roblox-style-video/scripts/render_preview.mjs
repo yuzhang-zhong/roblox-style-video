@@ -93,6 +93,72 @@ function sdTaperedCapsule(p, a, b, r1, r2) {
   return len3(sub3(pa, mul3(ba, h))) - r;
 }
 
+/**
+ * Canonical Roblox SpecialMesh (MeshType=Head) sleek taller-than-wide rounded cylinder:
+ * exact match to real Roblox R6 avatars (John Doe / Bacon Hair / Builderman):
+ * height ~1.24 studs, width ~1.12 studs, crisp corner fillet rb=0.054 (not egg-round!).
+ */
+function sdRobloxHead(p, ra = 0.184, rb = 0.054, h = 0.210, bulge = 0.006) {
+  const yn = clamp(p.y / h, -1, 1);
+  const rEff = ra + bulge * (1 - yn * yn);
+  const dx = Math.hypot(p.x, p.z) - rEff + rb;
+  const dy = Math.abs(p.y) - h + rb;
+  const ox = Math.max(dx, 0);
+  const oy = Math.max(dy, 0);
+  return (Math.min(Math.max(dx, dy), 0) + Math.hypot(ox, oy) - rb) * 0.92;
+}
+
+/**
+ * Faceted low-poly flat hair ribbon / spike wedge from root `a` to pointed tip `b`.
+ * Produces crisp Roblox UGC / Pal Hair silhouette angles instead of round capsules.
+ */
+function sdHairWedge(p, a, b, w1, w2, t1, t2, refDir = v3(0, 0, 1), bevel = 0.007) {
+  const ba = sub3(b, a);
+  const L = len3(ba) || 1e-5;
+  const ax = mul3(ba, 1 / L);
+  let side = cross3(ax, refDir);
+  if (len3(side) < 1e-4) side = cross3(ax, v3(1, 0, 0));
+  side = norm3(side);
+  const nrm = norm3(cross3(side, ax));
+
+  const pa = sub3(p, a);
+  const along = dot3(pa, ax);
+  const u = clamp(along / L, 0, 1);
+  const hw = mix(w1, w2, u);
+  const ht = mix(t1, t2, u);
+
+  const qx = Math.abs(dot3(pa, side)) - hw + bevel;
+  const qy = Math.abs(along - L * 0.5) - L * 0.5 + bevel;
+  const qz = Math.abs(dot3(pa, nrm)) - ht + bevel;
+  const ox = Math.max(qx, 0);
+  const oy = Math.max(qy, 0);
+  const oz = Math.max(qz, 0);
+  return (Math.hypot(ox, oy, oz) + Math.min(Math.max(qx, qy, qz), 0) - bevel) * 0.85;
+}
+
+function sdSeg2D(px, py, ax, ay, bx, by) {
+  const pax = px - ax;
+  const pay = py - ay;
+  const bax = bx - ax;
+  const bay = by - ay;
+  const h = clamp((pax * bax + pay * bay) / (bax * bax + bay * bay + 1e-8), 0, 1);
+  return Math.hypot(pax - bax * h, pay - bay * h);
+}
+
+function blendRGB(base, over, alpha) {
+  if (alpha <= 0) return base;
+  if (alpha >= 1) return over;
+  return [
+    base[0] + (over[0] - base[0]) * alpha,
+    base[1] + (over[1] - base[1]) * alpha,
+    base[2] + (over[2] - base[2]) * alpha
+  ];
+}
+
+function scaleRGB(col, k) {
+  return [clamp(col[0] * k, 0, 255), clamp(col[1] * k, 0, 255), clamp(col[2] * k, 0, 255)];
+}
+
 function sdLegoCClaw(p, scale = 1.0) {
   const q = mul3(p, 1 / scale);
   const qRot = rotX(q, Math.PI / 2);
@@ -129,143 +195,314 @@ class SceneHit {
   }
 }
 
-// ---------- 2D Face Decal Evaluator (with 1st-Class Pupil Gaze & Asymmetrical Brows) ----------
-function evalFaceDecal(u, v, expression = "smile", faceMod = {}) {
-  if (Math.abs(u) > 0.44 || Math.abs(v) > 0.44) return null;
+// ---------- Authentic Classic Roblox 2D Face Decal Evaluator (Zero Lego Drift!) ----------
+// Key anatomical distinctions vs Lego minifigures:
+// 1. Classic Roblox eyes are CLOSE-SET near the center bridge (u ~ +-0.155, v ~ +0.23) and narrow vertical pills,
+//    leaving generous smooth cheek space (wide-spaced round dots read as Lego!).
+// 2. Classic Roblox smiles use variable-width filled crescents (`Chill`, `Check It`, `Winning Smile`) or deep
+//    narrow U-curves (`Smile`) rather than wide shallow uniform-thickness Lego tubes.
+// 3. `Man Face`, `Winning Smile`, `Stare`, `Shocked`, `Crybaby`, `Meanie`, `Dizzy`, and `Err/Suspicious`
+//    follow authentic classic Roblox geometric structure while preserving dynamic gaze tracking & custom brows.
+function evalFaceDecal(u, v, skinCol, expression = "smile", faceMod = {}) {
+  if (Math.abs(u) > 0.85 || Math.abs(v) > 0.85) return skinCol;
 
-  const ink = [16, 20, 28];
+  const ink = [10, 12, 16];
   const white = [255, 255, 255];
-  const mouthIn = [82, 18, 24];
-  const tongue = [244, 102, 112];
-  const tear = [96, 195, 255];
+  const silver = [196, 204, 214];
+  const tearMain = [46, 186, 255];
+  const tearGlow = [170, 236, 255];
+  const aa = 0.018;
+  const cov = (sd) => clamp(0.5 - sd / aa, 0, 1);
 
   const gx = clamp(Number(faceMod.gazeX) || 0, -1, 1);
   const gy = clamp(Number(faceMod.gazeY) || 0, -1, 1);
   const browMode = String(faceMod.brows || "").toLowerCase();
 
-  const eyeSign = u >= 0 ? 1 : -1;
-  const eyeCx = eyeSign * 0.125;
-  const lx = u - eyeCx; // signed offset inside each eye (+lx = screen right for BOTH eyes)
-  const ex = Math.abs(u) - 0.125;
-  const ey = v - 0.085;
+  let col = skinCol;
+  const paint = (sd, overCol, opacity = 1.0) => {
+    const a = cov(sd) * opacity;
+    if (a > 0.002) col = blendRGB(col, overCol, a);
+  };
+  const seg = (ax, ay, bx, by, r) => paint(sdSeg2D(u, v, ax, ay, bx, by) - r, ink, 1.0);
+  const ellipseSD = (px, py, rx, ry) => (Math.hypot(px / rx, py / ry) - 1.0) * Math.min(rx, ry);
 
-  // 1. Expressive & Asymmetrical Eyebrows
-  if (browMode && browMode !== "none") {
+  // Optional custom acting brow override (e.g. subway acting beats)
+  const drawCustomBrows = (eyeX = 0.165, baseY = 0.37) => {
+    if (!browMode || browMode === "none") return false;
     if (browMode === "left-up-right-down" || browMode === "asymmetrical") {
-      const targetEy = u < 0 ? 0.118 - lx * 0.18 : 0.088 + lx * 0.24;
-      if (Math.abs(lx) < 0.074 && Math.abs(ey - targetEy) < 0.017) return ink;
+      seg(-eyeX - 0.09, baseY + 0.02, -eyeX + 0.08, baseY + 0.07, 0.018);
+      seg(eyeX - 0.08, baseY - 0.03, eyeX + 0.10, baseY + 0.01, 0.018);
     } else if (browMode === "right-up-left-down") {
-      const targetEy = u < 0 ? 0.088 - lx * 0.24 : 0.118 + lx * 0.18;
-      if (Math.abs(lx) < 0.074 && Math.abs(ey - targetEy) < 0.017) return ink;
+      seg(-eyeX - 0.10, baseY + 0.01, -eyeX + 0.08, baseY - 0.03, 0.018);
+      seg(eyeX - 0.08, baseY + 0.07, eyeX + 0.09, baseY + 0.02, 0.018);
     } else if (browMode === "furrowed") {
-      const by = ey - (0.095 - (0.14 - Math.abs(u)) * 0.35);
-      if (Math.abs(ex) < 0.075 && Math.abs(by) < 0.018) return ink;
+      seg(-eyeX - 0.10, baseY + 0.04, -eyeX + 0.09, baseY - 0.05, 0.022);
+      seg(eyeX - 0.09, baseY - 0.05, eyeX + 0.10, baseY + 0.04, 0.022);
     } else if (browMode === "worried") {
-      const by = ey - (0.105 + (0.14 - Math.abs(u)) * 0.25);
-      if (Math.abs(ex) < 0.075 && Math.abs(by) < 0.017) return ink;
+      seg(-eyeX - 0.10, baseY - 0.03, -eyeX + 0.08, baseY + 0.06, 0.018);
+      seg(eyeX - 0.08, baseY + 0.06, eyeX + 0.10, baseY - 0.03, 0.018);
     } else if (browMode === "raised") {
-      const arch = 0.116 - lx * lx * 1.4;
-      if (Math.abs(lx) < 0.072 && Math.abs(ey - arch) < 0.016) return ink;
+      for (const s of [-1, 1]) {
+        const bx = u - s * eyeX;
+        const arch = baseY + 0.05 - bx * bx * 3.5;
+        paint(Math.max(Math.abs(v - arch) - 0.017, Math.abs(bx) - 0.09), ink, 1.0);
+      }
     } else if (browMode === "flat") {
-      if (Math.abs(lx) < 0.072 && Math.abs(ey - 0.098) < 0.016) return ink;
+      seg(-eyeX - 0.09, baseY, -eyeX + 0.09, baseY, 0.018);
+      seg(eyeX - 0.09, baseY, eyeX + 0.09, baseY, 0.018);
     }
-  } else if (expression === "slam" || expression === "angry") {
-    const by = ey - (0.095 - (0.14 - Math.abs(u)) * 0.35);
-    if (Math.abs(ex) < 0.075 && Math.abs(by) < 0.018) return ink;
-  } else if (expression === "shocked" || expression === "tears") {
-    const by = ey - (0.105 + (0.14 - Math.abs(u)) * 0.25);
-    if (Math.abs(ex) < 0.075 && Math.abs(by) < 0.016) return ink;
-  } else if (expression === "smirk") {
-    const slope = u > 0 ? 0.25 : -0.1;
-    const by = ey - (0.095 + ex * slope);
-    if (Math.abs(ex) < 0.072 && Math.abs(by) < 0.016) return ink;
+    return true;
+  };
+
+  if (expression === "man_face") {
+    // Classic Roblox Man Face: wide sculpted brows + eyelid creases + narrow almond-trapezoid white sclera eyes + flat smirk + long right cheek crease
+    for (const s of [-1, 1]) {
+      // Sculpted thick dark eyebrow (inner corner lower, arched outer sweep)
+      seg(s * 0.09, 0.255, s * 0.34, 0.295, 0.026);
+      seg(s * 0.34, 0.295, s * 0.49, 0.240, 0.020);
+      // Fine parallel crease just below brow
+      seg(s * 0.12, 0.205, s * 0.36, 0.220, 0.008);
+      seg(s * 0.36, 0.220, s * 0.48, 0.180, 0.007);
+
+      // Narrow low-profile almond-trapezoid eye (wide, crisp black upper lash, white sclera, tucked dark iris)
+      const ex = (u - s * 0.275) * s; // +ex = outward toward temple
+      const ey = v - 0.105;
+      const topY = 0.052 - ex * ex * 1.4 - (ex > 0 ? ex * 0.08 : 0);
+      const botY = -0.046 + ex * ex * 0.8;
+      const dEye = Math.max(ey - topY, botY - ey, Math.abs(ex) - 0.145);
+      paint(dEye - 0.014, ink, 1.0);
+      paint(dEye, white, 1.0);
+      // Heavy upper eyelid line
+      paint(Math.max(Math.abs(ey - topY) - 0.016, Math.abs(ex) - 0.155), ink, 1.0);
+      // Crisp dark iris tucked neatly under upper lid (tracks gazeX/gazeY)
+      const px = (u - s * 0.275) - gx * 0.045;
+      const py = ey - gy * 0.016 - 0.002;
+      paint(Math.max(dEye, ellipseSD(px, py, 0.048, 0.048)), ink, 1.0);
+      paint(Math.max(dEye, ellipseSD(px + 0.016, py - 0.015, 0.013, 0.013)), white, 0.90);
+    }
+    // Flat-to-upturned confident smirk + tiny vertical left stop-tick + iconic long curved right cheek crease!
+    const uM = clamp(u, -0.26, 0.29);
+    const mY = -0.345 + Math.max(0, uM + 0.10) * Math.max(0, uM + 0.10) * 0.62;
+    paint(Math.hypot(u - uM, v - mY) - 0.015, ink, 1.0);
+    seg(-0.265, -0.375, -0.260, -0.320, 0.012); // trademark left mouth corner tick
+    // Long curved right cheek dimple line
+    const dimT = clamp((v - (-0.42)) / 0.34, 0, 1);
+    const dimX = 0.33 + dimT * 0.115 + dimT * dimT * 0.02;
+    const dimY = -0.42 + dimT * 0.34;
+    paint(Math.hypot(u - dimX, v - dimY) - 0.011, ink, 0.92);
+    return col;
+  }
+
+  if (expression === "chill") {
+    for (const s of [-1, 1]) {
+      const ex = u - (s * 0.165 + gx * 0.038);
+      const ey = v - (0.245 + gy * 0.022);
+      const dHalf = Math.max(ellipseSD(ex, ey, 0.070, 0.082), ey - 0.010);
+      const dLid = sdSeg2D(ex, ey, -0.082, 0.010, 0.082, 0.010) - 0.016;
+      paint(Math.min(dHalf, dLid), ink, 1.0);
+    }
+    drawCustomBrows(0.165, 0.38);
+    const uC = clamp(u, -0.36, 0.36);
+    const tC = uC / 0.36;
+    const topArc = -0.285 + tC * tC * 0.165;
+    const botArc = -0.395 + tC * tC * 0.275;
+    paint(Math.max(v - topArc, botArc - v, Math.abs(u) - 0.365), ink, 1.0);
+    return col;
+  }
+
+  if (expression === "smirk") {
+    for (const s of [-1, 1]) {
+      const ex = u - (s * 0.175 + gx * 0.040);
+      const ey = v - (0.225 + gy * 0.022);
+      const ang = s * 0.42;
+      const rx = Math.cos(ang) * ex - Math.sin(ang) * ey;
+      const ry = Math.sin(ang) * ex + Math.cos(ang) * ey;
+      paint(ellipseSD(rx, ry, 0.056, 0.088), ink, 1.0);
+    }
+    if (!drawCustomBrows(0.175, 0.40)) {
+      const bl = u + 0.19;
+      paint(Math.max(Math.abs(v - (0.375 - bl * bl * 6.0)) - 0.020, Math.abs(bl) - 0.092), ink, 1.0);
+      const br = u - 0.19;
+      paint(Math.max(Math.abs(v - (0.425 + br * 0.18 - br * br * 3.6)) - 0.022, Math.abs(br) - 0.120), ink, 1.0);
+    }
+    const uC = clamp(u, -0.34, 0.40);
+    const tC = (uC - 0.03) / 0.37;
+    const lift = uC * 0.24;
+    const topArc = -0.265 + lift + tC * tC * 0.165;
+    const botArc = -0.365 + lift + tC * tC * 0.265;
+    paint(Math.max(v - topArc, botArc - v, u < -0.345 ? -0.345 - u : u - 0.405), ink, 1.0);
+    return col;
+  }
+
+  if (expression === "grin") {
+    for (const s of [-1, 1]) {
+      const ex = u - (s * 0.255 + gx * 0.044);
+      const ey = v - (0.205 + gy * 0.025);
+      paint(ellipseSD(ex, ey, 0.096, 0.160), ink, 1.0);
+      paint(ellipseSD(ex, ey, 0.086, 0.148), white, 1.0);
+      paint(ellipseSD(ex, ey - 0.005, 0.072, 0.128), ink, 1.0);
+      paint(ellipseSD(ex + 0.024, ey - 0.052, 0.018, 0.032), white, 0.94);
+      if (!browMode || browMode === "none") {
+        const bx = u - s * 0.255;
+        paint(Math.max(Math.abs(v - (0.405 - bx * bx * 4.8)) - 0.018, Math.abs(bx) - 0.098), ink, 1.0);
+      }
+    }
+    drawCustomBrows(0.255, 0.43);
+    const uG = clamp(u, -0.39, 0.39);
+    const tG = uG / 0.39;
+    const topArc = -0.245 + tG * tG * 0.185;
+    const botArc = -0.405 + tG * tG * 0.345;
+    const dGrin = Math.max(v - topArc, botArc - v, Math.abs(u) - 0.395);
+    paint(dGrin - 0.020, ink, 1.0);
+    paint(dGrin, white, 1.0);
+    paint(Math.max(dGrin, v - (botArc + 0.042)), silver, 0.72);
+    const uCh = clamp(u, -0.12, 0.12);
+    paint(Math.hypot(u - uCh, v - (-0.455 + uCh * uCh * 1.4)) - 0.010, ink, 0.75);
+    return col;
+  }
+
+  if (expression === "deadpan") {
+    // Classic Roblox Stare / Suspicious Deadpan:
+    // Neutral -> iconic Stare (close-set narrow vertical black pills + slightly flared bold horizontal bar mouth!)
+    // Active side-eye gaze -> Suspicious half-lidded flat eyes with crisp gaze-tracking pupils!
+    const activeGaze = Math.hypot(gx, gy) > 0.15;
+    for (const s of [-1, 1]) {
+      const ex = u - (s * 0.165 + gx * 0.042);
+      const ey = v - (0.235 + gy * 0.022);
+      if (activeGaze) {
+        // Suspicious half-lidded horizontal slit eyes with crisp shifting pupil
+        paint(sdSeg2D(ex, ey, -0.088, 0.018, 0.088, 0.018) - 0.018, ink, 1.0);
+        paint(Math.max(ellipseSD(ex - gx * 0.035, ey - 0.020, 0.048, 0.052), ey - 0.018), ink, 1.0);
+      } else {
+        paint(ellipseSD(ex, ey, 0.048, 0.106), ink, 1.0);
+      }
+    }
+    drawCustomBrows(0.165, 0.38);
+    // Classic Roblox Stare slightly-flared horizontal bar mouth
+    const uS = clamp(u, -0.28, 0.28);
+    const barHalfH = 0.022 + (Math.abs(uS) / 0.28) * 0.012;
+    paint(Math.max(Math.abs(v + 0.285) - barHalfH, Math.abs(u) - 0.285), ink, 1.0);
+    return col;
+  }
+
+  if (expression === "sleepy") {
+    // Classic Roblox Err... / Suspicious tired commuter face: close-set heavy angled lids with dark pupils tucked beneath + tiny flat/downturned commuter mouth
+    for (const s of [-1, 1]) {
+      const ex = u - (s * 0.165 + gx * 0.036);
+      const ey = v - (0.215 + gy * 0.020);
+      const lidSlope = s * ex * 0.18;
+      paint(Math.max(ellipseSD(ex - gx * 0.025, ey - 0.015, 0.056, 0.068), ey - (0.015 + lidSlope)), ink, 1.0);
+      paint(sdSeg2D(ex, ey, -0.092, 0.015 - s * 0.016, 0.092, 0.015 + s * 0.016) - 0.018, ink, 1.0);
+    }
+    drawCustomBrows(0.165, 0.35);
+    const uE = clamp(u, -0.095, 0.095);
+    paint(Math.hypot(u - uE, v - (-0.215 - uE * uE * 3.8)) - 0.019, ink, 1.0);
+    return col;
+  }
+
+  if (expression === "shocked") {
+    // Authentic Classic Roblox Shocked: close-set vertical black ovals with thin upper & lower stress brackets + bell-shaped open black mouth with white lower teeth bar!
+    for (const s of [-1, 1]) {
+      const ex = u - (s * 0.160 + gx * 0.048);
+      const ey = v - (0.215 + gy * 0.032);
+      paint(ellipseSD(ex, ey, 0.052, 0.102), ink, 1.0);
+      // Subtle classic Roblox lower stress bracket under each eye
+      const lx = u - s * 0.160;
+      paint(Math.max(Math.abs(v - (0.078 + lx * lx * 4.5)) - 0.010, Math.abs(lx) - 0.055), ink, 0.85);
+      if (!browMode || browMode === "none") {
+        paint(Math.max(Math.abs(v - (0.375 - lx * lx * 5.0)) - 0.016, Math.abs(lx) - 0.072), ink, 1.0);
+      }
+    }
+    drawCustomBrows(0.160, 0.39);
+    // Bell-shaped open black gasp mouth with crisp white lower teeth edge!
+    const my = v + 0.365;
+    const dBell = Math.max(ellipseSD(u, my, 0.210, 0.245), -my);
+    paint(dBell - 0.014, ink, 1.0);
+    // White bottom teeth sliver inside bell base
+    const dTeeth = Math.max(dBell + 0.022, my - 0.055, 0.012 - my);
+    paint(dTeeth, white, 1.0);
+    return col;
   }
 
   if (expression === "tears") {
-    if (Math.abs(ex) < 0.036 && v < 0.03 && v > -0.34) {
-      return tear;
-    }
-  }
-
-  // 2. Eyes with 1st-Class Directional Pupil Tracking
-  if (expression === "deadpan") {
-    const slx = lx - gx * 0.022;
-    const sey = ey - gy * 0.012;
-    if (Math.abs(slx) < 0.068 && Math.abs(sey) < 0.018) return ink;
-    // Subtle directional iris drop under the flat line when actively side-eyeing a target
-    if (Math.hypot(gx, gy) > 0.18) {
-      const px = lx - gx * 0.034;
-      const py = ey - gy * 0.014 + 0.022;
-      if (ey < sey && Math.hypot(px / 0.024, py / 0.024) < 1.0) return ink;
-    }
-  } else if (expression === "sleepy") {
-    const slx = lx - gx * 0.020;
-    if (Math.abs(slx) < 0.070 && Math.abs(ey + 0.008) < 0.016) return ink;
-    const lidR = Math.hypot(slx / 0.062, (ey + 0.008) / 0.038);
-    if (ey < -0.008 && lidR < 1.0 && lidR > 0.70) return ink;
-  } else if (expression === "dizzy") {
-    const d1 = Math.abs(ex - ey);
-    const d2 = Math.abs(ex + ey);
-    if (Math.abs(ex) < 0.062 && Math.abs(ey) < 0.062 && (d1 < 0.02 || d2 < 0.02)) return ink;
-  } else if (expression === "shocked") {
-    const rOut = Math.hypot((lx - gx * 0.006) / 0.074, (ey - gy * 0.005) / 0.084);
-    if (rOut < 1.0) {
-      if (rOut > 0.82) return ink;
-      const px = lx - gx * 0.028;
-      const py = ey - gy * 0.028;
-      const rPupil = Math.hypot(px / 0.029, py / 0.033);
-      if (rPupil < 1.0) return ink;
-      return white;
-    }
-  } else {
-    const elx = lx - gx * 0.026;
-    const eey = ey - gy * 0.018;
-    const rEye = Math.hypot(elx / 0.044, eey / 0.078);
-    if (rEye < 1.0) {
-      const hl = Math.hypot((elx - gx * 0.008 + 0.012) / 0.015, (eey - gy * 0.006 - 0.028) / 0.021);
-      if (hl < 1.0) return white;
-      return ink;
-    }
-  }
-
-  const my = v + 0.115;
-  if (expression === "shocked" || expression === "tears" || expression === "grin") {
-    const rx = expression === "shocked" ? 0.075 : 0.125;
-    const ry = 0.085;
-    if (expression === "shocked") {
-      const rM = Math.hypot(u / rx, my / ry);
-      if (rM < 1.0) {
-        if (rM > 0.78) return ink;
-        if (my > 0.025) return white;
-        if (my < -0.025) return tongue;
-        return mouthIn;
+    // Authentic Classic Roblox Crybaby: close-set vertical black ovals + worried thin brows + organic cyan tear rivulets from outer eye corners + thick trembling black frown!
+    for (const s of [-1, 1]) {
+      // Streaming teardrop rivulets from outer lower eye corner
+      const tx = u - s * (0.205 + Math.sin(v * 22.0) * 0.015);
+      if (v < 0.14 && v > -0.22) {
+        const wTear = mix(0.016, 0.036, clamp((0.14 - v) / 0.34, 0, 1));
+        paint(Math.abs(tx) - wTear, tearMain, 0.95);
+        paint(Math.abs(tx + s * 0.008) - wTear * 0.35, tearGlow, 0.85);
       }
-    } else {
-      const inTop = my <= 0.035 && my >= -ry;
-      const rArc = Math.hypot(u / rx, (my - 0.035) / (ry + 0.035));
-      if (inTop && rArc < 1.0) {
-        if (rArc > 0.84 || my > 0.018) return ink;
-        if (my > -0.012) return white;
-        if (my < -0.045 && Math.abs(u) < rx * 0.55) return tongue;
-        return mouthIn;
-      }
+      // Small lower falling teardrop droplet
+      paint(ellipseSD(u - s * 0.22, v + 0.26, 0.022, 0.036), tearMain, 0.92);
+
+      const ex = u - (s * 0.155 + gx * 0.036);
+      const ey = v - (0.215 + gy * 0.020);
+      paint(ellipseSD(ex, ey, 0.052, 0.100), ink, 1.0);
     }
-  } else if (expression === "sleepy") {
-    const rYawn = Math.hypot(u / 0.042, my / 0.048);
-    if (rYawn < 1.0) return rYawn > 0.72 ? ink : mouthIn;
-  } else if (expression === "deadpan" || expression === "dizzy") {
-    if (Math.abs(u) < 0.075 && Math.abs(my) < 0.016) return ink;
-  } else if (expression === "slam" || expression === "smirk") {
-    const sy = my - u * 0.18 - u * u * 0.45;
-    if (u > -0.10 && u < 0.12 && Math.abs(sy) < 0.018) return ink;
-  } else {
-    const curve = u * u * 1.65;
-    if (Math.abs(u) < 0.135 && Math.abs(my - curve + 0.026) < 0.019) {
-      return ink;
+    if (!drawCustomBrows(0.155, 0.36)) {
+      seg(-0.245, 0.320, -0.095, 0.395, 0.016);
+      seg(0.095, 0.395, 0.245, 0.320, 0.016);
     }
+    // Thick trembling bean-shaped black frown mouth
+    const uF = clamp(u, -0.23, 0.23);
+    const fY = -0.275 - uF * uF * 1.45;
+    paint(Math.hypot(u - uF, v - fY) - 0.068, ink, 1.0);
+    return col;
   }
 
-  return null;
+  if (expression === "angry" || expression === "slam") {
+    // Authentic Classic Roblox Meanie / Angry: bold center V-chevron brow + close tilted eyes + sharp snarl mouth with single white triangular fang!
+    if (!drawCustomBrows(0.185, 0.35)) {
+      // Iconic bold center V-chevron between eyes
+      seg(-0.105, 0.375, 0.0, 0.185, 0.026);
+      seg(0.0, 0.185, 0.105, 0.375, 0.026);
+    }
+    for (const s of [-1, 1]) {
+      const ex = u - (s * 0.195 + gx * 0.032);
+      const ey = v - (0.205 + gy * 0.018);
+      paint(ellipseSD(ex, ey, 0.056, 0.048), ink, 1.0);
+    }
+    // Flat snarl line + sharp triangular white tooth poking up on right
+    const uA = clamp(u, -0.28, 0.28);
+    paint(Math.hypot(u - uA, v - (-0.340 + Math.cos(uA * 5.0) * 0.018)) - 0.020, ink, 1.0);
+    // Sharp white fang triangle on right side of snarl (u in [0.11, 0.26], v in [-0.34, -0.14])
+    const fangTop = -0.145 - Math.abs(u - 0.205) * 2.55;
+    const dFang = Math.max(v - fangTop, -0.345 - v, 0.115 - u, u - 0.265);
+    paint(dFang - 0.018, ink, 1.0);
+    paint(dFang, white, 1.0);
+    return col;
+  }
+
+  if (expression === "dizzy") {
+    // Authentic Classic Roblox Dizzy Face: two asymmetrical touching big black circle eyes right in the center with offset white dots + wavy squiggle mouth!
+    const dLeft = ellipseSD(u + 0.115, v - 0.205, 0.115, 0.115);
+    const dRight = ellipseSD(u - 0.125, v - 0.205, 0.105, 0.105);
+    paint(Math.min(dLeft, dRight), ink, 1.0);
+    // Asymmetrical googly white dots (left eye lower-right, right eye upper-left!)
+    paint(ellipseSD(u + 0.085, v - 0.165, 0.028, 0.028), white, 1.0);
+    paint(ellipseSD(u - 0.105, v - 0.245, 0.026, 0.026), white, 1.0);
+    drawCustomBrows(0.15, 0.39);
+    // Wavy squiggle line mouth
+    const uD = clamp(u, -0.26, 0.26);
+    const wv = -0.260 + Math.sin(uD * 13.5) * 0.024;
+    paint(Math.hypot(u - uD, v - wv) - 0.020, ink, 1.0);
+    return col;
+  }
+
+  // Default: Authentic Classic Roblox Smile (`:)` — 144075659): bold close-set tall vertical black pill eyes + bold deep U-smile!
+  for (const s of [-1, 1]) {
+    const ex = u - (s * 0.165 + gx * 0.045);
+    const ey = v - (0.245 + gy * 0.025);
+    paint(ellipseSD(ex, ey, 0.058, 0.132), ink, 1.0);
+  }
+  drawCustomBrows(0.165, 0.43);
+  const uS = clamp(u, -0.340, 0.340);
+  const tS = uS / 0.340;
+  const deepU = -0.405 + Math.pow(Math.abs(tS), 2.15) * 0.315;
+  paint(Math.hypot(u - uS, v - deepU) - 0.034, ink, 1.0);
+  return col;
 }
 
 function getCastPreset(theme = "theo") {
@@ -273,11 +510,12 @@ function getCastPreset(theme = "theo") {
     return {
       skin: [245, 205, 48],
       top: [13, 105, 172],
-      trim: [10, 85, 142],
+      trim: [10, 82, 138],
       accent: [255, 255, 255],
       pants: [164, 189, 71],
       shoes: null,
       sleeves: "none",
+      outfitStyle: "classic_noob",
       hairStyle: "bald",
       hairColor: null,
       hat: null,
@@ -287,12 +525,13 @@ function getCastPreset(theme = "theo") {
   if (theme === "guest") {
     return {
       skin: [242, 243, 243],
-      top: [22, 26, 34],
-      trim: [15, 18, 24],
+      top: [28, 32, 42],
+      trim: [18, 22, 30],
       accent: [239, 68, 68],
       pants: [24, 30, 40],
-      shoes: [248, 250, 252],
+      shoes: [244, 247, 250],
       sleeves: "long",
+      outfitStyle: "guest_jacket",
       hairStyle: "bald",
       hairColor: null,
       hat: "cap_red",
@@ -301,28 +540,30 @@ function getCastPreset(theme = "theo") {
   }
   if (theme === "bacon") {
     return {
-      skin: [229, 228, 223],
-      top: [99, 95, 98],
-      trim: [13, 105, 172],
+      skin: [232, 230, 224],
+      top: [36, 38, 44],
+      trim: [20, 118, 198],
       accent: [255, 255, 255],
-      pants: [27, 42, 53],
-      shoes: [241, 245, 249],
+      pants: [34, 40, 48],
+      shoes: [28, 32, 38],
       sleeves: "long",
-      hairStyle: "messy",
-      hairColor: [124, 62, 28],
+      outfitStyle: "bacon_moto",
+      hairStyle: "bacon",
+      hairColor: [132, 70, 30],
       hat: null,
-      details: ["kangaroo", "cuffs"]
+      details: ["cuffs"]
     };
   }
   if (theme === "builderman") {
     return {
       skin: [245, 205, 48],
-      top: [249, 115, 22],
-      trim: [194, 65, 12],
+      top: [245, 118, 24],
+      trim: [194, 68, 16],
       accent: [255, 255, 255],
-      pants: [30, 58, 138],
+      pants: [34, 62, 128],
       shoes: [71, 85, 105],
       sleeves: "long",
+      outfitStyle: "zip_hoodie",
       hairStyle: "bald",
       hairColor: null,
       hat: "hardhat_yellow",
@@ -333,11 +574,12 @@ function getCastPreset(theme = "theo") {
     return {
       skin: [245, 205, 48],
       top: [0, 162, 232],
-      trim: [2, 132, 199],
+      trim: [12, 74, 138],
       accent: [255, 255, 255],
       pants: [30, 41, 59],
       shoes: [248, 250, 252],
       sleeves: "short",
+      outfitStyle: "jersey",
       hairStyle: "bald",
       hairColor: null,
       hat: "cap_red",
@@ -346,13 +588,14 @@ function getCastPreset(theme = "theo") {
   }
   if (theme === "y2k") {
     return {
-      skin: [255, 214, 170],
-      top: [244, 114, 182],
-      trim: [236, 72, 153],
+      skin: [255, 218, 178],
+      top: [240, 110, 178],
+      trim: [214, 68, 142],
       accent: [255, 255, 255],
-      pants: [125, 178, 248],
+      pants: [118, 168, 236],
       shoes: [255, 255, 255],
       sleeves: "long",
+      outfitStyle: "hoodie",
       hairStyle: "pigtails",
       hairColor: [68, 36, 24],
       hat: "crown",
@@ -361,17 +604,18 @@ function getCastPreset(theme = "theo") {
   }
   if (theme === "chef") {
     return {
-      skin: [252, 208, 162],
-      top: [255, 251, 235],
-      trim: [217, 119, 6],
-      accent: [251, 113, 133],
-      pants: [71, 85, 105],
+      skin: [252, 212, 168],
+      top: [252, 250, 242],
+      trim: [196, 112, 32],
+      accent: [51, 65, 85],
+      pants: [58, 70, 88],
       shoes: [248, 250, 252],
       sleeves: "long",
+      outfitStyle: "chef",
       hairStyle: "bald",
       hairColor: null,
       hat: "toque_white",
-      details: ["kangaroo", "cuffs"]
+      details: ["cuffs"]
     };
   }
   if (theme === "base-gray") {
@@ -383,6 +627,7 @@ function getCastPreset(theme = "theo") {
       pants: [100, 116, 139],
       shoes: null,
       sleeves: "none",
+      outfitStyle: "plain",
       hairStyle: "bald",
       hairColor: null,
       hat: null,
@@ -391,13 +636,14 @@ function getCastPreset(theme = "theo") {
   }
   if (theme === "police") {
     return {
-      skin: [252, 208, 162],
-      top: [30, 58, 138],
-      trim: [23, 37, 84],
+      skin: [252, 212, 168],
+      top: [30, 56, 128],
+      trim: [18, 32, 78],
       accent: [250, 204, 21],
-      pants: [23, 37, 84],
-      shoes: [15, 23, 42],
+      pants: [24, 34, 68],
+      shoes: [20, 26, 38],
       sleeves: "long",
+      outfitStyle: "police",
       hairStyle: "bald",
       hairColor: null,
       hat: "cap_navy",
@@ -413,6 +659,7 @@ function getCastPreset(theme = "theo") {
       pants: [51, 65, 85],
       shoes: null,
       sleeves: "none",
+      outfitStyle: "zombie",
       hairStyle: "bald",
       hairColor: null,
       hat: null,
@@ -421,87 +668,346 @@ function getCastPreset(theme = "theo") {
   }
   if (theme === "clerk") {
     return {
-      skin: [252, 208, 162],
-      top: [16, 185, 129],
-      trim: [5, 150, 105],
+      skin: [252, 212, 168],
+      top: [16, 168, 118],
+      trim: [10, 128, 88],
       accent: [255, 255, 255],
       pants: [30, 41, 59],
       shoes: [248, 250, 252],
       sleeves: "short",
+      outfitStyle: "jersey",
       hairStyle: "bald",
       hairColor: null,
       hat: "cap_red",
-      details: ["triangle", "kangaroo"]
+      details: ["triangle"]
     };
   }
   if (theme === "commuter") {
     return {
-      skin: [253, 224, 145],
-      top: [244, 142, 178],
-      trim: [219, 108, 148],
+      skin: [253, 224, 152],
+      top: [240, 136, 174],
+      trim: [208, 96, 140],
       accent: [255, 255, 255],
-      pants: [241, 245, 249],
+      pants: [236, 241, 248],
       shoes: [56, 189, 248],
       sleeves: "long",
+      outfitStyle: "hoodie",
       hairStyle: "messy",
-      hairColor: [94, 52, 42],
+      hairColor: [88, 48, 36],
       hat: null,
       details: ["hood", "kangaroo", "cuffs", "triangle"]
     };
   }
   return {
-    skin: [252, 208, 162],
-    top: [56, 152, 242],
-    trim: [37, 122, 212],
+    skin: [252, 212, 168],
+    top: [52, 148, 238],
+    trim: [34, 114, 198],
     accent: [255, 255, 255],
-    pants: [45, 55, 72],
-    shoes: [248, 250, 252],
+    pants: [42, 52, 68],
+    shoes: [246, 249, 252],
     sleeves: "long",
+    outfitStyle: "hoodie",
     hairStyle: "messy",
-    hairColor: [115, 56, 26],
+    hairColor: [108, 52, 24],
     hat: null,
     details: ["hood", "kangaroo", "cuffs", "moon"]
   };
 }
 
-function evalHairSDF(pHead, style, driftMode) {
-  if (!style || style === "bald" || driftMode !== "none") return 1e9;
-  const dBound = len3(pHead) - 0.42;
-  if (dBound > 0.08) return dBound;
+// ---------- Faceted Low-Poly Roblox Hair (Pal Hair / Swept UGC / Twin-Tails) ----------
+function evalHairSDF(pHead, style, baseColor, driftMode) {
+  if (!style || style === "bald" || driftMode !== "none") return { d: 1e9, color: baseColor };
+  const dBound = len3(pHead) - 0.44;
+  if (dBound > 0.08) return { d: dBound, color: baseColor };
 
-  // Full scalp dome that seals the crown & stops cleanly above the eyebrows
-  const qCap = { x: pHead.x / 0.252, y: (pHead.y - 0.155) / 0.128, z: (pHead.z - 0.01) / 0.256 };
-  let d = (len3(qCap) - 1.0) * 0.16;
-  d = Math.max(d, -(pHead.y - 0.115 - pHead.z * 0.14));
+  const hiCol = scaleRGB(baseColor, 1.15);
+  const loCol = scaleRGB(baseColor, 0.78);
+  let bestD = 1e9;
+  let bestCol = baseColor;
+  const addPart = (d, col = baseColor) => {
+    if (d < bestD) {
+      bestD = d;
+      bestCol = col;
+    }
+  };
 
-  if (style === "messy") {
-    const bangs = sdRoundBox(rotX(sub3(pHead, v3(0, 0.218, 0.155)), 0.18), v3(0.205, 0.042, 0.085), 0.032);
-    d = Math.min(d, bangs);
-    const strands = [
-      [v3(-0.14, 0.23, 0.05), v3(-0.15, 0.165, 0.235), 0.066, 0.038],
-      [v3(-0.04, 0.24, 0.06), v3(-0.04, 0.158, 0.245), 0.070, 0.040],
-      [v3(0.06, 0.24, 0.06), v3(0.07, 0.162, 0.242), 0.068, 0.038],
-      [v3(0.15, 0.22, 0.05), v3(0.16, 0.170, 0.228), 0.064, 0.036],
-      [v3(-0.07, 0.23, -0.02), v3(-0.12, 0.275, -0.05), 0.065, 0.034],
-      [v3(0.06, 0.23, -0.02), v3(0.11, 0.28, -0.04), 0.065, 0.034],
-      [v3(-0.215, 0.15, 0.02), v3(-0.238, 0.02, 0.05), 0.054, 0.028],
-      [v3(0.215, 0.15, 0.02), v3(0.238, 0.02, 0.05), 0.054, 0.028]
+  // Snug sculpted scalp dome wrapping the crown & back of the barrel head (stops cleanly above brow & cheek line)
+  const dShell = sdRobloxHead(sub3(pHead, v3(0, 0.024, -0.012)), 0.214, 0.092, 0.208, 0.012);
+  // Cut away front face window cleanly above the eyebrows; keep side hair above ear level
+  const frontCut = -(pHead.y - 0.125 + pHead.z * 0.22);
+  const sideCut = Math.max(-(pHead.y - 0.035), pHead.z - (-0.04));
+  const dCrown = Math.max(dShell, Math.min(frontCut, sideCut));
+  const rib = Math.sin(pHead.x * 42 + pHead.z * 14) > 0.25 ? hiCol : baseColor;
+  addPart(dCrown, rib);
+
+  if (style === "bacon") {
+    // Authentic Roblox Pal Hair ("Bacon Hair", ref 63690008): center-parted arched wavy strips sweeping over crown & draping both sides!
+    const strips = [
+      // Center-parted front arches curving outward & down left/right temples
+      [v3(-0.008, 0.235, 0.13), v3(-0.125, 0.268, 0.195), 0.052, 0.056, 0.026, 0.032, v3(0, 0.3, 1), hiCol],
+      [v3(-0.125, 0.268, 0.195), v3(-0.225, 0.175, 0.165), 0.056, 0.044, 0.030, 0.022, v3(-0.4, 0.2, 1), baseColor],
+      [v3(-0.225, 0.175, 0.165), v3(-0.242, 0.025, 0.120), 0.044, 0.018, 0.022, 0.010, v3(-1, 0, 0.4), loCol],
+      [v3(0.008, 0.238, 0.13), v3(0.135, 0.272, 0.195), 0.054, 0.058, 0.026, 0.032, v3(0, 0.3, 1), hiCol],
+      [v3(0.135, 0.272, 0.195), v3(0.235, 0.175, 0.160), 0.058, 0.046, 0.030, 0.022, v3(0.4, 0.2, 1), baseColor],
+      [v3(0.235, 0.175, 0.160), v3(0.250, 0.020, 0.115), 0.046, 0.018, 0.022, 0.010, v3(1, 0, 0.4), loCol],
+      // Iconic voluminous crown waves & outer flaring side bacon strips
+      [v3(-0.12, 0.225, 0.06), v3(-0.24, 0.295, -0.10), 0.064, 0.036, 0.034, 0.018, v3(-0.3, 1, 0.2), loCol],
+      [v3(0.00, 0.238, 0.08), v3(0.00, 0.322, -0.14), 0.072, 0.040, 0.038, 0.020, v3(0, 1, 0.2), hiCol],
+      [v3(0.12, 0.225, 0.06), v3(0.24, 0.295, -0.10), 0.064, 0.036, 0.034, 0.018, v3(0.3, 1, 0.2), loCol],
+      [v3(-0.22, 0.195, 0.04), v3(-0.285, -0.02, 0.02), 0.056, 0.020, 0.028, 0.011, v3(-1, 0.1, 0.2), hiCol],
+      [v3(0.22, 0.195, 0.04), v3(0.285, -0.02, 0.02), 0.056, 0.020, 0.028, 0.011, v3(1, 0.1, 0.2), hiCol],
+      [v3(0.0, 0.16, -0.16), v3(0.0, -0.11, -0.23), 0.078, 0.028, 0.028, 0.012, v3(0, 0, -1), baseColor]
     ];
-    for (const [a, b, r1, r2] of strands) {
-      d = Math.min(d, sdTaperedCapsule(pHead, a, b, r1, r2));
+    for (const [a, b, w1, w2, t1, t2, ref, col] of strips) {
+      addPart(sdHairWedge(pHead, a, b, w1, w2, t1, t2, ref, 0.006), col);
+    }
+  } else if (style === "messy") {
+    // Modern Roblox UGC layered side-swept hair (sharp tapered locks, clean upper temples)
+    const locks = [
+      // Asymmetric diagonal swept bangs (parted left -> sweeping right cleanly above brows)
+      [v3(-0.15, 0.212, 0.10), v3(-0.02, 0.122, 0.228), 0.054, 0.012, 0.024, 0.007, v3(0, 0.25, 1), hiCol],
+      [v3(-0.04, 0.224, 0.11), v3(0.09, 0.118, 0.232), 0.058, 0.012, 0.026, 0.008, v3(0, 0.25, 1), baseColor],
+      [v3(0.07, 0.218, 0.10), v3(0.19, 0.130, 0.210), 0.048, 0.012, 0.022, 0.007, v3(0.2, 0.2, 1), hiCol],
+      [v3(-0.18, 0.200, 0.08), v3(-0.16, 0.118, 0.212), 0.038, 0.010, 0.020, 0.007, v3(-0.3, 0.1, 1), loCol],
+      // Sculpted crown volume spikes
+      [v3(-0.09, 0.215, 0.02), v3(0.03, 0.278, -0.05), 0.068, 0.020, 0.028, 0.011, v3(0, 1, 0.1), hiCol],
+      [v3(0.06, 0.215, 0.01), v3(0.16, 0.264, -0.09), 0.056, 0.018, 0.025, 0.010, v3(0.2, 1, 0), baseColor],
+      // Clean short tapered temple tufts (stop at mid-cheek so Front 0 deg stays clean)
+      [v3(-0.205, 0.145, 0.02), v3(-0.218, 0.025, 0.055), 0.032, 0.008, 0.016, 0.006, v3(-1, 0, 0.2), loCol],
+      [v3(0.205, 0.145, 0.02), v3(0.218, 0.025, 0.055), 0.032, 0.008, 0.016, 0.006, v3(1, 0, 0.2), loCol],
+      // Layered back nape tufts
+      [v3(-0.12, 0.08, -0.17), v3(-0.15, -0.08, -0.20), 0.050, 0.015, 0.022, 0.008, v3(-0.3, 0, -1), loCol],
+      [v3(0.12, 0.08, -0.17), v3(0.15, -0.08, -0.20), 0.050, 0.015, 0.022, 0.008, v3(0.3, 0, -1), loCol]
+    ];
+    for (const [a, b, w1, w2, t1, t2, ref, col] of locks) {
+      addPart(sdHairWedge(pHead, a, b, w1, w2, t1, t2, ref, 0.006), col);
     }
   } else if (style === "pigtails") {
-    const bangs = sdRoundBox(rotX(sub3(pHead, v3(0, 0.218, 0.158)), 0.16), v3(0.20, 0.040, 0.082), 0.030);
-    d = Math.min(d, bangs);
-    const strands = [
-      [v3(-0.235, 0.13, -0.02), v3(-0.36, -0.15, -0.03), 0.082, 0.046],
-      [v3(0.235, 0.13, -0.02), v3(0.36, -0.15, -0.03), 0.082, 0.046]
+    // Parted UGC bangs + sculpted faceted twin-tails with tapered tips
+    const locks = [
+      [v3(-0.02, 0.212, 0.12), v3(-0.16, 0.105, 0.218), 0.052, 0.012, 0.022, 0.007, v3(-0.2, 0.2, 1), hiCol],
+      [v3(0.02, 0.212, 0.12), v3(0.16, 0.105, 0.218), 0.052, 0.012, 0.022, 0.007, v3(0.2, 0.2, 1), hiCol],
+      [v3(-0.20, 0.13, 0.06), v3(-0.215, -0.06, 0.095), 0.032, 0.008, 0.016, 0.006, v3(-1, 0, 0.2), baseColor],
+      [v3(0.20, 0.13, 0.06), v3(0.215, -0.06, 0.095), 0.032, 0.008, 0.016, 0.006, v3(1, 0, 0.2), baseColor],
+      // Left & right flared multi-blade twin-tails
+      [v3(-0.22, 0.12, -0.02), v3(-0.33, -0.17, -0.02), 0.056, 0.014, 0.034, 0.010, v3(-0.8, 0, 0.6), baseColor],
+      [v3(-0.22, 0.11, -0.04), v3(-0.37, -0.13, -0.08), 0.046, 0.012, 0.028, 0.009, v3(-0.8, 0, -0.6), loCol],
+      [v3(0.22, 0.12, -0.02), v3(0.33, -0.17, -0.02), 0.056, 0.014, 0.034, 0.010, v3(0.8, 0, 0.6), baseColor],
+      [v3(0.22, 0.11, -0.04), v3(0.37, -0.13, -0.08), 0.046, 0.012, 0.028, 0.009, v3(0.8, 0, -0.6), loCol]
     ];
-    for (const [a, b, r1, r2] of strands) {
-      d = Math.min(d, sdTaperedCapsule(pHead, a, b, r1, r2));
+    for (const [a, b, w1, w2, t1, t2, ref, col] of locks) {
+      addPart(sdHairWedge(pHead, a, b, w1, w2, t1, t2, ref, 0.007), col);
     }
   }
-  return d;
+  return { d: bestD, color: bestCol };
+}
+
+// ---------- 2D Classic Roblox Shirt & Pants Surface Texture Evaluators ----------
+function evalTorsoClothing(pTorso, pal) {
+  let col = pal.top;
+  const tx = pTorso.x / 0.34; // [-1, 1]
+  const ty = pTorso.y / 0.34; // [-1, 1]
+  const isFront = pTorso.z > 0.145;
+  const isBack = pTorso.z < -0.145;
+  const style = pal.outfitStyle || "hoodie";
+
+  if (style === "classic_noob" || style === "plain") {
+    return col;
+  }
+
+  // Subtle fabric fold / waist shadow gradient common on Roblox Classic Shirts
+  if (ty < -0.78) {
+    // Ribbed hem band at bottom of jacket/hoodie/shirt
+    const rib = Math.sin(tx * 42.0) > 0 ? 0.90 : 0.84;
+    col = scaleRGB(pal.trim, style === "bacon_moto" ? 0.55 : rib);
+    if (style === "bacon_moto") col = [42, 42, 48];
+  } else if (Math.abs(tx) > 0.88) {
+    col = scaleRGB(col, 0.92);
+  }
+
+  // Subtle curved front crew/hood neckline hugging the top edge
+  if (isFront && ty > 0.86 && Math.abs(tx) < 0.34) {
+    const neckR = Math.hypot(tx / 0.30, (ty - 1.04) / 0.18);
+    if (neckR < 1.0) {
+      col = style === "bacon_moto" ? pal.skin : scaleRGB(pal.trim, 0.84);
+    }
+  }
+
+  if (style === "bacon_moto" && isFront) {
+    // Authentic Roblox Bacon Hair shirt (144076358): sleek dark charcoal open jacket + clean bright blue tee (zero noisy zipper dots!)
+    const teeHalfW = ty > 0.55 ? 0.25 + (ty - 0.55) * 0.20 : 0.25;
+    if (Math.abs(tx) < teeHalfW && ty > -0.86) {
+      col = pal.trim;
+      if (ty > 0.84 && Math.abs(tx) < 0.22) col = pal.skin;
+      else if (Math.hypot(tx / 0.14, (ty - 0.08) / 0.16) < 1.0) col = [14, 56, 96];
+    } else if (Math.abs(Math.abs(tx) - teeHalfW) < 0.048 && ty > -0.86) {
+      col = [22, 24, 28];
+    } else if (ty > -0.60 && ty < -0.52 && Math.abs(tx) > 0.44 && Math.abs(tx) < 0.80) {
+      col = [24, 26, 32];
+    }
+    return col;
+  }
+
+  if (style === "guest_jacket" && isFront) {
+    // Classic black zip jacket with crisp center seam & side accents
+    if (Math.abs(tx) < 0.022 && ty > -0.80) col = [54, 62, 76];
+    if (Math.abs(tx) > 0.80 && Math.abs(tx) < 0.88) col = [226, 232, 240];
+  }
+
+  if (style === "zip_hoodie" && isFront) {
+    // Orange zip hoodie with crisp center zipper + flat kangaroo pocket
+    if (Math.abs(tx) < 0.025 && ty > -0.82) col = [52, 60, 74];
+    if (ty > -0.74 && ty < -0.26 && Math.abs(tx) < 0.62 && Math.abs(tx) > 0.06) {
+      const edge = Math.abs(ty + 0.26) < 0.032 || Math.abs(Math.abs(tx) - 0.62) < 0.032;
+      col = edge ? scaleRGB(pal.trim, 0.82) : scaleRGB(pal.top, 0.93);
+    }
+  }
+
+  if (style === "hoodie" && isFront) {
+    // Clean 2D printed Roblox hoodie drawstrings (skip on centered-heart sweaters), kangaroo pocket & folds
+    if (pal.details.includes("hood") && !pal.details.includes("heart") && ty > 0.22 && ty < 0.82) {
+      if (Math.abs(Math.abs(tx) - 0.19) < 0.030) {
+        col = ty < 0.30 ? [180, 190, 204] : pal.accent;
+      }
+    }
+    if (pal.details.includes("kangaroo") && ty > -0.76 && ty < -0.26) {
+      const pocketTopW = 0.46 + clamp((-0.26 - ty) * 0.42, 0, 0.16);
+      if (Math.abs(tx) < pocketTopW) {
+        const isSeam = Math.abs(ty + 0.26) < 0.035 || Math.abs(Math.abs(tx) - pocketTopW) < 0.035;
+        col = isSeam ? scaleRGB(pal.trim, 0.82) : scaleRGB(pal.top, 0.93);
+      }
+    }
+  }
+
+  if (style === "jersey") {
+    // Athletic jersey crisp white collar trim & side stripes
+    if (isFront && ty > 0.78 && Math.abs(tx) < 0.32) {
+      const vDepth = 0.99 - Math.abs(tx) * 0.62;
+      if (Math.abs(ty - vDepth) < 0.045) col = pal.accent;
+    }
+    if (Math.abs(tx) > 0.86) col = pal.accent;
+  }
+
+  if (style === "police" && isFront) {
+    // Police uniform collar, dark tie, twin breast pockets, utility belt
+    if (Math.abs(tx) < 0.075 && ty > -0.42 && ty < 0.84) col = [16, 22, 36];
+    if (ty > 0.20 && ty < 0.48 && Math.abs(Math.abs(tx) - 0.46) < 0.20) {
+      const isFlap = Math.abs(ty - 0.44) < 0.04;
+      col = isFlap ? [18, 32, 74] : scaleRGB(pal.top, 0.88);
+    }
+    if (ty < -0.64 && ty > -0.88) {
+      col = Math.abs(tx) < 0.14 ? [226, 232, 240] : [18, 22, 30];
+    }
+  }
+
+  if (style === "chef" && isFront) {
+    // Double-breasted buttons + caramel waist apron
+    if (ty < -0.22) {
+      col = pal.trim;
+      if (ty > -0.34) col = scaleRGB(pal.trim, 0.84);
+    } else if (Math.abs(Math.abs(tx) - 0.24) < 0.055 && Math.abs(((ty + 0.1) * 4.5) % 1 - 0.5) < 0.22) {
+      col = [42, 50, 64];
+    }
+  }
+
+  if (style === "zombie" && isFront) {
+    // Torn hem & weathered stripes
+    if (ty < -0.68 && Math.sin(tx * 18) > 0.1) col = pal.trim;
+  }
+
+  // Back hoodie fold line on back of torso
+  if (isBack && pal.details.includes("hood") && ty > 0.36 && Math.abs(tx) < 0.58) {
+    const isOutline = Math.abs(ty - 0.36) < 0.04 || Math.abs(Math.abs(tx) - 0.58) < 0.04;
+    col = isOutline ? scaleRGB(pal.trim, 0.82) : scaleRGB(pal.top, 0.94);
+  }
+
+  // Clean, tastefully scaled original trademark-free chest emblems
+  if (isFront) {
+    if (pal.details.includes("triangle")) {
+      const ty0 = 0.44 - ty;
+      if (ty0 >= 0 && ty0 <= 0.46 && Math.abs(tx) <= ty0 * 0.58) {
+        col = [248, 250, 252];
+      }
+    }
+    if (pal.details.includes("star_gold")) {
+      const sx = tx + 0.46;
+      const sy = ty - 0.36;
+      const ang = Math.atan2(sy, sx);
+      const starR = 0.13 + 0.06 * Math.cos(ang * 5);
+      if (Math.hypot(sx, sy) < starR) col = [250, 204, 21];
+    }
+    if (pal.details.includes("heart")) {
+      const hx = tx / 0.24;
+      const hy = (ty - 0.18) / 0.24;
+      if (Math.hypot(hx, hy - Math.sqrt(Math.abs(hx)) * 0.55) < 0.85) col = [255, 255, 255];
+    }
+    if (pal.details.includes("moon")) {
+      const d1 = Math.hypot(tx + 0.44, ty - 0.34);
+      const d2 = Math.hypot(tx + 0.36, ty - 0.38);
+      if (d1 < 0.18 && d2 > 0.135) col = [253, 224, 71];
+    }
+  }
+
+  return col;
+}
+
+function evalArmClothing(pArm, pal) {
+  // pArm.y in [-0.34, +0.34]
+  if (pal.sleeves === "none") return pal.skin;
+  if (pal.sleeves === "short") {
+    if (pArm.y > 0.08) {
+      if (pArm.y < 0.125) return scaleRGB(pal.trim, 0.88);
+      if (pal.outfitStyle === "jersey" && Math.abs(pArm.z) < 0.045) return pal.accent;
+      return pal.top;
+    }
+    return pal.skin;
+  }
+  // Long sleeves painted cleanly onto the flush 1x2x1 arm block
+  if (pArm.y < -0.205) return pal.skin;
+  if (pArm.y < -0.145) {
+    // Crisp flat ribbed cuff texture
+    return scaleRGB(pal.outfitStyle === "bacon_moto" ? [48, 48, 54] : pal.trim, 0.92);
+  }
+  if (pal.outfitStyle === "guest_jacket" && Math.abs(pArm.z) < 0.036) {
+    return [226, 232, 240]; // classic white sleeve track stripe
+  }
+  // Subtle elbow crease shading
+  if (Math.abs(pArm.y + 0.02) < 0.012) return scaleRGB(pal.top, 0.96);
+  return pal.top;
+}
+
+function evalLegClothing(pLeg, pal) {
+  // pLeg.y in [-0.34, +0.34] — completely flush Classic Pants + Sneakers 2D UV texture!
+  if (pal.outfitStyle === "classic_noob" || pal.outfitStyle === "plain") return pal.pants;
+
+  let col = pal.pants;
+  // Waistband / pocket top line
+  if (pLeg.y > 0.285) {
+    col = scaleRGB(pal.pants, 0.80);
+  } else if (pLeg.z > 0.145 && pLeg.y > 0.14 && pLeg.y < 0.24 && Math.abs(pLeg.x) > 0.09) {
+    col = scaleRGB(pal.pants, 0.88);
+  }
+  // Subtle knee shade
+  if (Math.abs(pLeg.y + 0.02) < 0.022) col = scaleRGB(col, 0.93);
+
+  // Flush painted Roblox Classic Sneakers on bottom 21% of the 1x2x1 leg block (zero protruding slippers!)
+  if (pal.shoes && pLeg.y < -0.195) {
+    if (pLeg.y < -0.285) {
+      // Crisp white rubber sneaker outsole
+      col = [245, 248, 252];
+    } else if (pLeg.y < -0.268) {
+      // Thin dark foxing stripe
+      col = [42, 50, 64];
+    } else {
+      col = pal.shoes;
+      // Front sneaker tongue + crisp shoelace rungs on front face
+      if (pLeg.z > 0.145 && Math.abs(pLeg.x) < 0.062) {
+        const laceBand = Math.floor((pLeg.y + 0.27) * 58) % 2 === 0;
+        col = laceBand ? [255, 255, 255] : scaleRGB(pal.shoes, 0.72);
+      }
+    }
+  }
+  return col;
 }
 
 function evalHandPropSDF(hit, pArmLocal, propType) {
@@ -584,8 +1090,15 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
     headPitch = 0,
     armLPitch = -0.1,
     armRPitch = -0.15,
+    armLRoll = 0,
+    armRRoll = 0,
+    elbowLPitch = 0,
+    elbowRPitch = 0,
     legLPitch = 0,
     legRPitch = 0,
+    kneeLPitch = 0,
+    kneeRPitch = 0,
+    rig = "r6",
     expression = "smile",
     gazeX = 0,
     gazeY = 0,
@@ -601,6 +1114,7 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
     detachRightArm = false
   } = cfg;
 
+  const isR15 = String(rig || "").toLowerCase() === "r15";
   const basePal = getCastPreset(theme);
   const mergedPal = customPalette ? { ...basePal, ...customPalette } : basePal;
   const pal = noAccessories
@@ -626,83 +1140,56 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
   }
 
   const hit = new SceneHit();
-  const bevel = driftMode === "minecraft-voxel" ? 0.002 : 0.028;
+  // Crisp Roblox Studio SmoothPlastic micro-bevel (~1.6% of stud, sharp planar R6/R15 silhouette!)
+  const bevel = driftMode === "minecraft-voxel" ? 0.002 : 0.006;
 
   const pWaist = rotX(sub3(p, v3(0, -0.16, 0)), -waistPitch);
   const pUpper = add3(pWaist, v3(0, -0.16, 0));
 
-  // 1. Torso (2.0 x 2.0 x 1.0 studs)
+  // 1. Torso (canonical 2.0 x 2.0 x 1.0 studs with crisp 2D Classic Shirt UV surface)
   const pTorso = sub3(pUpper, v3(0, 0.18, 0));
-  const dTorso = sdRoundBox(pTorso, v3(0.34, 0.34, 0.17), bevel);
+  let dTorso;
+  if (isR15) {
+    // R15 segmented UpperTorso + LowerTorso with crisp hairline mechanical waist seam
+    const dUpperT = sdRoundBox(sub3(pTorso, v3(0, 0.095, 0)), v3(0.34, 0.242, 0.17), bevel);
+    const dLowerT = sdRoundBox(sub3(pTorso, v3(0, -0.245, 0)), v3(0.336, 0.092, 0.168), bevel);
+    dTorso = Math.min(dUpperT, dLowerT);
+  } else {
+    dTorso = sdRoundBox(pTorso, v3(0.34, 0.34, 0.17), bevel);
+  }
   if (dTorso < hit.d) {
-    let col = pal.top;
-    // Original trademark-free upright white geometric TRIANGLE chest badge
-    if (pal.details.includes("triangle") && pTorso.z > 0.13) {
-      const ty = 0.175 - pTorso.y;
-      if (ty >= 0 && ty <= 0.215 && Math.abs(pTorso.x) <= ty * 0.58) {
-        col = [248, 250, 252];
-      }
-    }
-    if (pal.details.includes("star_gold") && pTorso.z > 0.13) {
-      const sx = pTorso.x + 0.15;
-      const sy = pTorso.y - 0.12;
-      const ang = Math.atan2(sy, sx);
-      const starR = 0.048 + 0.022 * Math.cos(ang * 5);
-      if (Math.hypot(sx, sy) < starR) {
-        col = [250, 204, 21];
-      }
-    }
-    if (pal.details.includes("heart") && pTorso.z > 0.13) {
-      const hx = pTorso.x / 0.095;
-      const hy = (pTorso.y - 0.07) / 0.095;
-      if (Math.hypot(hx, hy - Math.sqrt(Math.abs(hx)) * 0.55) < 0.85) {
-        col = [255, 255, 255];
-      }
-    }
-    if (pal.details.includes("moon") && pTorso.z > 0.13) {
-      const d1 = Math.hypot(pTorso.x + 0.16, pTorso.y - 0.12);
-      const d2 = Math.hypot(pTorso.x + 0.135, pTorso.y - 0.135);
-      if (d1 < 0.068 && d2 > 0.052) {
-        col = [253, 224, 71];
-      }
-    }
-    hit.add(dTorso, col, 0.42, 2);
+    const col = dTorso < 0.015 ? evalTorsoClothing(pTorso, pal) : pal.top;
+    hit.add(dTorso, col, 0.34, 2);
   }
 
+  // Subtle low-profile rear hood collar only behind the neck (never protruding front bricks)
   if (pal.details.includes("hood")) {
-    const dHood = sdRoundBox(sub3(pUpper, v3(0, 0.51, -0.06)), v3(0.24, 0.065, 0.14), 0.035);
-    hit.add(dHood, pal.trim, 0.45, 2);
-    const dStrL = sdRoundedCylinder(sub3(pUpper, v3(-0.065, 0.39, 0.175)), 0.014, 0.005, 0.095);
-    const dStrR = sdRoundedCylinder(sub3(pUpper, v3(0.065, 0.39, 0.175)), 0.014, 0.005, 0.095);
-    hit.add(Math.min(dStrL, dStrR), pal.accent, 0.35, 3);
-  }
-  if (pal.details.includes("kangaroo")) {
-    const dKanga = sdRoundBox(sub3(pUpper, v3(0, -0.02, 0.165)), v3(0.20, 0.085, 0.022), 0.015);
-    hit.add(dKanga, pal.trim, 0.48, 2);
+    const dHood = sdRoundBox(sub3(pUpper, v3(0, 0.515, -0.125)), v3(0.21, 0.042, 0.075), 0.018);
+    hit.add(dHood, pal.trim, 0.38, 2);
   }
 
   if (effectiveBackProp === "backpack_purple" || effectiveBackProp === "backpack_cyan") {
     const isCyan = effectiveBackProp === "backpack_cyan";
-    const pBag = sub3(pUpper, v3(0, 0.18, -0.26));
-    hit.add(sdRoundBox(pBag, v3(0.23, 0.25, 0.11), 0.035), isCyan ? [14, 165, 233] : [168, 85, 247], 0.32, 3);
-    hit.add(sdRoundBox(sub3(pBag, v3(0, -0.07, -0.095)), v3(0.16, 0.11, 0.045), 0.022), isCyan ? [56, 189, 248] : [192, 132, 252], 0.28, 3);
-    hit.add(sdRoundBox(sub3(pBag, v3(0, 0.26, 0)), v3(0.07, 0.03, 0.025), 0.01), [250, 204, 21], 0.2, 3);
+    const pBag = sub3(pUpper, v3(0, 0.18, -0.245));
+    hit.add(sdRoundBox(pBag, v3(0.22, 0.24, 0.095), 0.018), isCyan ? [14, 165, 233] : [168, 85, 247], 0.30, 3);
+    hit.add(sdRoundBox(sub3(pBag, v3(0, -0.07, -0.088)), v3(0.15, 0.10, 0.036), 0.014), isCyan ? [56, 189, 248] : [192, 132, 252], 0.28, 3);
+    hit.add(sdRoundBox(sub3(pBag, v3(0, 0.245, 0)), v3(0.065, 0.025, 0.022), 0.008), [250, 204, 21], 0.2, 3);
   } else if (effectiveBackProp === "jetpack") {
-    const pjL = sub3(pUpper, v3(-0.12, 0.20, -0.25));
-    const pjR = sub3(pUpper, v3(0.12, 0.20, -0.25));
-    hit.add(Math.min(sdRoundedCylinder(pjL, 0.085, 0.02, 0.22), sdRoundedCylinder(pjR, 0.085, 0.02, 0.22)), [241, 245, 249], 0.22, 3);
-    hit.add(Math.min(sdRoundedCylinder(sub3(pjL, v3(0, -0.22, 0)), 0.055, 0.01, 0.03), sdRoundedCylinder(sub3(pjR, v3(0, -0.22, 0)), 0.055, 0.01, 0.03)), [251, 146, 60], 0.08, 3);
+    const pjL = sub3(pUpper, v3(-0.12, 0.20, -0.24));
+    const pjR = sub3(pUpper, v3(0.12, 0.20, -0.24));
+    hit.add(Math.min(sdRoundedCylinder(pjL, 0.082, 0.016, 0.21), sdRoundedCylinder(pjR, 0.082, 0.016, 0.21)), [241, 245, 249], 0.22, 3);
+    hit.add(Math.min(sdRoundedCylinder(sub3(pjL, v3(0, -0.21, 0)), 0.052, 0.01, 0.028), sdRoundedCylinder(sub3(pjR, v3(0, -0.21, 0)), 0.052, 0.01, 0.028)), [251, 146, 60], 0.06, 3);
   }
 
-  // 2. Neck
-  hit.add(sdRoundedCylinder(sub3(pUpper, v3(0, 0.53, 0)), 0.095, 0.015, 0.045), pal.skin, 0.35, 4);
+  // 2. Internal hidden neck socket (keeps head flush on torso with zero thin Lego peg gap!)
+  hit.add(sdRoundedCylinder(sub3(pUpper, v3(0, 0.522, 0)), 0.105, 0.012, 0.026), pal.skin, 0.30, 4);
 
-  // 3. Head
-  const pHeadLocal = rotY(rotX(sub3(pUpper, v3(0, 0.75, 0)), -headPitch), -headYaw);
+  // 3. Head: Canonical Roblox SpecialMesh sleek slightly-tall cylinder seated flush on torso
+  const pHeadLocal = rotY(rotX(sub3(pUpper, v3(0, 0.726, 0)), -headPitch), -headYaw);
   const dHead =
     driftMode === "minecraft-voxel"
-      ? sdRoundBox(pHeadLocal, v3(0.24, 0.24, 0.24), 0.002)
-      : sdRoundedCylinder(pHeadLocal, 0.222, 0.082, 0.212);
+      ? sdRoundBox(pHeadLocal, v3(0.22, 0.22, 0.22), 0.002)
+      : sdRobloxHead(pHeadLocal, 0.184, 0.054, 0.210, 0.006);
 
   if (dHead < hit.d) {
     let hCol = pal.skin;
@@ -714,102 +1201,133 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
         hCol = [hCol[0] - 32, hCol[1] - 32, hCol[2] - 24];
       }
     }
-    if (pHeadLocal.z > 0.08) {
-      const u = pHeadLocal.x / 0.44;
-      const v = pHeadLocal.y / 0.42;
-      const decal = evalFaceDecal(u, v, expression, { gazeX, gazeY, brows });
-      if (decal) hCol = decal;
+    if (dHead < 0.015 && pHeadLocal.z > 0.02) {
+      // Authentic Roblox Head SpecialMesh front decal UV span (~+-46 deg azimuth, ~94% height)
+      const az = Math.atan2(pHeadLocal.x, pHeadLocal.z);
+      if (Math.abs(az) < 1.02) {
+        const u = az / 0.84;
+        const v = pHeadLocal.y / 0.198;
+        hCol = evalFaceDecal(u, v, hCol, expression, { gazeX, gazeY, brows });
+      }
     }
-    hit.add(dHead, hCol, 0.28, 4);
+    hit.add(dHead, hCol, 0.26, 4);
   }
 
   if (driftMode === "human-fingers") {
-    hit.add(sdRoundBox(sub3(pHeadLocal, v3(0, 0.0, 0.25)), v3(0.038, 0.058, 0.075), 0.02), [235, 165, 130], 0.35, 4);
+    hit.add(sdRoundBox(sub3(pHeadLocal, v3(0, 0.0, 0.23)), v3(0.036, 0.056, 0.072), 0.02), [235, 165, 130], 0.35, 4);
   }
   if (driftMode === "lego-studs") {
-    const dStud = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.255, 0)), 0.115, 0.012, 0.065);
-    const dShL = sdRoundedCylinder(sub3(pUpper, v3(-0.51, 0.56, 0)), 0.075, 0.01, 0.05);
-    const dShR = sdRoundedCylinder(sub3(pUpper, v3(0.51, 0.56, 0)), 0.075, 0.01, 0.05);
+    const dStud = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.238, 0)), 0.110, 0.012, 0.062);
+    const dShL = sdRoundedCylinder(sub3(pUpper, v3(-0.51, 0.55, 0)), 0.072, 0.01, 0.048);
+    const dShR = sdRoundedCylinder(sub3(pUpper, v3(0.51, 0.55, 0)), 0.072, 0.01, 0.048);
     hit.add(Math.min(dStud, dShL, dShR), [250, 204, 21], 0.18, 4);
   }
 
   if (driftMode === "none") {
     if (pal.hairColor) {
-      const dHair = evalHairSDF(pHeadLocal, pal.hairStyle, driftMode);
-      hit.add(dHair, pal.hairColor, 0.34, 5);
+      const hairRes = evalHairSDF(pHeadLocal, pal.hairStyle, pal.hairColor, driftMode);
+      hit.add(hairRes.d, hairRes.color, 0.32, 5);
       if (pal.hairStyle === "pigtails") {
-        const dTieL = sdSphere(sub3(pHeadLocal, v3(-0.23, 0.13, -0.01)), 0.048);
-        const dTieR = sdSphere(sub3(pHeadLocal, v3(0.23, 0.13, -0.01)), 0.048);
+        const dTieL = sdRoundedCylinder(rotZ(sub3(pHeadLocal, v3(-0.22, 0.12, -0.02)), Math.PI / 2), 0.042, 0.008, 0.016);
+        const dTieR = sdRoundedCylinder(rotZ(sub3(pHeadLocal, v3(0.22, 0.12, -0.02)), Math.PI / 2), 0.042, 0.008, 0.016);
         hit.add(Math.min(dTieL, dTieR), [244, 114, 182], 0.22, 5);
       }
     }
     if (pal.hat === "cap_red") {
-      const dDome = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.165, 0)), 0.246, 0.075, 0.105);
-      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.105, 0.20)), 0.12), v3(0.185, 0.020, 0.125), 0.012);
-      hit.add(Math.min(dDome, dBrim), [225, 38, 38], 0.30, 5);
+      const dDome = sdRobloxHead(sub3(pHeadLocal, v3(0, 0.144, -0.005)), 0.214, 0.078, 0.105, 0.010);
+      const dCut = Math.max(dDome, -(pHeadLocal.y - 0.110));
+      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.118, 0.195)), 0.10), v3(0.172, 0.014, 0.115), 0.008);
+      const dBtn = sdSphere(sub3(pHeadLocal, v3(0, 0.252, -0.005)), 0.018);
+      hit.add(Math.min(dCut, dBrim, dBtn), [220, 38, 38], 0.28, 5);
     } else if (pal.hat === "hardhat_yellow") {
-      const dDome = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.17, 0)), 0.252, 0.085, 0.105);
-      const dRidge = sdRoundBox(sub3(pHeadLocal, v3(0, 0.265, 0)), v3(0.036, 0.028, 0.22), 0.012);
-      const dBrim = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.10, 0.03)), 0.278, 0.015, 0.018);
-      hit.add(Math.min(dDome, dRidge, dBrim), [250, 204, 21], 0.20, 5);
+      const dDome = Math.max(
+        sdRobloxHead(sub3(pHeadLocal, v3(0, 0.152, 0)), 0.222, 0.084, 0.108, 0.010),
+        -(pHeadLocal.y - 0.112)
+      );
+      const dRidge = sdRoundBox(sub3(pHeadLocal, v3(0, 0.258, 0)), v3(0.032, 0.022, 0.190), 0.008);
+      const dBrim = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.115, 0.034)), 0.254, 0.012, 0.013);
+      hit.add(Math.min(dDome, dRidge, dBrim), [244, 192, 24], 0.18, 5);
     } else if (pal.hat === "crown") {
       const dBase = Math.max(
-        sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.235, 0.01)), 0.158, 0.012, 0.035),
-        -sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.245, 0.01)), 0.122, 0.008, 0.055)
+        sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.230, 0.005)), 0.140, 0.010, 0.030),
+        -sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.240, 0.005)), 0.110, 0.006, 0.048)
       );
       let dSpikes = dBase;
       for (let k = 0; k < 5; k++) {
         const a = (k * Math.PI * 2) / 5 + Math.PI / 2;
-        const bx = Math.cos(a) * 0.138;
-        const bz = Math.sin(a) * 0.138 + 0.01;
-        dSpikes = Math.min(dSpikes, sdTaperedCapsule(pHeadLocal, v3(bx, 0.24, bz), v3(bx * 1.06, 0.325, bz * 1.06), 0.034, 0.012));
+        const bx = Math.cos(a) * 0.124;
+        const bz = Math.sin(a) * 0.124 + 0.005;
+        dSpikes = Math.min(dSpikes, sdHairWedge(pHeadLocal, v3(bx, 0.235, bz), v3(bx * 1.05, 0.315, bz * 1.05), 0.030, 0.006, 0.014, 0.006, v3(bx, 0, bz), 0.004));
       }
       hit.add(dSpikes, [250, 204, 21], 0.14, 5);
     } else if (pal.hat === "toque_white") {
-      const dBand = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.19, 0)), 0.228, 0.02, 0.058);
-      const dPuff = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.31, 0)), 0.268, 0.082, 0.115);
-      hit.add(Math.min(dBand, dPuff), [255, 255, 255], 0.28, 5);
+      const dBand = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.180, 0)), 0.210, 0.014, 0.056);
+      const dPuff = sdRobloxHead(sub3(pHeadLocal, v3(0, 0.290, 0)), 0.240, 0.085, 0.105, 0.016);
+      hit.add(Math.min(dBand, dPuff), [254, 254, 254], 0.26, 5);
     } else if (pal.hat === "cap_navy") {
-      const dDome = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.168, 0)), 0.248, 0.068, 0.102);
-      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.10, 0.20)), 0.14), v3(0.185, 0.020, 0.125), 0.012);
-      const dBadge = sdSphere(sub3(pHeadLocal, v3(0, 0.18, 0.238)), 0.032);
-      hit.add(dDome, [30, 58, 138], 0.32, 5);
+      const dDome = Math.max(
+        sdRobloxHead(sub3(pHeadLocal, v3(0, 0.145, -0.005)), 0.216, 0.076, 0.104, 0.010),
+        -(pHeadLocal.y - 0.110)
+      );
+      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.116, 0.195)), 0.12), v3(0.172, 0.014, 0.115), 0.008);
+      const dBadge = sdRoundBox(sub3(pHeadLocal, v3(0, 0.174, 0.216)), v3(0.026, 0.028, 0.010), 0.006);
+      hit.add(dDome, [28, 54, 126], 0.30, 5);
       hit.add(dBrim, [15, 23, 42], 0.20, 5);
       hit.add(dBadge, [250, 204, 21], 0.14, 5);
     }
   }
 
-  // 5. Left & Right Arms
+  // 5. Left & Right Arms (exact flush 1x2x1 studs with 2D sleeve texture + optional R15 elbow hinge)
   for (const side of [-1, 1]) {
     if (side === 1 && detachRightArm) continue;
     const pitch = side < 0 ? armLPitch : armRPitch;
-    const pShoulder = sub3(pUpper, v3(side * 0.51, 0.38, 0));
-    const pArmLocal = rotX(pShoulder, pitch);
-    const pArm = sub3(pArmLocal, v3(0, -0.20, 0));
+    const aRoll = side < 0 ? armLRoll : armRRoll;
+    const elb = isR15 ? (side < 0 ? elbowLPitch : elbowRPitch) : 0;
+    const pShoulder = sub3(pUpper, v3(side * 0.510, 0.36, 0));
+    // Negative side*aRoll abducts arm cleanly outward; aRoll=0 hangs dead-vertical flush like canonical R6
+    const pArmLocal = rotZ(rotX(pShoulder, pitch), -side * aRoll);
+    const pArm = sub3(pArmLocal, v3(0, -0.18, 0));
 
-    if (pal.sleeves === "long") {
-      hit.add(sdRoundBox(sub3(pArm, v3(0, 0.05, 0)), v3(0.164, 0.28, 0.164), bevel * 0.85), pal.top, 0.42, 6);
-      hit.add(sdRoundBox(sub3(pArm, v3(0, -0.21, 0)), v3(0.168, 0.032, 0.168), 0.012), pal.trim, 0.45, 6);
-      hit.add(sdRoundBox(sub3(pArm, v3(0, -0.28, 0)), v3(0.158, 0.065, 0.158), bevel * 0.8), pal.skin, 0.32, 7);
-    } else if (pal.sleeves === "short") {
-      hit.add(sdRoundBox(sub3(pArm, v3(0, 0.22, 0)), v3(0.172, 0.135, 0.172), bevel * 0.85), pal.top, 0.42, 6);
-      hit.add(sdRoundBox(sub3(pArm, v3(0, -0.02, 0)), v3(0.162, 0.32, 0.162), bevel * 0.85), pal.skin, 0.32, 6);
+    if (isR15) {
+      // Crisp R15 UpperArm + LowerArm/Hand segmented mechanical hinge
+      const pUpArm = sub3(pArm, v3(0, 0.172, 0));
+      const dUpArm = sdRoundBox(pUpArm, v3(0.165, 0.166, 0.165), bevel);
+      if (dUpArm < hit.d) {
+        hit.add(dUpArm, dUpArm < 0.015 ? evalArmClothing(pArm, pal) : pal.top, 0.34, 6);
+      }
+      const pElbow = sub3(pArm, v3(0, 0.0, 0));
+      const pForeLocal = rotX(pElbow, elb);
+      const pLoArm = sub3(pForeLocal, v3(0, -0.172, 0));
+      const dLoArm = sdRoundBox(pLoArm, v3(0.163, 0.166, 0.163), bevel);
+      if (dLoArm < hit.d) {
+        const uvY = pForeLocal.y; // [-0.34, 0]
+        const uvP = v3(pForeLocal.x, uvY, pForeLocal.z);
+        hit.add(dLoArm, dLoArm < 0.015 ? evalArmClothing(uvP, pal) : pal.skin, uvY < -0.205 ? 0.28 : 0.34, 7);
+      }
     } else {
-      hit.add(sdRoundBox(pArm, v3(0.162, 0.34, 0.162), bevel * 0.85), pal.skin, 0.32, 6);
-    }
-
-    if (pal.details.includes("speed_coil") && side === 1 && driftMode === "none") {
-      for (const cy of [-0.08, -0.20, -0.32]) {
-        const pCoil = sub3(pArmLocal, v3(0, cy, 0));
-        const dCoil = Math.max(
-          sdRoundedCylinder(pCoil, 0.195, 0.018, 0.026),
-          -sdRoundedCylinder(pCoil, 0.155, 0.01, 0.05)
-        );
-        hit.add(dCoil, [255, 45, 65], 0.08, 8);
+      const dArm = sdRoundBox(pArm, v3(0.166, 0.34, 0.166), bevel);
+      if (dArm < hit.d) {
+        const aCol = dArm < 0.015 ? evalArmClothing(pArm, pal) : pal.top;
+        hit.add(dArm, aCol, pArm.y < -0.205 ? 0.28 : 0.34, 6);
       }
     }
 
-    const pHandEnd = sub3(pArmLocal, v3(0, -0.56, 0));
+    // Continuous glowing 5.5-turn helical Speed Coil wrapped around right arm
+    if (pal.details.includes("speed_coil") && side === 1 && driftMode === "none") {
+      const pCoil = sub3(pArmLocal, v3(0, -0.22, 0));
+      if (Math.abs(pCoil.y) < 0.26 && Math.hypot(pCoil.x, pCoil.z) < 0.29) {
+        const ang = Math.atan2(pCoil.z, pCoil.x) / (Math.PI * 2);
+        const turns = 5.5;
+        const spiralPhase = (pCoil.y * turns) / 0.40 - ang;
+        const frac = ((spiralPhase % 1) + 1.5) % 1 - 0.5;
+        const dyHelix = frac * (0.40 / turns);
+        const drHelix = Math.hypot(pCoil.x, pCoil.z) - 0.198;
+        const dHelix = Math.max(Math.hypot(drHelix, dyHelix) - 0.015, Math.abs(pCoil.y) - 0.205);
+        hit.add(dHelix, [255, 42, 62], 0.04, 8);
+      }
+    }
+
+    const pHandEnd = sub3(pArmLocal, v3(0, -0.54, 0));
     if (driftMode === "human-fingers") {
       let dFingers = sdRoundBox(pHandEnd, v3(0.10, 0.06, 0.055), 0.015);
       for (let f = -2; f <= 2; f++) {
@@ -818,7 +1336,7 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
       }
       hit.add(dFingers, [235, 165, 130], 0.35, 7);
     } else if (driftMode === "lego-studs") {
-      hit.add(sdLegoCClaw(sub3(pArmLocal, v3(0, -0.60, 0)), 0.85), [250, 204, 21], 0.18, 7);
+      hit.add(sdLegoCClaw(sub3(pArmLocal, v3(0, -0.58, 0)), 0.85), [250, 204, 21], 0.18, 7);
     }
 
     if (driftMode === "none") {
@@ -827,17 +1345,29 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
     }
   }
 
-  // 6. Left & Right Legs
+  // 6. Left & Right Legs (exact flush 1x2x1 studs with painted Classic Pants & flush Sneakers + R15 knee hinge)
   for (const side of [-1, 1]) {
     const pitch = side < 0 ? legLPitch : legRPitch;
-    const pHip = sub3(p, v3(side * 0.172, -0.16, 0));
+    const knee = isR15 ? (side < 0 ? kneeLPitch : kneeRPitch) : 0;
+    const pHip = sub3(p, v3(side * 0.170, -0.16, 0));
     const pLegLocal = rotX(pHip, pitch);
     const pLeg = sub3(pLegLocal, v3(0, -0.34, 0));
-    hit.add(sdRoundBox(pLeg, v3(0.165, 0.34, 0.168), bevel * 0.85), pal.pants, 0.45, 9);
 
-    if (pal.shoes) {
-      const pShoe = sub3(pLegLocal, v3(0, -0.63, 0.012));
-      hit.add(sdRoundBox(pShoe, v3(0.172, 0.058, 0.182), 0.022), pal.shoes, 0.32, 10);
+    if (isR15) {
+      const dUpLeg = sdRoundBox(sub3(pLeg, v3(0, 0.172, 0)), v3(0.166, 0.166, 0.166), bevel);
+      if (dUpLeg < hit.d) {
+        hit.add(dUpLeg, dUpLeg < 0.015 ? evalLegClothing(pLeg, pal) : pal.pants, 0.38, 9);
+      }
+      const pKneeLocal = rotX(pLeg, knee);
+      const dLoLeg = sdRoundBox(sub3(pKneeLocal, v3(0, -0.172, 0)), v3(0.165, 0.166, 0.165), bevel);
+      if (dLoLeg < hit.d) {
+        hit.add(dLoLeg, dLoLeg < 0.015 ? evalLegClothing(pKneeLocal, pal) : pal.pants, 0.36, 9);
+      }
+    } else {
+      const dLeg = sdRoundBox(pLeg, v3(0.167, 0.34, 0.167), bevel);
+      if (dLeg < hit.d) {
+        hit.add(dLeg, dLeg < 0.015 ? evalLegClothing(pLeg, pal) : pal.pants, 0.38, 9);
+      }
     }
   }
 
@@ -961,9 +1491,11 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
   };
 
   const calcSoftShadow = (orig, dir) => {
-    const h1 = sceneFn(add3(orig, mul3(dir, 0.12))).d;
+    const h1 = sceneFn(add3(orig, mul3(dir, 0.10))).d;
     const h2 = sceneFn(add3(orig, mul3(dir, 0.28))).d;
-    return clamp(0.56 + 0.44 * Math.min(h1 * 8.0, h2 * 4.5), 0.56, 1.0);
+    const h3 = sceneFn(add3(orig, mul3(dir, 0.54))).d;
+    const m = Math.min(h1 * 9.0, h2 * 4.8, h3 * 2.5);
+    return clamp(0.58 + 0.42 * m, 0.58, 1.0);
   };
 
   for (let py = 0; py < height; py++) {
@@ -1029,20 +1561,20 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
           const V = mul3(rd, -1);
           const sh = dot3(N, keyLight) > 0 ? calcSoftShadow(add3(hit.pos, mul3(N, 0.015)), keyLight) : 0.56;
           const keyDiff = Math.max(0, dot3(N, keyLight)) * sh;
-          const fillDiff = Math.max(0, dot3(N, fillLight)) * 0.28;
-          const skyAmb = 0.38 + 0.14 * (0.5 + 0.5 * N.y);
-          const aoSample = sceneFn(add3(hit.pos, mul3(N, 0.065))).d / 0.065;
-          const ao = clamp(0.68 + 0.32 * aoSample, 0.62, 1.0);
+          const fillDiff = Math.max(0, dot3(N, fillLight)) * 0.26;
+          const skyAmb = 0.40 + 0.14 * (0.5 + 0.5 * N.y);
+          const aoSample = sceneFn(add3(hit.pos, mul3(N, 0.055))).d / 0.055;
+          const ao = clamp(0.72 + 0.28 * aoSample, 0.66, 1.0);
 
-          const lighting = (skyAmb + keyDiff * 0.62 + fillDiff) * ao;
+          const lighting = (skyAmb + keyDiff * 0.60 + fillDiff) * ao;
 
           const H = norm3(add3(keyLight, V));
-          const specPow = rough < 0.25 ? 36 : 18;
-          const specStrength = (rough < 0.25 ? 0.36 : 0.15) * sh;
+          const specPow = rough < 0.24 ? 42 : 24;
+          const specStrength = (rough < 0.24 ? 0.30 : 0.11) * sh;
           const spec = Math.pow(Math.max(0, dot3(N, H)), specPow) * specStrength;
 
-          const fresnel = Math.pow(1 - Math.max(0, dot3(N, V)), 3.0);
-          const rim = fresnel * Math.max(0, dot3(N, rimLight)) * 0.26;
+          const fresnel = Math.pow(1 - Math.max(0, dot3(N, V)), 3.2);
+          const rim = fresnel * Math.max(0, dot3(N, rimLight)) * 0.18;
 
           const base = hit.res.color;
           r = clamp(base[0] * lighting + 255 * spec + 245 * rim, 0, 255);
@@ -1377,12 +1909,12 @@ export function buildAlarmMeltdownScene(shotIndex, phase = 0.5) {
 }
 
 export function buildObbySkyScene(shotIndex, phase = 0.5) {
-  const jumpArc = Math.sin(phase * Math.PI) * 0.42;
+  const jumpArc = Math.sin(phase * Math.PI) * 0.36;
   const runSwing = Math.sin(phase * Math.PI * 2) * 0.68;
   return {
     cam: {
-      ro: v3(shotIndex === 1 ? 1.25 : -0.55, 0.56 + shotIndex * 0.05, 2.95),
-      ta: v3(0, 0.04, 0),
+      ro: v3(shotIndex === 1 ? 1.25 : -0.55, 0.62 + shotIndex * 0.04, 3.12),
+      ta: v3(0, 0.18, 0),
       fov: 1.88,
       bgTop: [38, 166, 242],
       bgBot: [219, 240, 255],
@@ -1460,10 +1992,14 @@ export function buildDuoComedyScene(shotIndex, phase = 0.5) {
       const hit = new SceneHit();
       hit.merge(
         evalAvatarSDF(p, {
-          pos: v3(leftX, 0, 0.05),
+          pos: v3(leftX - 0.04, 0, 0.05),
           yaw: spinY,
-          armLPitch: -0.32,
-          armRPitch: -0.68,
+          rig: "r15",
+          armLPitch: -0.28,
+          armRPitch: -0.64,
+          armLRoll: 0.08,
+          armRRoll: 0.08,
+          elbowRPitch: 0.45,
           expression: shotIndex === 2 ? "shocked" : shotIndex === 3 ? "deadpan" : "smirk",
           theme: "y2k",
           handPropR: "boba",
@@ -2223,9 +2759,11 @@ export function renderRawPanelSet(tmpDir, force = false, shardIdx = 0, shardCoun
 
   const classicFaces = [
     ["face_smile.png", "smile"],
-    ["face_deadpan.png", "deadpan"],
+    ["face_chill.png", "chill"],
+    ["face_man.png", "man_face"],
     ["face_smirk.png", "smirk"],
     ["face_grin.png", "grin"],
+    ["face_deadpan.png", "deadpan"],
     ["face_shocked.png", "shocked"],
     ["face_tears.png", "tears"],
     ["face_angry.png", "angry"],
@@ -2237,7 +2775,7 @@ export function renderRawPanelSet(tmpDir, force = false, shardIdx = 0, shardCoun
         220,
         220,
         (p) => evalAvatarSDF(p, { yaw: 0.12, theme: "noob", expression: expr }),
-        { ...studioCam, ro: v3(0, 0.76, 1.28), ta: v3(0, 0.74, 0), floorY: null }
+        { ...studioCam, ro: v3(0, 0.72, 1.24), ta: v3(0, 0.71, 0), floorY: null }
       )
     );
   }
@@ -2339,14 +2877,14 @@ export function buildBoardsManifest(rawDir) {
         { file: "avatar_theo.png", labelZh: "Story Hero · 连帽卫衣", labelEn: "Storytime Hoodie" }
       ],
       faces: [
-        { file: "face_smile.png", labelZh: "Default Smile · 默认笑脸", labelEn: "Default Smile :)" },
-        { file: "face_deadpan.png", labelZh: "Chill · 死鱼眼", labelEn: "Chill -_-" },
+        { file: "face_smile.png", labelZh: "Normal Smile · 经典笑脸", labelEn: "Normal Smile :)" },
+        { file: "face_chill.png", labelZh: "Chill · 经典淡定脸", labelEn: "Chill Face" },
+        { file: "face_man.png", labelZh: "Man Face · 猛男自信脸", labelEn: "Man Face" },
         { file: "face_smirk.png", labelZh: "Check It · 挑眉坏笑", labelEn: "Check It Smirk" },
-        { file: "face_grin.png", labelZh: "Winning Grin · 露齿笑", labelEn: "Winning Grin :D" },
+        { file: "face_grin.png", labelZh: "Winning Smile · 露齿大笑", labelEn: "Winning Smile" },
         { file: "face_shocked.png", labelZh: "Shocked · 震惊大眼", labelEn: "Shocked O_O" },
         { file: "face_tears.png", labelZh: "Crying · 瀑布流泪", labelEn: "Waterfall Tears" },
-        { file: "face_angry.png", labelZh: "Bloxxer · 愤怒皱眉", labelEn: "Angry Bloxxer" },
-        { file: "face_dizzy.png", labelZh: "KO Dizzy · 眩晕击败", labelEn: "KO Dizzy X_X" }
+        { file: "face_angry.png", labelZh: "Angry · 愤怒皱眉", labelEn: "Angry Bloxxer" }
       ]
     },
     cases: [
@@ -2404,10 +2942,10 @@ export function buildBoardsManifest(rawDir) {
         gifPath: path.join(obbyDir, "obby_sky_run.gif"),
         mp4Path: path.join(obbyDir, "obby_sky_run.mp4"),
         shots: [
-          { labelZh: "01 · 加速弹簧起跳", labelEn: "01 · Speed Coil Jump", chatZh: "加速起飞!", chatEn: "Speed Coil!", bubbleX: 155, bubbleY: 36 },
-          { labelZh: "02 · 连续浮台跳跃", labelEn: "02 · Rhythm Hops", chatZh: "稳住!", chatEn: "ez jumps", bubbleX: 160, bubbleY: 38 },
-          { labelZh: "03 · 激光砖前急停", labelEn: "03 · Killbrick Stop", chatZh: "红砖别踩!", chatEn: "KILLBRICK!", bubbleX: 162, bubbleY: 38 },
-          { labelZh: "04 · 旗帜点循环", labelEn: "04 · Checkpoint Loop", chatZh: "通关 GG!", chatEn: "GG!", bubbleX: 162, bubbleY: 36 }
+          { labelZh: "01 · 加速弹簧起跳", labelEn: "01 · Speed Coil Jump", chatZh: "加速起飞!", chatEn: "Speed Coil!", bubbleX: 155, bubbleY: 16 },
+          { labelZh: "02 · 连续浮台跳跃", labelEn: "02 · Rhythm Hops", chatZh: "稳住!", chatEn: "ez jumps", bubbleX: 160, bubbleY: 16 },
+          { labelZh: "03 · 激光砖前急停", labelEn: "03 · Killbrick Stop", chatZh: "红砖别踩!", chatEn: "KILLBRICK!", bubbleX: 162, bubbleY: 16 },
+          { labelZh: "04 · 旗帜点循环", labelEn: "04 · Checkpoint Loop", chatZh: "通关 GG!", chatEn: "GG!", bubbleX: 162, bubbleY: 16 }
         ]
       },
       {
@@ -2810,10 +3348,16 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
   let waistPitch = Number(actor.waistPitch) || 0;
   let headYaw = Number(actor.headYaw) || 0;
   let headPitch = Number(actor.headPitch) || 0;
-  let armLPitch = -0.12;
-  let armRPitch = -0.15;
+  let armLPitch = -0.08;
+  let armRPitch = -0.10;
+  let armLRoll = Number(actor.armLRoll) || 0;
+  let armRRoll = Number(actor.armRRoll) || 0;
+  let elbowLPitch = Number(actor.elbowLPitch) || 0;
+  let elbowRPitch = Number(actor.elbowRPitch) || 0;
   let legLPitch = 0;
   let legRPitch = 0;
+  let kneeLPitch = Number(actor.kneeLPitch) || 0;
+  let kneeRPitch = Number(actor.kneeRPitch) || 0;
 
   const pose = actor.pose || "idle";
   const cyc = Math.sin(phase * Math.PI * 4);
@@ -2821,20 +3365,31 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
     const amp = pose === "walk" ? 0.45 : 0.75;
     armLPitch = cyc * amp;
     armRPitch = -cyc * amp;
+    armLRoll = 0.04;
+    armRRoll = 0.04;
+    elbowLPitch = 0.35;
+    elbowRPitch = 0.35;
     legLPitch = -cyc * amp;
     legRPitch = cyc * amp;
+    kneeLPitch = Math.max(0, cyc * amp * 0.75);
+    kneeRPitch = Math.max(0, -cyc * amp * 0.75);
   } else if (pose === "jump" || pose === "hop") {
     pos.y += Math.sin(phase * Math.PI) * 0.42;
     armLPitch = -0.85;
     armRPitch = 0.65;
+    armLRoll = 0.18;
+    armRRoll = 0.18;
     legLPitch = 0.45;
     legRPitch = -0.45;
   } else if (pose === "cheer") {
     armLPitch = 2.65;
     armRPitch = 2.65;
+    armLRoll = 0.22;
+    armRRoll = 0.22;
     pos.y += Math.abs(Math.sin(phase * Math.PI * 2)) * 0.12;
   } else if (pose === "wave" || pose === "swat") {
     armRPitch = 1.95 + Math.sin(phase * Math.PI * 6) * 0.38;
+    armRRoll = 0.16;
   } else if (pose === "slam") {
     const t = smoothstep(0.1, 0.7, phase);
     armRPitch = mix(2.1, 0.85, t);
@@ -2847,10 +3402,16 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
     waistPitch = -0.28 * t;
     armLPitch = 1.45 * t;
     armRPitch = 1.35 * t;
+    armLRoll = 0.18 * t;
+    armRRoll = 0.18 * t;
+    elbowLPitch = 0.42 * t;
+    elbowRPitch = 0.42 * t;
   } else if (pose === "sit") {
     pos.y -= 0.18;
     legLPitch = 1.48;
     legRPitch = 1.48;
+    kneeLPitch = -1.25;
+    kneeRPitch = -1.25;
     armLPitch = 0.25;
     armRPitch = 0.25;
   } else if (pose === "ride_cart") {
@@ -2882,6 +3443,8 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
     roll += 0.42 * t;
     armLPitch = 2.15;
     armRPitch = 2.15;
+    armLRoll = 0.22;
+    armRRoll = 0.22;
   } else if (pose === "faceplant") {
     const t = smoothstep(0.05, 0.65, phase);
     return {
@@ -2894,8 +3457,14 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
       headPitch,
       armLPitch: 0.45,
       armRPitch: 0.45,
+      armLRoll: 0.08,
+      armRRoll: 0.08,
+      elbowLPitch: 0,
+      elbowRPitch: 0,
       legLPitch: 0,
-      legRPitch: 0
+      legRPitch: 0,
+      kneeLPitch: 0,
+      kneeRPitch: 0
     };
   } else if (pose === "plank_fall") {
     roll = smoothstep(0.05, 0.7, phase) * 1.48;
@@ -2903,6 +3472,8 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
     pos.y += 0.12;
     armLPitch = -0.65;
     armRPitch = 0.65;
+    armLRoll = 0.18;
+    armRRoll = 0.18;
     legLPitch = 0.65;
     legRPitch = -0.35;
   } else if (pose === "head_turn") {
@@ -2921,8 +3492,14 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
     headPitch,
     armLPitch,
     armRPitch,
+    armLRoll,
+    armRRoll,
+    elbowLPitch,
+    elbowRPitch,
     legLPitch,
-    legRPitch
+    legRPitch,
+    kneeLPitch,
+    kneeRPitch
   };
 }
 
@@ -3328,6 +3905,7 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
           hit.merge(
             evalAvatarSDF(p, {
               ...mot,
+              rig: ac.rig || castDef.rig || "r6",
               theme: ac.theme ? mapArchetypeTo3DTheme(ac.theme, ac.theme) : castDef.theme,
               customPalette: ac.customPalette || castDef.customPalette,
               noAccessories: ac.noAccessories !== undefined ? Boolean(ac.noAccessories) : castDef.noAccessories,
@@ -3474,8 +4052,8 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
   };
 
   const portraitCam = {
-    ro: v3(0.08, 0.72, 1.48),
-    ta: v3(0, 0.66, 0),
+    ro: v3(0.08, 0.70, 1.44),
+    ta: v3(0, 0.64, 0),
     fov: 2.08,
     bgTop: [224, 242, 254],
     bgBot: [248, 250, 252],
@@ -3495,6 +4073,7 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
         (p) =>
           evalAvatarSDF(p, {
             yaw,
+            rig: primaryCast.rig,
             theme: primaryCast.theme,
             customPalette: primaryCast.customPalette,
             noAccessories: primaryCast.noAccessories,
@@ -3516,6 +4095,7 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
         (p) =>
           evalAvatarSDF(p, {
             ...actPose,
+            rig: ce.rig,
             theme: ce.theme,
             customPalette: ce.customPalette,
             noAccessories: ce.noAccessories,
@@ -3534,6 +4114,7 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
             ...actPose,
             pos: v3(0, 0, 0),
             waistPitch: 0.05,
+            rig: ce.rig,
             theme: ce.theme,
             customPalette: ce.customPalette,
             noAccessories: ce.noAccessories,
@@ -3566,14 +4147,47 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
   }
 }
 
+export function detectBlenderExecutable() {
+  if (process.env.BLENDER_BIN && fs.existsSync(process.env.BLENDER_BIN)) {
+    return process.env.BLENDER_BIN;
+  }
+  if (process.platform === "win32") {
+    const baseDir = "C:\\Program Files\\Blender Foundation";
+    if (fs.existsSync(baseDir)) {
+      const dirs = fs
+        .readdirSync(baseDir)
+        .filter((d) => /^Blender/i.test(d))
+        .sort()
+        .reverse();
+      for (const d of dirs) {
+        const exe = path.join(baseDir, d, "blender.exe");
+        if (fs.existsSync(exe)) return exe;
+      }
+    }
+  } else if (process.platform === "darwin") {
+    const macExe = "/Applications/Blender.app/Contents/MacOS/Blender";
+    if (fs.existsSync(macExe)) return macExe;
+  }
+  try {
+    execFileSync(process.platform === "win32" ? "where" : "which", ["blender"], { stdio: "ignore" });
+    return "blender";
+  } catch {
+    return null;
+  }
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]).endsWith("render_preview.mjs");
 if (isMain) {
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
     console.log(`Usage:
-  node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir> [--workers <n>] [--force]
-  node scripts/render_preview.mjs [--raw-dir <dir>] [--force] [--only <prefixes>] [--shots-only]
+  node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir> [--backend sdf|blender|auto] [--workers <n>] [--force]
+  node scripts/render_preview.mjs [--raw-dir <dir>] [--backend sdf|blender|auto] [--force] [--only <prefixes>] [--shots-only]
 
-Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets, GIFs, and H.264 MP4 videos with audio.`);
+Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets, GIFs, and H.264 MP4 videos with audio.
+Backends:
+  sdf     Zero-dependency built-in Node.js SDF renderer (default)
+  blender True 3D polygon-mesh renderer via local Blender 4.2+/5.x (scripts/render_blender.py)
+  auto    Uses Blender if installed, otherwise falls back seamlessly to sdf`);
     process.exit(0);
   }
 
@@ -3586,6 +4200,13 @@ Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets,
   const outDirArg = getArg("--out-dir");
   const force = process.argv.includes("--force");
   const shardArg = getArg("--shard");
+  const requestedBackend = (getArg("--backend") || "sdf").toLowerCase();
+  const blenderExe = requestedBackend === "blender" || requestedBackend === "auto" ? detectBlenderExecutable() : null;
+  const activeBackend = requestedBackend === "blender" ? "blender" : requestedBackend === "auto" && blenderExe ? "blender" : "sdf";
+  if (activeBackend === "blender" && !blenderExe) {
+    console.error("ERROR: --backend blender requested, but Blender executable was not found. Install Blender or set BLENDER_BIN.");
+    process.exit(1);
+  }
 
   // Mode 1: Direct Custom Episode 3D Video Render (--spec <episode.json> --out-dir <dir>)
   if (specArg) {
@@ -3611,18 +4232,26 @@ Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets,
 
     fs.mkdirSync(outDir, { recursive: true });
     fs.mkdirSync(tmpRoot, { recursive: true });
-    // Default to 2 workers per custom episode so multiple concurrent sessions never hit Windows heap limits
-    const workers = clamp(Number(getArg("--workers")) || 2, 1, 6);
-    await Promise.all(
-      Array.from({ length: workers }, (_, i) => {
-        return new Promise((resolve, reject) => {
-          const args = [process.argv[1], "--spec", absSpec, "--out-dir", outDir, "--raw-dir", tmpRoot, "--shard", `${i}/${workers}`];
-          if (force) args.push("--force");
-          const child = spawn(process.execPath, args, { stdio: "inherit" });
-          child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`Custom shard ${i} exited ${code}`))));
-        });
-      })
-    );
+    if (activeBackend === "blender") {
+      const blenderScript = path.join(ROOT, "scripts", "render_blender.py");
+      const bArgs = ["-b", "--factory-startup", "--python", blenderScript, "--", "--mode", "spec", "--spec", absSpec, "--raw-dir", tmpRoot, "--out-dir", outDir];
+      if (process.argv.includes("--shots-only")) bArgs.push("--shots-only");
+      console.log(`Rendering true 3D polygon-mesh Roblox episode via Blender: ${blenderExe}`);
+      execFileSync(blenderExe, bArgs, { stdio: "inherit" });
+    } else {
+      // Default to 2 workers per custom episode so multiple concurrent sessions never hit Windows heap limits
+      const workers = clamp(Number(getArg("--workers")) || 2, 1, 6);
+      await Promise.all(
+        Array.from({ length: workers }, (_, i) => {
+          return new Promise((resolve, reject) => {
+            const args = [process.argv[1], "--spec", absSpec, "--out-dir", outDir, "--raw-dir", tmpRoot, "--shard", `${i}/${workers}`];
+            if (force) args.push("--force");
+            const child = spawn(process.execPath, args, { stdio: "inherit" });
+            child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`Custom shard ${i} exited ${code}`))));
+          });
+        })
+      );
+    }
 
     const slug = (specData.slug || path.basename(absSpec, path.extname(absSpec))).replace(/[^a-z0-9_-]/gi, "_");
     const { shotDurations, shotFrameCounts, totalFrames, inFps } = computeEpisodeTimingPlan(specData);
@@ -3718,20 +4347,28 @@ Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets,
   }
 
   fs.mkdirSync(rawDir, { recursive: true });
-  const workers = clamp(Number(getArg("--workers")) || 6, 1, 6);
-  await Promise.all(
-    Array.from({ length: workers }, (_, i) => {
-      return new Promise((resolve, reject) => {
-        const args = [process.argv[1], "--raw-dir", rawDir, "--shard", `${i}/${workers}`];
-        if (force) args.push("--force");
-        if (shotsOnly) args.push("--shots-only");
-        if (onlyPrefixes) args.push("--only", onlyPrefixes.join(","));
-        const child = spawn(process.execPath, args, { stdio: "inherit" });
-        child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`Shard ${i} exited ${code}`))));
-      });
-    })
-  );
-  console.log(`Rendered raw 3D panel set into ${rawDir} using ${workers} parallel workers`);
+  if (activeBackend === "blender") {
+    const blenderScript = path.join(ROOT, "scripts", "render_blender.py");
+    console.log(`Rendering true 3D polygon-mesh Roblox showcase via Blender: ${blenderExe}`);
+    execFileSync(blenderExe, ["-b", "--factory-startup", "--python", blenderScript, "--", "--mode", "showcase", "--raw-dir", rawDir], {
+      stdio: "inherit"
+    });
+  } else {
+    const workers = clamp(Number(getArg("--workers")) || 6, 1, 6);
+    await Promise.all(
+      Array.from({ length: workers }, (_, i) => {
+        return new Promise((resolve, reject) => {
+          const args = [process.argv[1], "--raw-dir", rawDir, "--shard", `${i}/${workers}`];
+          if (force) args.push("--force");
+          if (shotsOnly) args.push("--shots-only");
+          if (onlyPrefixes) args.push("--only", onlyPrefixes.join(","));
+          const child = spawn(process.execPath, args, { stdio: "inherit" });
+          child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`Shard ${i} exited ${code}`))));
+        });
+      })
+    );
+    console.log(`Rendered raw 3D panel set into ${rawDir} using ${workers} parallel workers`);
+  }
 
   if (process.platform === "win32") {
     const manifestPath = path.join(ROOT, "tmp", "boards_manifest.json");

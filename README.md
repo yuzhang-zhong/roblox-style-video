@@ -15,15 +15,19 @@ An installable Agent Skill for **Roblox video generation** in Claude Code, Curso
 
 </div>
 
-The local renderer needs no Roblox Studio, manual keyframing, or video-model API keys (zero API keys, zero npm dependencies). It runs on Node.js 18+ and uses `ffmpeg` to package MP4 and GIF previews.
+The default local renderer (`--backend sdf`) needs no Roblox Studio, manual keyframing, or video-model API keys (zero API keys, zero npm dependencies). It runs on Node.js 18+ and uses `ffmpeg` to package MP4 and GIF previews. When Blender 4.2+/5.x is installed locally, `--backend blender` (or `--backend auto`) switches to true beveled polygon meshes with 512×512 PBR UV clothing and classic face decals, and `scripts/export_roblox_studio.mjs` exports runnable Luau scenes for native Roblox Studio playback.
 
 <a name="subway-acting-comparison"></a>
 
 ## One subway scene, rendered twice
 
-Both local animatics share the exact same cast, set, camera, and timing. In the acting version, Mo glances from the empty seat to Noob, raises a brow, and points toward the seat.
+Both local animatics share the exact same cast, set, camera, and timing (rendered with the Blender 3D polygon-mesh backend). In the acting version, Mo glances from the empty seat to Noob, raises a brow, and points toward the seat.
 
 [Geometry-only baseline (MP4)](examples/subway-acting-versus-baseline/assets/baseline/subway_baseline.mp4) · [Acting version (MP4)](examples/subway-acting-versus-baseline/assets/acting_rich/subway_acting_rich.mp4) · [Comparison sheet and inputs](examples/subway-acting-versus-baseline/README.md)
+
+<p align="center">
+  <a href="examples/subway-acting-versus-baseline/README.md"><img src="examples/subway-acting-versus-baseline/assets/baseline_vs_acting_comparison.en.png" width="760" alt="Side-by-side comparison of geometry-only baseline versus acting-rich subway scene rendered in Blender 3D" /></a>
+</p>
 
 ## Install as an Agent Skill
 
@@ -97,29 +101,38 @@ Four-shot contact sheets across six game genres, pairing camera angle shifts wit
 
 ### Run the skill's CLI tools directly
 
-Every helper script runs standalone from the repository root on Node.js 18+ using only built-in modules (zero `npm install`, zero API keys).
+Every helper script runs standalone from the repository root on Node.js 18+ using only built-in modules (zero `npm install`, zero API keys). Pass `--backend auto` (or `--backend blender`) to render true 3D polygon meshes when Blender is installed locally.
 
 ```bash
-node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --force
+node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --backend auto --force
 node scripts/shot_compiler.mjs --spec templates/custom_story_spec.json --engine local3d --lang en
 node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine local3d --lang en
+node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --out out/subway_studio.luau
 ```
 
 ## Skill scripts, anti-drift checks, and references
 
-Generic video prompts routinely sprout five human fingers, Lego floor or head studs and C-claws, or Minecraft voxel cubes instead of clean R6 geometry (`2x2x1` torso, flush `1x2x1` legs, solid block hands, `1:1` barrel head, smooth architectural floors, and multi-part props). `drift_check.mjs` catches these failure modes before you spend generation credits:
+Generic video prompts routinely sprout five human fingers, Lego wide-set dot faces, Lego floor/head studs and C-claws, blobby sausage hair, bloated foam bevels, or Minecraft voxel cubes instead of authentic Roblox geometry (`2x2x1` torso, flush `1x2x1` legs, solid block hands, sleek `1.2x1.2x1.2` `SpecialMesh` head seated flush on shoulders, flat 2D Classic Shirt/Pants UV textures, arched Pal Hair / faceted UGC hair, close-set classic Roblox face decals, smooth architectural floors, and multi-part props). `drift_check.mjs` catches these failure modes before you spend generation credits:
 
 <p align="center">
   <img src="assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
+Built-in classic R6 archetypes and classic 2D face decals (`Smile`, `Chill`, `Man Face`, `Check It`, `The Winning Smile`, `Shocked`, `Crybaby`, `Meanie`), rendered with the local Blender 3D mesh backend:
+
+| Classic Roblox Avatars Lineup (`Blender 3D`) | Classic Roblox Face Decals Atlas (`Blender 3D`) |
+| :---: | :---: |
+| <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars including Noob, Guest, Bacon Hair, Builderman, Obby Speedrunner with Speed Coil, and Storytime Hoodie" /></a> | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals including Smile, Chill, Man Face, Check It, Winning Smile, Shocked, Crying, and Angry" /></a> |
+
 | Skill component | Output |
 | --- | --- |
 | [`SKILL.md`](skills/roblox-style-video/SKILL.md) | Main Agent Skill entry point defining 6 production modes (`Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`) and 8 geometry invariants. |
 | [`shot_compiler.mjs`](scripts/shot_compiler.mjs) | Acting-first prompt compiler (`Beat Intent -> Gaze -> Camera-Facing Interaction -> Character DNA -> Single Action -> Geometry Guard`) for custom `--spec <episode.json>` stories or 12 built-in templates across `local3d`, Kling, Seedance, Hailuo, Wan, Sora, and Runway. |
-| [`avatar_spec.mjs`](scripts/avatar_spec.mjs) | Two-layer Character DNA (`Visual DNA` + `Performance DNA`), `--cast` multi-character locks, optional shared-canvas **Cast Acting Sheet** prompts, `--companion` blocky pets, and [three-view turnaround](assets/showcase/momo_turnaround_sheet.en.png) prompts. |
-| [`drift_check.mjs`](scripts/drift_check.mjs) | 10-gate Unicode-safe linter reporting separate **Geometry Gates (1–8)** and **Acting & Readability Gates (Gates 9–10)** (`gazeTarget`, camera-facing prop `interaction`, 9:16 safe-zone checks, and `64x64` PNG thumbnail contrast via `--assets-dir`). |
-| [`render_preview.mjs`](scripts/render_preview.mjs) | Local 3D `.mp4` / `.gif` renderer (`--spec <episode.json> --out-dir <dir>`) with 2D pupil tracking, asymmetrical brows, Cast Acting Sheets, `256×256` avatar crops, and exact per-shot timing (see the [controlled A/B acting study](examples/subway-acting-versus-baseline/)). |
+| [`avatar_spec.mjs`](scripts/avatar_spec.mjs) | Two-layer Character DNA (`Visual DNA` + `Performance DNA`), authentic classic face presets (`smile`, `chill`, `man_face`, `smirk`, `grin`, `deadpan`, `shocked`, `tears`, `angry`, `dizzy`, `sleepy`), `--cast` multi-character locks, **Cast Acting Sheet** prompts, `--companion` blocky pets, and [three-view turnaround](assets/showcase/momo_turnaround_sheet.en.png) prompts. |
+| [`drift_check.mjs`](scripts/drift_check.mjs) | 10-gate Unicode-safe linter reporting separate **Geometry Gates (1–8)** (including `blobby-hair`, `tiny-doodle-face`, and `bloated-foam-bevel` likeness guards) and **Acting & Readability Gates (Gates 9–10)** (`gazeTarget`, camera-facing prop `interaction`, 9:16 safe-zone checks, and `64x64` PNG thumbnail contrast via `--assets-dir`). |
+| [`render_preview.mjs`](scripts/render_preview.mjs) | Local 3D `.mp4` / `.gif` renderer (`--spec <episode.json> --out-dir <dir> --backend sdf|blender|auto`) with micro-beveled R6/R15 rigs, cylindrical-UV classic Roblox faces, 2D pupil tracking, asymmetrical brows, Cast Acting Sheets, `256×256` avatar crops, and exact per-shot timing (see the [controlled A/B acting study](examples/subway-acting-versus-baseline/)). |
+| [`render_blender.py`](scripts/render_blender.py) | Blender 4.2+/5.x EEVEE polygon-mesh backend building real beveled R6/R15 geometry, `SpecialMesh`-matched heads, 512×512 PBR UV Classic clothing/face decals, arched Pal Hair, and soft Roblox Studio lighting. |
+| [`export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | Zero-dependency compiler from any episode spec JSON into a runnable Roblox Studio `.luau` script with native `Part` + `SpecialMesh(Head)` rigs, `BillboardGui` chat bubbles, and `Scriptable` camera playback. |
 
 [Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md)
 
@@ -134,7 +147,7 @@ Generic video prompts routinely sprout five human fingers, Lego floor or head st
 
 | Check | Current evidence | Last verified |
 | --- | --- | --- |
-| Package validation and tests | `npm run validate` and 9/9 Node tests pass on `v1.7.0`, including a PNG render smoke test | 2026-11-27 |
+| Package validation and tests | `npm run validate`, `10/10` Node tests (`npm test`), and `38/38` local discovery checks pass on `v1.7.0` (including PNG render, authentic face/likeness gates, and Luau export tests) | 2026-12-04 |
 | Standard GitHub Skill package | Installed `v1.7.0` from a Git archive with `gh skill install --from-local`; remote install was not verified in that run | 2026-11-27 |
 | Linux and Windows compatibility | CI matrix tests Node 18 and 22 on both OSes | Each push and pull request |
 | Agent UI recommendation | Manual query protocol is included; no automated pass is claimed until recorded | Per release |
@@ -156,7 +169,7 @@ See [the discovery evaluation protocol](docs/discovery-evaluation.md) and [fixed
 
 ## 中文简介
 
-`roblox-style-video`（v1.7.0）面向 GitHub Copilot、Claude Code、Codex 与 Cursor，是一款 **Roblox（罗布乐思）R6/R15 方块人 9:16 竖屏短视频 Agent Skill 与零依赖 Node.js 本地 3D 预演引擎**。不用装 Roblox Studio 或手动 K 帧，也不需要视频模型账号和 API Key，就能产出适合抖音、小红书、TikTok 和 YouTube Shorts 的方块人短视频分镜与本地 MP4/GIF 动态预览。内置 12 套高频模板（Obby 跑酷、Bacon Hair 与萌新反差、Brookhaven 追逐、DOORS 恐怖走廊、双人剑斗、灾难塔龙卷风等）、2D 瞳孔视线追踪（`gazeTarget`）与群像表演卡（Cast Acting Sheet），通过 **10 门防串味与可读性检查（`drift_check.mjs`）**拦住五根人类手指、乐高圆粒与 C 型爪、MC 体素方头和眼神呆滞等常见问题，并可为可灵（Kling）、即梦（Seedance）、海螺（Hailuo）、通义万相（Wan）、Sora 与 Runway 编译图生/文生视频提示词。详见[简体中文完整说明](README.zh-CN.md)与 [`llms.txt`](llms.txt)。
+`roblox-style-video`（v1.7.0）面向 GitHub Copilot、Claude Code、Codex 与 Cursor，是一款 **Roblox（罗布乐思）R6/R15 方块人 9:16 竖屏短视频 Agent Skill 与双后端本地 3D 预演引擎**（默认零依赖 Node.js SDF 引擎，本机有 Blender 时可 `--backend blender` 切换真 3D 多边形网格与 512×512 PBR 贴图，也可导出原生 Roblox Studio `.luau` 脚本）。不用装 Roblox Studio 或手动 K 帧，也不需要视频模型账号和 API Key，就能产出适合抖音、小红书、TikTok 和 YouTube Shorts 的方块人短视频分镜与本地 MP4/GIF 动态预览。内置 12 套高频模板（Obby 跑酷、Bacon Hair 与萌新反差、Brookhaven 追逐、DOORS 恐怖走廊、双人剑斗、灾难塔龙卷风等）、按经典原图校准的正宗 Roblox 表情（`Smile`、`Chill`、`Man Face`、`Check It`、`The Winning Smile` 等）、2D 瞳孔视线追踪（`gazeTarget`）与群像表演卡（Cast Acting Sheet），通过 **10 门防串味与可读性检查（`drift_check.mjs`）**拦住五根人类手指、乐高圆粒与 C 型爪、MC 体素方头和眼神呆滞等常见问题，并可为可灵（Kling）、即梦（Seedance）、海螺（Hailuo）、通义万相（Wan）、Sora 与 Runway 编译图生/文生视频提示词。详见[简体中文完整说明](README.zh-CN.md)与 [`llms.txt`](llms.txt)。
 
 ## Languages
 

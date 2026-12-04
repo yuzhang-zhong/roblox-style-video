@@ -15,15 +15,19 @@
 
 </div>
 
-本地渲染无需安装 Roblox Studio、不用手动打关键帧，也不需要视频模型 API Key。命令行依赖 Node.js 18+，打包 MP4 和 GIF 需要本机有 `ffmpeg`。
+默认本地渲染（`--backend sdf`）无需安装 Roblox Studio、不用手动打关键帧，也不需要视频模型 API Key；命令行依赖 Node.js 18+，打包 MP4 和 GIF 需要本机有 `ffmpeg`。若本机已安装 Blender 4.2+/5.x，加上 `--backend blender`（或 `--backend auto`）即可切换为真实微倒角多边形网格与 512×512 PBR 经典贴图；也可通过 `scripts/export_roblox_studio.mjs` 直接导出可在 Roblox Studio 运行的 `.luau` 场景脚本。
 
 <a name="subway-acting-comparison"></a>
 
 ## 同一个地铁场景，两种表演
 
-两段本地预演沿用完全相同的角色、布景、机位和时长。表演版里，Mo 先瞄一眼空座再转向 Noob，挑起一侧眉毛，抬手指了指座位。
+两段本地预演沿用完全相同的角色、布景、机位和时长（由本地 Blender 3D 多边形网格后端渲染）。表演版里，Mo 先瞄一眼空座再转向 Noob，挑起一侧眉毛，抬手指了指座位。
 
 [只锁定几何比例的基线（MP4）](examples/subway-acting-versus-baseline/assets/baseline/subway_baseline.mp4) · [加入表演的版本（MP4）](examples/subway-acting-versus-baseline/assets/acting_rich/subway_acting_rich.mp4) · [中文对比图](examples/subway-acting-versus-baseline/assets/baseline_vs_acting_comparison.zh.png) · [示例输入](examples/subway-acting-versus-baseline/README.md)
+
+<p align="center">
+  <a href="examples/subway-acting-versus-baseline/README.md"><img src="examples/subway-acting-versus-baseline/assets/baseline_vs_acting_comparison.zh.png" width="760" alt="地铁抢座场景基线版与表演升级版对比图（Blender 3D 网格渲染）" /></a>
+</p>
 
 ## 作为 Agent Skill 安装调用
 
@@ -97,29 +101,38 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 
 ### 直接运行 Skill 内置命令行脚本
 
-自带的四支脚本也能在仓库根目录直接跑，只用 Node.js 18+ 标准库，不需要 `npm install` 或 API Key。
+自带脚本都能在仓库根目录直接跑，只用 Node.js 18+ 标准库，不需要 `npm install` 或 API Key；本机装有 Blender 时可加 `--backend auto`（或 `--backend blender`）渲染真 3D 网格成片。
 
 ```bash
-node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --force
+node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --backend auto --force
 node scripts/shot_compiler.mjs --spec templates/custom_story_spec.json --engine local3d --lang zh
 node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine local3d --lang zh
+node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --out out/subway_studio.luau
 ```
 
 ## Skill 脚本、防跑偏检查与参考文档
 
-直接写「Roblox 小人」很容易长出五根人类手指、乐高 C 型钩爪、地面或头顶乐高圆粒凸起，或者直接退化成 MC 直角体素方头。本 Skill 锁住标准 R6 方块比例（`2×2×1` 躯干、并拢同宽 `1×2×1` 方腿、实心平头方手、`1:1` 圆角桶状头）和平整木板/地砖/柏油材质，并在生成前用 `drift_check.mjs` 提前拦截这些串味项：
+直接写「Roblox 小人」很容易长出五根人类手指、乐高宽眼距圆点脸、乐高 C 型钩爪或地面/头顶圆粒凸起、香肠胶囊球头发、圆胖泡沫倒角，或者退化成 MC 直角体素方头。本 Skill 锁住正宗 Roblox R6/R15 几何与贴图特征（`2×2×1` 锐利微倒角躯干、并拢同宽 `1×2×1` 方腿、实心平头方手、贴合肩顶无细脖子的 `SpecialMesh` 圆柱头、贴身 2D Classic 服装与球鞋贴图、拱形培根头/棱面 UGC 发型、居中靠拢的经典 Roblox 表情与平整木板/地砖/柏油材质），并在生成前用 `drift_check.mjs` 提前拦截这些串味项：
 
 <p align="center">
   <img src="assets/showcase/drift_rescue_comparison.zh.png" width="760" alt="真人五指、乐高圆粒与C型爪、MC像素方头与标准 R6 方块比例几何对比图" />
 </p>
 
+对照真实 Roblox 官方经典原图校准后的 6 位经典 R6 角色与 8 款经典 2D 表情（由本地 Blender 3D 网格后端渲染）：
+
+| 经典 Roblox R6 角色阵容（`Blender 3D`） | 经典 Roblox 2D 表情图集（`Blender 3D`） |
+| :---: | :---: |
+| <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_avatars_lineup.zh.png" width="410" alt="六位经典 Roblox R6 角色：Classic Noob、Classic Guest、Bacon Hair 培根头、Builder 安全帽、加速弹簧跑酷手与故事主角连帽卫衣" /></a> | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_faces_atlas.zh.png" width="410" alt="八款正宗经典 Roblox 2D 表情：Normal Smile、Chill、Man Face、Check It、Winning Smile、Shocked、Crying 与 Angry" /></a> |
+
 | Skill 组件 | 输出 |
 | --- | --- |
 | [`SKILL.md`](skills/roblox-style-video/SKILL.md) | Agent Skill 主入口，定义 6 种工作模式（角色设定、分镜、提示词编译、翻车修复、二创、3D 预演）和 8 项几何防变形约束。 |
 | [`shot_compiler.mjs`](scripts/shot_compiler.mjs) | 按表演优先级组织提示词（瞬间动机 -> 瞳孔视线 -> 朝向镜头的手部道具交互 -> 角色双层 DNA -> 单动作运镜 -> 几何负向锁），支持 `--spec <episode.json>` 与 12 套模板。 |
-| [`avatar_spec.mjs`](scripts/avatar_spec.mjs) | 双层角色设定（`Visual DNA` 外观比例 + `Performance DNA` 表演习惯）、`--cast` 群像表演设定板、`--companion` 方块宠物与首帧[三视图参考卡](assets/showcase/momo_turnaround_sheet.zh.png)。 |
-| [`drift_check.mjs`](scripts/drift_check.mjs) | 10 门中英防跑偏与可读性检查器，分别报告 **几何门（1-8）** 与 **表演可读性门（9-10：视线目标、可见面交互、竖屏安全区与 `--assets-dir` 64×64 缩略图对比度）**。 |
-| [`render_preview.mjs`](scripts/render_preview.mjs) | 本地 3D 视频渲染引擎（`--spec <episode.json> --out-dir <dir>`），支持 2D 瞳孔视线追踪、不对称高低眉、表演设定板、256×256 头像裁切与精确分镜时长合成（含[单变量 A/B 表演对照实验](examples/subway-acting-versus-baseline/)）。 |
+| [`avatar_spec.mjs`](scripts/avatar_spec.mjs) | 双层角色设定（`Visual DNA` 外观比例 + `Performance DNA` 表演习惯）、经典表情预设（`smile`/`chill`/`man_face`/`smirk`/`grin`/`deadpan`/`shocked`/`tears`/`angry`/`dizzy`/`sleepy`）、`--cast` 群像表演设定板、`--companion` 方块宠物与首帧[三视图参考卡](assets/showcase/momo_turnaround_sheet.zh.png)。 |
+| [`drift_check.mjs`](scripts/drift_check.mjs) | 10 门中英防跑偏与可读性检查器，分别报告 **几何门（1-8）**（含 `blobby-hair` 香肠发、`tiny-doodle-face` 迷你涂鸦脸与 `bloated-foam-bevel` 泡沫厚倒角拦截）与 **表演可读性门（9-10：视线目标、可见面交互、竖屏安全区与 `--assets-dir` 64×64 缩略图对比度）**。 |
+| [`render_preview.mjs`](scripts/render_preview.mjs) | 本地 3D 视频渲染引擎（`--spec <episode.json> --out-dir <dir> --backend sdf|blender|auto`），支持微倒角 R6/R15 骨架、圆柱面 UV 经典表情、2D 瞳孔视线追踪、不对称高低眉、表演设定板、256×256 头像裁切与精确分镜时长合成（含[单变量 A/B 表演对照实验](examples/subway-acting-versus-baseline/)）。 |
+| [`render_blender.py`](scripts/render_blender.py) | Blender 4.2+/5.x EEVEE 真 3D 多边形网格后端，构建微倒角 R6/R15 几何体、`SpecialMesh` 圆柱头、512×512 PBR 经典服装/表情贴图、拱形培根头与柔和 Studio 布光。 |
+| [`export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | 零依赖 Roblox Studio 导出器，将任意分镜 JSON 编译为可直接在 Studio 运行的 `.luau` 脚本（含原生 `Part` + `SpecialMesh(Head)`、`BillboardGui` 气泡与 `Scriptable` 运镜回放）。 |
 
 [角色比例与材质](references/avatar-geometry-and-materials.md) · [经典道具词库](references/classic-roblox-catalog.md) · [各模型提示词](references/model-prompt-playbook.md) · [跑偏修复](references/rescue-and-anti-drift.md) · [镜头节奏与音效](references/short-video-beats-and-audio.md) · [12 套分镜模板](references/viral-archetypes-catalog.md)
 
@@ -134,7 +147,7 @@ node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine lo
 
 | 检查项 | 当前证据 | 最近验证 |
 | --- | --- | --- |
-| 包结构与测试 | `v1.7.0` 的 `npm run validate` 与 9/9 项 Node 测试通过，含 PNG 渲染冒烟测试 | 2026-11-27 |
+| 包结构与测试 | `v1.7.0` 的 `npm run validate`、`10/10` 项 Node 测试（`npm test`）与 `38/38` 项本地发现预检均通过，含 PNG 渲染、经典脸/还原度门禁与 Luau 导出测试 | 2026-12-04 |
 | GitHub 标准 Skill 包 | 从 `v1.7.0` 标签导出后通过 `gh skill install --from-local` 安装（本次未测试远端直装） | 2026-11-27 |
 | Linux / Windows 兼容 | CI 矩阵在双平台分别覆盖 Node 18 与 Node 22 | 每次 push / pull request |
 | Agent UI 推荐结果 | 已附固定查询手工协议，未记录实测前不宣称通过 | 每次发布 |

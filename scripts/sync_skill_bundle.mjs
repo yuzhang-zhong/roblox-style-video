@@ -39,6 +39,8 @@ export const BUNDLE_FILES = [
   "scripts/shot_compiler.mjs",
   "scripts/drift_check.mjs",
   "scripts/render_preview.mjs",
+  "scripts/render_blender.py",
+  "scripts/export_roblox_studio.mjs",
   "scripts/compose_boards.ps1"
 ]
   .map(normalizeRelativePath)

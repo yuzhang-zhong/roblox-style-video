@@ -92,13 +92,19 @@ Los prompts genéricos suelen producir dedos humanos, pinzas en C o botones circ
   <img src="../../assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
+| Avatares clásicos R6 (`Blender 3D`) | Atlas de caras clásicas 2D (`Blender 3D`) |
+| :---: | :---: |
+| <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars rendered in Blender 3D" /></a> | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals rendered in Blender 3D" /></a> |
+
 | Componente del Skill | Salida |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Punto de entrada del Agent Skill con los 6 modos de producción (`Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`) y las 8 invariantes geométricas. |
 | [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | Escaleta `9:16` y prompts I2V/T2V en 12 plantillas para Kling, Seedance, Hailuo, Wan, Sora y Runway. |
-| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | Ficha ADN del personaje con códigos `BrickColor`, proporciones bloqueadas y prompt de [hoja turnaround de tres vistas](../../assets/showcase/momo_turnaround_sheet.en.png). |
-| [`drift_check.mjs`](../../scripts/drift_check.mjs) | Informe diagnóstico y prompt corregido ante aparición de dedos humanos, piezas Lego, logotipos de marca o exceso de verbos por plano. |
-| [`render_preview.mjs`](../../scripts/render_preview.mjs) | Renderizador 3D offline de hojas de contacto, comparativas, GIF y MP4 (la composición en Windows utiliza PowerShell `System.Drawing` y `ffmpeg`). |
+| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | Ficha ADN del personaje con códigos `BrickColor`, caras clásicas (`smile`/`chill`/`man_face`/`smirk`/`grin`, etc.), proporciones bloqueadas y prompt de [hoja turnaround de tres vistas](../../assets/showcase/momo_turnaround_sheet.en.png). |
+| [`drift_check.mjs`](../../scripts/drift_check.mjs) | Informe diagnóstico y prompt corregido ante dedos humanos, piezas Lego, cabello en cápsula, caras diminutas, logotipos de marca o exceso de verbos por plano. |
+| [`render_preview.mjs`](../../scripts/render_preview.mjs) | Renderizador 3D offline de hojas de contacto, comparativas, GIF y MP4 (`--backend sdf|blender|auto`; la composición en Windows utiliza PowerShell `System.Drawing` y `ffmpeg`). |
+| [`render_blender.py`](../../scripts/render_blender.py) | Backend de malla poligonal Blender 4.2+/5.x EEVEE con biselado real R6/R15, texturas UV PBR 512×512 y cabello Pal Hair. |
+| [`export_roblox_studio.mjs`](../../scripts/export_roblox_studio.mjs) | Compilador sin dependencias que convierte cualquier JSON de episodio en un script `.luau` ejecutable en Roblox Studio. |
 
 [Geometría y materiales](../../references/avatar-geometry-and-materials.md) · [Catálogo de accesorios clásicos](../../references/classic-roblox-catalog.md) · [Manual de prompts por modelo](../../references/model-prompt-playbook.md) · [Corrección de deriva](../../references/rescue-and-anti-drift.md) · [Ritmo y audio](../../references/short-video-beats-and-audio.md) · [12 plantillas de historias](../../references/viral-archetypes-catalog.md)
 

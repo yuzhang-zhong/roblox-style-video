@@ -92,13 +92,19 @@ node scripts/render_preview.mjs --only tornado,chase,doors
   <img src="../../assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
+| 클래식 Roblox R6 아바타 라인업 (`Blender 3D`) | 클래식 Roblox 2D 표정 아틀라스 (`Blender 3D`) |
+| :---: | :---: |
+| <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars rendered in Blender 3D" /></a> | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals rendered in Blender 3D" /></a> |
+
 | Skill 구성 요소 | 출력 결과 |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Agent Skill 메인 엔트리 문서. 6가지 제작 모드(`Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`)와 8가지 기하학 불변 규칙 정의. |
 | [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | 12종의 숏폼 템플릿을 기반으로 Kling, Seedance, Hailuo, Wan, Sora, Runway용 9:16 비트시트 및 I2V/T2V 프롬프트 컴파일. |
-| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | `BrickColor` 코드와 블록 비율이 고정된 캐릭터 DNA 카드 및 [3면도 턴어라운드 시트](../../assets/showcase/momo_turnaround_sheet.en.png) 프롬프트 생성. |
-| [`drift_check.mjs`](../../scripts/drift_check.mjs) | 사람 손가락 생성, 레고 집게손·돌기, 상표 로고 혼입, 단일 컷 다중 동작 과부하를 진단하고 보정된 프롬프트 출력. |
-| [`render_preview.mjs`](../../scripts/render_preview.mjs) | 오프라인 3D 스토리보드 시트, 비교 보드, GIF 및 MP4 애니매틱 렌더링(Windows 합성은 PowerShell `System.Drawing` 및 `ffmpeg` 사용). |
+| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | `BrickColor` 코드, 클래식 표정 프리셋(`smile`/`chill`/`man_face`/`smirk`/`grin` 등), 블록 비율이 고정된 캐릭터 DNA 카드 및 [3면도 턴어라운드 시트](../../assets/showcase/momo_turnaround_sheet.en.png) 프롬프트 생성. |
+| [`drift_check.mjs`](../../scripts/drift_check.mjs) | 사람 손가락, 레고 집게손·돌기, 뭉툭한 헤어·낙서 표정, 상표 로고 혼입, 단일 컷 다중 동작 과부하를 진단하고 보정된 프롬프트 출력. |
+| [`render_preview.mjs`](../../scripts/render_preview.mjs) | 오프라인 3D 스토리보드 시트, 비교 보드, GIF 및 MP4 애니매틱 렌더링(`--backend sdf|blender|auto` 지원; Windows 합성은 PowerShell `System.Drawing` 및 `ffmpeg` 사용). |
+| [`render_blender.py`](../../scripts/render_blender.py) | Blender 4.2+/5.x EEVEE 폴리곤 메시 백엔드: 정밀 베벨 R6/R15 메시, 512×512 PBR 클래식 의상/표정 데칼, 아치형 Pal Hair 렌더링. |
+| [`export_roblox_studio.mjs`](../../scripts/export_roblox_studio.mjs) | 에피소드 JSON을 Roblox Studio에서 바로 실행 가능한 `.luau` 씬·카메라 재생 스크립트로 변환. |
 
 [아바타 기하 구조 및 재질](../../references/avatar-geometry-and-materials.md) · [클래식 기어 및 소품 카탈로그](../../references/classic-roblox-catalog.md) · [모델별 프롬프트 플레이북](../../references/model-prompt-playbook.md) · [스타일 왜곡 복구 가이드](../../references/rescue-and-anti-drift.md) · [컷 템포 및 오디오 가이드](../../references/short-video-beats-and-audio.md) · [12종 스토리 템플릿](../../references/viral-archetypes-catalog.md)
 

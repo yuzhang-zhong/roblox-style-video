@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 import { buildAvatarSpec, buildCastSpec, formatAvatarSpecMarkdown, normalizeLang } from "../scripts/avatar_spec.mjs";
 import { compileStoryboard, formatStoryboardMarkdown } from "../scripts/shot_compiler.mjs";
 import { inspectPrompt, inspectPackageFile, formatDriftCheckMarkdown } from "../scripts/drift_check.mjs";
-import { computeEpisodeTimingPlan, buildEpisodeWavBuffer } from "../scripts/render_preview.mjs";
+import { computeEpisodeTimingPlan, buildEpisodeWavBuffer, detectBlenderExecutable } from "../scripts/render_preview.mjs";
+import { compileStudioLuau } from "../scripts/export_roblox_studio.mjs";
 import { auditLocalDiscovery } from "../scripts/discovery_audit.mjs";
 import { normalizeRelativePath } from "../scripts/sync_skill_bundle.mjs";
 
@@ -284,6 +285,47 @@ test("v1.7.0 two-layer Character DNA, acting-priority compiler, and Gates 9-10 s
   });
   assert.equal(badInter.geometryStatus, "PASS");
   assert.equal(badInter.actingStatus, "FAIL");
+});
+
+test("authentic Roblox face presets, likeness drift gates, and Studio Luau exporter work end-to-end", () => {
+  const manSpec = buildAvatarSpec({ archetype: "classic-noob", face: "man_face", name: "Johnny" });
+  assert.match(manSpec.locks.headAndFaceEn, /Man Face/);
+  assert.match(manSpec.locks.headAndFaceEn, /trapezoid/i);
+  assert.match(manSpec.negativePromptEn, /blobby round sausage capsule hair/);
+  assert.match(manSpec.negativePromptEn, /anime sparkle dots/);
+
+  const chillSpec = buildAvatarSpec({ archetype: "classic-noob", face: "chill" });
+  assert.match(chillSpec.locks.headAndFaceEn, /flat-top drooping/i);
+  assert.match(chillSpec.locks.headAndFaceEn, /crescent smile/i);
+
+  const smileSpec = buildAvatarSpec({ archetype: "classic-noob", face: "smile" });
+  assert.match(smileSpec.locks.headAndFaceEn, /close-set narrow/i);
+  assert.match(smileSpec.locks.headAndFaceEn, /zero white anime dots/i);
+
+  const blobbyCheck = inspectPrompt({
+    prompt: "Roblox R6 character with sausage hair and protruding slab pocket waving",
+    engine: "kling",
+    mode: "i2v"
+  });
+  assert.equal(blobbyCheck.overallStatus, "FAIL");
+  assert.equal(blobbyCheck.checks.find((c) => c.gate.startsWith("Studless")).status, "FAIL");
+
+  const tinyFaceCheck = inspectPrompt({
+    prompt: "Roblox R6 character waves",
+    engine: "kling",
+    mode: "i2v",
+    issue: "tiny-doodle-face"
+  });
+  assert.equal(tinyFaceCheck.checks.find((c) => c.gate.startsWith("2D Face")).status, "FAIL");
+
+  const specData = JSON.parse(fs.readFileSync(path.join(ROOT, "templates", "custom_story_spec.json"), "utf8"));
+  const luau = compileStudioLuau(specData);
+  assert.match(luau, /Enum\.MeshType\.Head/);
+  assert.match(luau, /Enum\.Material\.SmoothPlastic/);
+  assert.match(luau, /BillboardGui/);
+  assert.match(luau, /castRigs\["mo"\]/);
+  assert.match(luau, /castRigs\["noob"\]/);
+  assert.ok(typeof detectBlenderExecutable === "function");
 });
 
 test("validate_skill CLI verifies repository files, versions, and manifests", () => {

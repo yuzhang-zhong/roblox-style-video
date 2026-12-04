@@ -108,6 +108,21 @@ const ISSUE_PATCHES = {
     titleZh: "小尺寸缩略图遮挡或安全区失焦 (Thumbnail Occlusion & Safe-Zone Drift)",
     fixEn: "Separate actor silhouettes, keep the key hand/prop on the camera-facing plane unoccluded by torsos, place heads inside the central 9:16 safe band, and keep chat bubbles <= 4 words",
     fixZh: "拉开双人剪影间距，确保关键手与道具朝向镜头不被躯干遮挡，角色头部落入9:16竖屏中央安全区，气泡台词控制在4词以内确保遮住字幕也能看懂"
+  },
+  "blobby-hair": {
+    titleZh: "头发呈香肠胶囊球堆砌感 (Blobby Capsule / Sausage Hair)",
+    fixEn: "faceted low-poly layered UGC polygon hair locks (or sharp angular Pal Hair strips) framing the forehead cleanly above eyebrows, never round sausage capsules",
+    fixZh: "低模多边形棱面分层UGC发束（或斜扫培根条Pal Hair），刘海干脆利落位于眉上方，严禁圆滚滚香肠胶囊球堆砌感"
+  },
+  "tiny-doodle-face": {
+    titleZh: "五官过小挤在脸中央或混入二次元高光点 (Tiny Doodle Face / Non-Roblox Proportions)",
+    fixEn: "authentic Roblox 2D vector face decal spanning ~45% of front head width (pure solid black compact oval eyes with zero anime sparkle dots on Classic Normal Smile, or authentic Chill / Man Face / Check It / Winning Smile proportions)",
+    fixZh: "正宗Roblox 2D矢量五官贴图（占正脸宽度约45%；Classic Normal Smile为纯黑实心紧凑椭圆眼无二次元白高光点配浅V弧微笑，或使用正宗Chill/Man Face/Check It/Winning Smile比例）"
+  },
+  "bloated-foam-bevel": {
+    titleZh: "方块倒角过厚像橡皮泥或衣服呈凸块挂件 (Bloated Foam Bevels & Protruding Slab Clothing)",
+    fixEn: "crisp sharp-edged Roblox Studio SmoothPlastic blocks with subtle 2% micro-bevel, barrel-tapered SpecialMesh head seated directly flush on shoulders (no thin neck peg), flat flush 2D Classic Shirt/Pants/Sneakers UV texture",
+    fixZh: "锋利微倒角（约2%）Roblox Studio SmoothPlastic方块，SpecialMesh桶状头直接坐落肩顶无细脖子，服装口袋与球鞋采用贴身2D Classic UV贴图（严禁厚圆肥皂块或肚皮凸砖）"
   }
 };
 
@@ -383,12 +398,18 @@ export function inspectPrompt(rawOpts = {}) {
     /\b(?:girl|boy|man|woman|realistic\s+face|3d\s+nose|lips)\b/i.test(posLower) ||
     /(?:真脸|高鼻梁|真人嘴唇)/.test(positiveOnly);
 
-  if (issue === "face-morph" || (humanGenderRisk && !hasFaceLock)) {
+  if (issue === "face-morph" || issue === "tiny-doodle-face" || (humanGenderRisk && !hasFaceLock)) {
     checks.push({
       gate: "2D Face Decal Lock / 面部2D贴图锁",
-      status: issue === "face-morph" ? "FAIL" : "WARN",
-      reasonEn: "Humanized nouns or facial terms without `1:1 barrel-beveled cylindrical head, flat 2D screen-printed face decal, zero 3D nose` risk realistic face morphing.",
-      reasonZh: "包含拟人词但未锁定「1:1桶状圆角圆柱头 + 纯平2D印刷五官贴图 + 无3D鼻子」，易触发真人化五官变形。"
+      status: issue === "face-morph" || issue === "tiny-doodle-face" ? "FAIL" : "WARN",
+      reasonEn:
+        issue === "tiny-doodle-face"
+          ? ISSUE_PATCHES["tiny-doodle-face"].fixEn
+          : "Humanized nouns or facial terms without `1:1 barrel-beveled cylindrical head, flat 2D screen-printed face decal, zero 3D nose` risk realistic face morphing.",
+      reasonZh:
+        issue === "tiny-doodle-face"
+          ? ISSUE_PATCHES["tiny-doodle-face"].fixZh
+          : "包含拟人词但未锁定「1:1桶状圆角圆柱头 + 纯平2D印刷五官贴图 + 无3D鼻子」，易触发真人化五官变形。"
     });
   } else if (!hasFaceLock) {
     checks.push({
@@ -414,12 +435,21 @@ export function inspectPrompt(rawOpts = {}) {
     /\b(?:studded|raised\s+studs|lego\s+studs|lego\s+floor|brick\s+pegs|voxel\s+cube)\b/i.test(posLower) ||
     /(?:凸点底板|乐高颗粒|乐高圆粒|地面凸点|像素方块头)/.test(positiveOnly);
 
-  if (issue === "lego-studs" || issue === "minecraft-voxels" || positiveMentionsLegoStuds) {
+  const positiveMentionsKnockoffGeom =
+    /\b(?:sausage\s+hair|capsule\s+hair|bloated\s+foam\s+bevel|protruding\s+slab\s+pocket|bulky\s+slipper)\b/i.test(posLower) ||
+    /(?:香肠头发|胶囊球头发|肥厚泡沫倒角|凸块口袋|大厚底拖鞋)/.test(positiveOnly);
+
+  if (issue === "lego-studs" || issue === "minecraft-voxels" || issue === "blobby-hair" || issue === "bloated-foam-bevel" || positiveMentionsLegoStuds || positiveMentionsKnockoffGeom) {
+    const patchObj = ISSUE_PATCHES[issue] || null;
     checks.push({
       gate: "Studless & Non-Voxel Guard / 乐高凸粒与MC防串味锁",
-      status: issue ? "FAIL" : "FAIL",
-      reasonEn: "Positive prompt includes `studded` / Lego floor bumps or voxel terms; replace with `smooth flat SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego studs), non-voxel`.",
-      reasonZh: "正向描述中包含凸点底板/乐高颗粒或体素词，极易诱发地面与头顶长出乐高圆粒；必须改为平整无凸点的 SmoothPlastic/木板/混凝土表面。"
+      status: "FAIL",
+      reasonEn: patchObj
+        ? patchObj.fixEn
+        : "Positive prompt includes Lego floor bumps, voxel terms, or knockoff blobby/foam geometry; replace with crisp micro-beveled SmoothPlastic blocks, faceted low-poly UGC hair, and flat Classic Shirt/Pants UV textures.",
+      reasonZh: patchObj
+        ? patchObj.fixZh
+        : "正向描述中包含乐高凸粒、体素词或非正宗圆胖泡沫/香肠发特征；必须改为锋利微倒角 SmoothPlastic 方块、低模棱面发束与贴身 2D Classic 服饰贴图。"
     });
   } else if (!hasStudlessLock) {
     checks.push({

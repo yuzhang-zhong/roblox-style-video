@@ -15,20 +15,22 @@ All visual assets in this catalog are pre-rendered in [`assets/library/`](../ass
 | `obby-runner` | **Obby Speedrunner + Speed Coil** | Plain red visor cap, Cyan (`#00A2E8`) jersey with white geometric triangle chest emblem (unbranded), glowing red **Speed Coil** on right arm | [`avatar_obby.png`](../assets/library/avatars/avatar_obby.png) |
 | `brookhaven-hoodie` | **Storytime Hero (`Theo` / `Momo`)** | Chestnut-brown 3D swept hair clumps, sky-blue (`#3898F2`) hoodie with 3D white drawstrings & crescent moon patch, Bloxy Cola | [`avatar_theo.png`](../assets/library/avatars/avatar_theo.png) |
 
-## 2. Eight Classic Roblox 2D Face Decals (`classic_faces_atlas.en.png`)
+## 2. Classic Roblox 2D Face Decals (`classic_faces_atlas.en.png`)
 
 ![Classic Roblox Face Decal Atlas](../assets/showcase/classic_faces_atlas.en.png)
 
-| Face ID | Classic Decal Name | Visual Geometry on `1:1` Barrel Head | Individual Asset |
+| Face ID | Classic Decal Name | Authentic Visual Geometry on `SpecialMesh` Barrel Head | Individual Asset |
 | --- | --- | --- | --- |
-| `smile` | **Default Smile `:) `** | Two vertical black oval ink eyes with top-right catchlight + simple curved smile arc | [`face_smile.png`](../assets/library/faces/face_smile.png) |
-| `deadpan` | **Chill `-_-`** | Flat horizontal line eyes + short flat mouth line for deadpan silence | [`face_deadpan.png`](../assets/library/faces/face_deadpan.png) |
-| `smirk` | **Check It** | One angled eyebrow + confident sideways smirk | [`face_smirk.png`](../assets/library/faces/face_smirk.png) |
-| `grin` | **Winning Smile / Grin `:D`** | Oval ink eyes + open D-shaped mouth with white top teeth bar and pink tongue | [`face_grin.png`](../assets/library/faces/face_grin.png) |
-| `shocked` | **Shocked `O_O`** | Wide white sclera rings with tiny black pupils + upturned brows + open gasp mouth | [`face_shocked.png`](../assets/library/faces/face_shocked.png) |
-| `tears` | **Waterfall Tears `T_T`** | Worried brows + streaming cyan tear bands down both cheeks + wailing mouth | [`face_tears.png`](../assets/library/faces/face_tears.png) |
-| `angry` | **Bloxxer `>_<`** | V-angled scowling eyebrows + downturned frown | [`face_angry.png`](../assets/library/faces/face_angry.png) |
-| `dizzy` | **KO Dizzy `X_X`** | Crossed `X_X` knockout eyes + stunned flat mouth | [`face_dizzy.png`](../assets/library/faces/face_dizzy.png) |
+| `smile` | **Classic Smile `:)`** | Close-set narrow solid black vertical pill eyes sitting high near center (zero white anime dots, zero wide Lego spacing) + deep U-shaped smile | [`face_smile.png`](../assets/library/faces/face_smile.png) |
+| `chill` | **Chill Face (2009)** | Tiny close-set flat-top drooping half-circle black eyes (no eyebrows) + thick filled tapered black crescent smile | [`face_chill.png`](../assets/library/faces/face_chill.png) |
+| `man_face` | **Man Face (2012)** | Wide sculpted brows + eyelid creases + narrow almond-trapezoid white sclera eyes + smirk with left corner tick & long curved right cheek crease | [`face_man.png`](../assets/library/faces/face_man.png) |
+| `smirk` | **Check It (2009)** | Close-set slanted teardrop black eyes + low left / high arched right brow + thick filled asymmetrical black crescent smile | [`face_smirk.png`](../assets/library/faces/face_smirk.png) |
+| `grin` | **The Winning Smile** | Tall glossy white-rimmed black oval eyes + tight thin brows + razor-pointed shaded white-teeth crescent grin | [`face_grin.png`](../assets/library/faces/face_grin.png) |
+| `shocked` | **Shocked** | Close-set vertical black ovals + thin brows & under-eye arcs + bell-shaped open black gasp mouth with white lower teeth strip | [`face_shocked.png`](../assets/library/faces/face_shocked.png) |
+| `tears` | **Crybaby** | Close-set vertical black ovals + sad angled brows + cyan teardrop rivulets from outer corners + thick trembling black frown | [`face_tears.png`](../assets/library/faces/face_tears.png) |
+| `angry` | **Meanie / Angry** | Bold center V-chevron brow + close black eyes + flat snarl mouth with sharp white triangular fang on right | [`face_angry.png`](../assets/library/faces/face_angry.png) |
+| `deadpan` | **Stare / Deadpan** | Close-set vertical black ovals + slightly-flared straight horizontal bar mouth | [`face_deadpan.png`](../assets/library/faces/face_deadpan.png) |
+| `dizzy` | **Dizzy Face** | Two asymmetrical touching big solid black circle eyes in center (offset white glints) + wavy squiggle mouth | [`face_dizzy.png`](../assets/library/faces/face_dizzy.png) |
 
 ## 3. Classic Roblox Gear & Outfit Prompt Tokens
 

@@ -228,6 +228,10 @@ if ($manifest.classicAssetSheet -and (Test-Path (Join-Path $rawDir "avatar_theo.
     $src = Join-Path $rawDir $fc.file
     if (Test-Path $src) { Copy-Item $src (Join-Path $libFaceDir $fc.file) -Force }
   }
+  foreach ($extraFace in @("face_deadpan.png", "face_dizzy.png", "face_chill.png", "face_man.png")) {
+    $src = Join-Path $rawDir $extraFace
+    if (Test-Path $src) { Copy-Item $src (Join-Path $libFaceDir $extraFace) -Force }
+  }
 
   foreach ($lang in @("zh", "en")) {
     $font = if ($lang -eq "zh") { $fLabelZh } else { $fLabelEn }

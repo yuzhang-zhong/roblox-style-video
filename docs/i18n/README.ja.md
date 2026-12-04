@@ -92,13 +92,19 @@ node scripts/render_preview.mjs --only tornado,chase,doors
   <img src="../../assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
+| 定番 Roblox R6 アバター集（`Blender 3D`） | 定番 Roblox 2D フェイス一覧（`Blender 3D`） |
+| :---: | :---: |
+| <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars rendered in Blender 3D" /></a> | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals rendered in Blender 3D" /></a> |
+
 | Skill コンポーネント | 出力内容 |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Agent Skill のエントリ定義。6 つの制作モード（`Avatar` / `Storyboard` / `Prompt-Compile` / `Rescue` / `Remix` / `Render`）と 8 つの形状ルールを規定。 |
 | [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | 12 種類のストーリーテンプレートから、Kling・Seedance・Hailuo・Wan・Sora・Runway 向けの 9:16 絵コンテと I2V/T2V プロンプトを生成。 |
-| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | `BrickColor` コード・比率ロック付きのキャラクター DNA カードと、[三面図シート](../../assets/showcase/momo_turnaround_sheet.en.png)用プロンプトを生成。 |
-| [`drift_check.mjs`](../../scripts/drift_check.mjs) | 5 本指の生成、レゴ風パーツ、ブランドロゴ混入、1 カット内の動作過多を診断し、修正済みプロンプトを出力。 |
-| [`render_preview.mjs`](../../scripts/render_preview.mjs) | 3D 絵コンテシート、比較ボード、GIF、MP4 アニマティクスをオフライン描画（Windows 合成は PowerShell `System.Drawing` と `ffmpeg` を使用）。 |
+| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | `BrickColor` コード・定番フェイスプリセット（`smile`/`chill`/`man_face`/`smirk`/`grin` など）・比率ロック付きのキャラクター DNA カードと、[三面図シート](../../assets/showcase/momo_turnaround_sheet.en.png)用プロンプトを生成。 |
+| [`drift_check.mjs`](../../scripts/drift_check.mjs) | 5 本指、レゴ風パーツ、カプセル髪、極小フェイス、ブランドロゴ混入、1 カット内の動作過多を診断し、修正済みプロンプトを出力。 |
+| [`render_preview.mjs`](../../scripts/render_preview.mjs) | 3D 絵コンテシート、比較ボード、GIF、MP4 アニマティクスをオフライン描画（`--backend sdf|blender|auto` 対応；Windows 合成は PowerShell `System.Drawing` と `ffmpeg` を使用）。 |
+| [`render_blender.py`](../../scripts/render_blender.py) | Blender 4.2+/5.x EEVEE ポリゴンメッシュバックエンド。面取り R6/R15 形状・512×512 PBR 定番衣装/フェイスデカール・Pal Hair を描画。 |
+| [`export_roblox_studio.mjs`](../../scripts/export_roblox_studio.mjs) | エピソード JSON を Roblox Studio で実行可能な `.luau` シーン＆カメラ再生スクリプトへ変換。 |
 
 [アバター形状とマテリアル](../../references/avatar-geometry-and-materials.md) · [定番ギア・小物カタログ](../../references/classic-roblox-catalog.md) · [モデル別プロンプト集](../../references/model-prompt-playbook.md) · [スタイル崩れ対策](../../references/rescue-and-anti-drift.md) · [カット割りと効果音](../../references/short-video-beats-and-audio.md) · [12 種類のストーリーテンプレート](../../references/viral-archetypes-catalog.md)
 

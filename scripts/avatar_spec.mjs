@@ -257,40 +257,48 @@ export const ARCHETYPES = {
 
 export const FACE_OVERRIDES = {
   smile: {
-    en: "iconic classic Roblox Default Smile 2D decal face (:)) with two black oval ink eyes and a curved black smile arc",
-    zh: "经典Roblox 2D默认微笑(:))平面贴图（两颗黑色椭圆墨点眼与上扬弧线嘴）"
+    en: "authentic classic Roblox Smile 2D decal face (:)) with close-set narrow solid black vertical pill eyes sitting high near center (zero white anime dots, zero wide Lego dot spacing) and a deep narrow U-shaped black smile",
+    zh: "正宗经典Roblox Smile默认笑脸(:))纯平2D贴图（偏中靠拢的细长纯黑竖椭圆眼【无二次元白点、非乐高宽眼距圆点】与深U形经典微笑弧线）"
+  },
+  chill: {
+    en: "authentic classic Roblox Chill (2009) 2D face decal with tiny close-set flat-top drooping half-circle black eyes (no eyebrows) and a thick filled tapered black crescent smile",
+    zh: "正宗2009经典Roblox Chill淡定脸2D贴图（居中靠拢的平顶下垂半圆小黑眼、无眉，配中间饱满两端尖细的月牙实心黑笑嘴）"
+  },
+  man_face: {
+    en: "iconic Roblox Man Face (2012) 2D decal with wide sculpted dark eyebrows and eyelid creases, narrow almond-trapezoid white sclera eyes with crisp dark irises, and a confident flat-to-curved smirk with left stop-tick and long curved right cheek crease",
+    zh: "标志性Roblox猛男脸(Man Face) 2D贴图（宽大立体粗眉与眼睑折痕、细长杏仁梯形白眼与黑瞳孔、带左侧短勾与右侧长弧颊纹的自信歪嘴笑）"
   },
   deadpan: {
-    en: "flat 2D screen-printed Roblox Chill (-_-) deadpan decal with horizontal line eyes and a tiny flat mouth line",
-    zh: "纯平2D丝网印刷Roblox经典死鱼眼(Chill -_-)贴图（水平一字眼与短平嘴线）"
+    en: "classic Roblox Stare 2D deadpan decal with close-set narrow vertical solid black oval eyes and a bold slightly-flared straight horizontal bar mouth",
+    zh: "经典Roblox Stare死鱼眼2D贴图（居中靠拢细长竖椭圆黑眼配两端微宽的平直一字嘴）"
   },
   smirk: {
-    en: "flat 2D painted Roblox Check-It smirk decal with one angled brow and confident sideways grin",
-    zh: "纯平2D印刷Roblox经典挑眉坏笑(Check It)贴图"
+    en: "authentic Roblox Check It (2009) 2D smirk decal with close-set slanted teardrop black eyes, low left brow / high arched right brow, and a thick filled asymmetrical black crescent smile sweeping high on the right",
+    zh: "纯正2009经典Roblox Check It挑眉坏笑2D贴图（居中微斜水滴黑眼、左低右高挑眉与向右上扬的实心月牙坏笑）"
   },
   grin: {
-    en: "classic Roblox 2D Winning Grin (:D) decal with oval ink eyes and open D-shaped mouth with white top teeth bar",
-    zh: "经典Roblox 2D露齿大笑(:D)平面贴图（带白色上排牙条）"
+    en: "iconic Roblox The Winning Smile 2D face decal with tall glossy black oval eyes framed by crisp white outer rims and tight thin brows above a razor-pointed shaded white-teeth crescent grin",
+    zh: "经典Roblox露齿大笑(The Winning Smile) 2D贴图（带白边高光的竖长黑椭圆眼、贴眼细眉与两端尖锐带下沿微影的月牙白牙大笑）"
   },
   shocked: {
-    en: "flat 2D screen-printed Roblox Shocked (O_O) decal with wide white sclera rings, tiny black pupils, and open gasp mouth",
-    zh: "纯平2D印刷震惊白圈眼(O_O)配张嘴倒吸凉气贴图"
+    en: "classic Roblox Shocked 2D decal with close-set vertical black oval eyes, thin upper brows and under-eye stress arcs, and a bell-shaped open black gasp mouth with crisp white lower teeth strip",
+    zh: "经典Roblox Shocked震惊2D贴图（居中靠拢竖黑眼、细眉与眼下弧线，配带白色下排牙条的钟形张嘴惊呼口）"
   },
   tears: {
-    en: "flat 2D screen-printed Roblox Crying (T_T) decal with worried brows and cyan waterfall tear strips painted down both cheeks",
-    zh: "纯平2D印刷八字委屈眉与双颊青蓝色瀑布流泪条带(T_T)贴图"
+    en: "classic Roblox Crybaby 2D decal with close-set vertical black oval eyes, sad slanted brows, cyan teardrop rivulets from outer eye corners, and a thick trembling black bean frown",
+    zh: "经典Roblox Crybaby哭泣2D贴图（居中竖黑眼、八字委屈眉、眼角垂落青蓝泪流与加粗颤抖黑撇嘴）"
   },
   angry: {
-    en: "flat 2D screen-printed Roblox Angry Bloxxer (>_<) decal with V-angled scowling brows and clenched frown",
-    zh: "纯平2D印刷愤怒V字皱眉(>_<)与抿嘴贴图"
+    en: "classic Roblox Meanie / Angry 2D decal with a bold center V-chevron brow between close black eyes and a flat snarl mouth with a sharp triangular white fang on the right",
+    zh: "经典Roblox Meanie愤怒2D贴图（眉心加粗V字皱纹、靠拢黑点眼与右侧露出一颗尖白牙的冷酷怒嘴）"
   },
   dizzy: {
-    en: "flat 2D screen-printed Roblox KO Dizzy (X_X) decal with crossed eyes and stunned flat mouth",
-    zh: "纯平2D印刷眩晕叉叉眼(X_X)宕机贴图"
+    en: "classic Roblox Dizzy Face 2D decal with two asymmetrical touching big solid black circle eyes in the center (offset white dots) and a wavy squiggle mouth",
+    zh: "经典Roblox Dizzy Face眩晕2D贴图（居中紧贴的一大一小纯黑圆眼配错位白点与波浪线嘴）"
   },
   sleepy: {
-    en: "flat 2D screen-printed half-lidded sleepy commuter eyes decal with tiny yawn dot mouth",
-    zh: "纯平2D印刷半睁困倦死鱼眼配迷你哈欠点状嘴贴图"
+    en: "classic Roblox Err / Suspicious 2D decal with close-set angled heavy flat lids over dark pupils and a tight tiny commuter frown",
+    zh: "经典Roblox Err/Suspicious困倦厌世2D贴图（居中斜压平眼皮配黑瞳与迷你紧抿小嘴）"
   }
 };
 
@@ -331,25 +339,25 @@ export const COMPANIONS = {
 
 export const RIGS = {
   "chibi-blocky": {
-    label: "Chibi-Blocky / Plushie UGC (Canonical flush blocky limbs + 3D UGC hair / 萌系Plushie齐平方块骨架)",
+    label: "Chibi-Blocky / Plushie UGC (Canonical flush blocky limbs + faceted UGC hair / 萌系Plushie齐平方块骨架)",
     geometryEn:
-      "canonical Roblox blocky proportions (1:1 classic Roblox barrel-cylinder head with deep curved top and bottom bevels, 2x2x1 rectangular torso block, two 1x2x1 rectangular leg blocks sitting flush side-by-side matching exact torso width with zero thigh gap, two 1x2x1 solid rectangular arm blocks flush at shoulders, fingerless and clawless solid beveled rectangular block hands)",
+      "canonical Roblox blocky proportions (1:1 classic Roblox SpecialMesh barrel-tapered head seated directly flush on torso shoulders with no thin neck peg, crisp sharp-edged 2x2x1 rectangular torso block with subtle 2% micro-bevel and flush 2D Classic Shirt/Pants UV texture, two 1x2x1 rectangular leg blocks sitting flush side-by-side matching exact torso width with zero thigh gap and flush painted sneakers, two 1x2x1 solid rectangular arm blocks flush at shoulders, fingerless and clawless solid beveled rectangular block hands, faceted low-poly UGC hair locks)",
     geometryZh:
-      "纯正Roblox标准方块比例（1:1上下大圆角桶状圆柱头，2x2x1宽扁倒角长方体躯干，两条1x2x1方柱腿并拢紧贴且总宽度与躯干完全齐平无分叉，两条1x2x1一体式实心方柱手臂紧贴肩侧，平头倒角实心方块手部【严禁人类五指、严禁乐高C型钩爪】）"
+      "纯正Roblox标准方块比例（1:1桶状微鼓SpecialMesh圆角头直接坐落于肩顶无细长乐高脖子，锋利微倒角2x2x1宽扁长方体躯干配贴身2D Classic服装UV贴图，两条1x2x1方柱腿并拢紧贴且总宽度与躯干完全齐平无分叉、球鞋齐平绘制于裤脚，两条1x2x1一体式实心方柱手臂紧贴肩侧，平头倒角实心方块手部【严禁人类五指、严禁乐高C型钩爪】，低模棱面UGC发束）"
   },
   r6: {
     label: "Classic R6 (6-part canonical 2x2x1 & 1x2x1 stud rig / 经典R6六部件标准Stud比例骨架)",
     geometryEn:
-      "authentic Roblox R6 6-part rigid blocky rig built on exact stud ratios (1.2x1.2x1.2 barrel-beveled cylindrical head, 2x2x1 rectangular torso, two 1x2x1 unsegmented straight rectangular arm blocks flush at sides, two 1x2x1 unsegmented straight rectangular leg blocks flush side-by-side matching torso width, strict Motor6D shoulder/hip hinge pivots only, fingerless and clawless solid flat block hands)",
+      "authentic Roblox R6 6-part rigid blocky rig built on exact stud ratios (1.18x1.18x1.18 SpecialMesh barrel-tapered cylindrical head seated flush on torso with zero visible thin neck peg, crisp sharp-edged 2x2x1 SmoothPlastic rectangular torso with subtle 2% micro-bevel and flush 2D Classic Shirt/Pants UV clothing, two 1x2x1 unsegmented straight rectangular arm blocks flush at sides, two 1x2x1 unsegmented straight rectangular leg blocks flush side-by-side matching torso width, strict Motor6D shoulder/hip hinge pivots only, fingerless and clawless solid flat block hands)",
     geometryZh:
-      "正统Roblox R6六部件刚性Stud比例骨架（1.2x1.2x1.2上下圆角桶状圆柱头，2x2x1长方体躯干，两条1x2x1无肘膝分段的笔直实心方柱手臂紧贴两侧，两条1x2x1笔直方柱双腿并拢齐平与躯干同宽，仅肩髋Motor6D机械转轴可动，平头实心方块手【无人类手指、无乐高C型爪】）"
+      "正统Roblox R6六部件刚性Stud比例骨架（1.18x1.18x1.18桶状微鼓SpecialMesh头直接贴合躯干顶部无细脖缝隙，锋利微倒角2x2x1 SmoothPlastic长方体躯干配贴身2D Classic服饰贴图，两条1x2x1无肘膝分段的笔直实心方柱手臂紧贴两侧，两条1x2x1笔直方柱双腿并拢齐平与躯干同宽，仅肩髋Motor6D机械转轴可动，平头实心方块手【无人类手指、无乐高C型爪】）"
   },
   r15: {
     label: "Expressive R15 (15-part segmented rigid blocky rig / R15分段机械铰链标准方块骨架)",
     geometryEn:
-      "Roblox R15 segmented blocky rig retaining canonical 2x2x1 torso and flush 1x2x1 rectangular limb silhouette with crisp rigid upper/lower arm and leg blocks rotating strictly at mechanical elbow and knee hinges (zero rubbery noodle bending or forearm twisting), 1:1 barrel-beveled cylindrical head, fingerless and clawless solid rectangular block hands",
+      "Roblox R15 segmented blocky rig retaining canonical crisp micro-beveled 2x2x1 torso and flush 1x2x1 rectangular limb silhouette with rigid upper/lower arm and leg blocks rotating strictly at mechanical elbow and knee hinges (zero rubbery noodle bending or forearm twisting), SpecialMesh barrel-tapered head seated directly on shoulders, flush 2D Classic clothing UV texture, fingerless and clawless solid rectangular block hands",
     geometryZh:
-      "Roblox R15分段刚性方块骨架（保持2x2x1躯干与并拢齐平1x2x1方柱四肢轮廓，上臂/前臂保持笔直刚性方块并仅沿机械肘膝铰链做折角转动【严禁面条状软体弯曲或扭曲】，1:1桶状圆角圆柱头，无手指且无乐高C型爪的实心平头方块手）"
+      "Roblox R15分段刚性方块骨架（保持锋利微倒角2x2x1躯干与并拢齐平1x2x1方柱四肢轮廓，上臂/前臂保持笔直刚性方块并仅沿机械肘膝铰链做折角转动【严禁面条状软体弯曲或扭曲】，SpecialMesh桶状圆角头紧贴躯干无细脖，贴身2D Classic服装贴图，无手指且无乐高C型爪的实心平头方块手）"
   }
 };
 
@@ -392,10 +400,10 @@ export const MATERIALS = {
 };
 
 export const NEGATIVE_PROMPT_EN =
-  "official Roblox logo, tilted square Roblox trademark emblem, Roblox R badge, brand logos, watermarks, human fingers, five fingers, realistic human hands, knuckles, Lego C-shaped claw hands, Lego hook hands, Lego top head studs, raised circular Lego floor studs, cylindrical Lego brick pegs, studded Lego baseplate, Minecraft sharp voxel cube head, 8x8 pixel texture, featureless blank single-box props, separated thin legs with thigh gap, protruding human sneakers, realistic human face, 3D protruding nose, skin pores, rubbery noodle limbs, blurry decal";
+  "official Roblox logo, tilted square Roblox trademark emblem, Roblox R badge, brand logos, watermarks, human fingers, five fingers, realistic human hands, knuckles, Lego C-shaped claw hands, Lego hook hands, Lego top head studs, visible thin Lego neck peg, raised circular Lego floor studs, cylindrical Lego brick pegs, studded Lego baseplate, Minecraft sharp voxel cube head, 8x8 pixel texture, bloated soft foam bevels, bulky protruding 3D slab pockets or slippers, blobby round sausage capsule hair, tiny bunched-up doodle face, anime sparkle dots in classic eyes, featureless blank single-box props, separated thin legs with thigh gap, protruding human sneakers, realistic human face, 3D protruding nose, skin pores, rubbery noodle limbs, blurry decal";
 
 export const NEGATIVE_PROMPT_ZH =
-  "官方Roblox商标Logo，倾斜方框标志，R字品牌徽标，任何品牌水印，人类五指，真实人手，乐高C型夹爪手，乐高钩子手，乐高头顶圆柱凸起颗粒，乐高地面凸起圆粒，乐高积木凸点底板，我的世界直角像素方块头，无细节简陋纯色单一方块道具，双腿分叉有空隙，凸出真人运动鞋，真实人类面部骨骼，3D凸起高鼻梁，皮肤毛孔，橡胶面条状弯曲四肢，五官贴图模糊";
+  "官方Roblox商标Logo，倾斜方框标志，R字品牌徽标，任何品牌水印，人类五指，真实人手，乐高C型夹爪手，乐高钩子手，乐高头顶圆柱凸起颗粒，乐高细长脖子，乐高地面凸起圆粒，乐高积木凸点底板，我的世界直角像素方块头，肥厚圆润泡沫倒角，肚皮外挂凸块口袋或厚底大拖鞋，香肠胶囊圆球堆砌头发，挤在脸正中央的迷你涂鸦五官，经典笑眼内二次元白高光点，无细节简陋纯色单一方块道具，双腿分叉有空隙，凸出真人运动鞋，真实人类面部骨骼，3D凸起高鼻梁，皮肤毛孔，橡胶面条状弯曲四肢，五官贴图模糊";
 
 function printHelp() {
   console.log(`Usage: node scripts/avatar_spec.mjs [options]
