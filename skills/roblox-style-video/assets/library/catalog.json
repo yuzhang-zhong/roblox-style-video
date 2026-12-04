@@ -112,14 +112,16 @@
     }
   ],
   "classicFaces": [
-    { "id": "smile", "name": "Classic Default Smile :)", "nameZh": "经典默认微笑", "preview": "assets/library/faces/face_smile.png", "tokenEn": "classic Roblox Default Smile 2D face decal with two vertical black oval eyes and curved smile line" },
-    { "id": "deadpan", "name": "Chill -_-", "nameZh": "经典死鱼眼 (Chill)", "preview": "assets/library/faces/face_deadpan.png", "tokenEn": "classic Roblox Chill 2D face decal with flat horizontal line eyes (-_-) and tiny straight mouth" },
-    { "id": "smirk", "name": "Check It Smirk", "nameZh": "经典挑眉坏笑 (Check It)", "preview": "assets/library/faces/face_smirk.png", "tokenEn": "classic Roblox Check-It 2D face decal with angled brow and confident sideways smirk" },
-    { "id": "grin", "name": "Winning Smile / Grin :D", "nameZh": "露齿大笑 (:D)", "preview": "assets/library/faces/face_grin.png", "tokenEn": "classic Roblox Grin 2D face decal with oval ink eyes and open D-shaped mouth showing white top teeth bar and pink tongue" },
-    { "id": "shocked", "name": "Shocked O_O", "nameZh": "震惊圆圈眼", "preview": "assets/library/faces/face_shocked.png", "tokenEn": "Roblox Shocked 2D face decal with wide white ring eyes, tiny black pupils, upturned brows, and open gasp mouth" },
-    { "id": "tears", "name": "Waterfall Tears T_T", "nameZh": "破防瀑布流泪", "preview": "assets/library/faces/face_tears.png", "tokenEn": "Roblox Crying 2D face decal with sad brows, streaming cyan waterfall tear bands down cheeks, and open wailing mouth" },
-    { "id": "angry", "name": "Bloxxer Angry >_<", "nameZh": "愤怒皱眉", "preview": "assets/library/faces/face_angry.png", "tokenEn": "classic Roblox Angry Bloxxer 2D face decal with V-angled scowling eyebrows and downturned frown" },
-    { "id": "dizzy", "name": "KO Dizzy X_X", "nameZh": "眩晕击败 (X_X)", "preview": "assets/library/faces/face_dizzy.png", "tokenEn": "classic Roblox KO 2D face decal with crossed X_X eyes and flat stunned mouth line" }
+    { "id": "smile", "name": "Normal Smile :)", "nameZh": "经典默认微笑 (Normal Face)", "preview": "assets/library/faces/face_smile.png", "tokenEn": "classic Roblox Normal Smile 2D face decal with two pure solid black compact vertical oval eyes (no white anime sparkle dots) and a clean shallow V-curved smile line" },
+    { "id": "chill", "name": "Chill Face (2009)", "nameZh": "经典淡定脸 (Chill)", "preview": "assets/library/faces/face_chill.png", "tokenEn": "authentic classic Roblox Chill 2D face decal with half-closed relaxed drooping solid black eyes and a calm slight side smirk" },
+    { "id": "man_face", "name": "Man Face (2012)", "nameZh": "猛男自信脸 (Man Face)", "preview": "assets/library/faces/face_man.png", "tokenEn": "iconic Roblox Man Face 2D decal with thick angular eyebrows, trapezoid half-lidded white sclera eyes with crisp dark irises, and a confident asymmetrical smirk with corner cheek dimple" },
+    { "id": "smirk", "name": "Check It Smirk", "nameZh": "经典挑眉坏笑 (Check It)", "preview": "assets/library/faces/face_smirk.png", "tokenEn": "authentic Roblox Check-It 2D face decal with bold half-lidded wedge eyes, one high cocked brow, and cheeky lopsided dimpled smirk" },
+    { "id": "grin", "name": "Winning Smile", "nameZh": "露齿大笑 (Winning Smile)", "preview": "assets/library/faces/face_grin.png", "tokenEn": "iconic Roblox Winning Smile 2D face decal with solid black eyes, subtle raised brows, and a wide bright-white clenched teeth grin" },
+    { "id": "deadpan", "name": "Deadpan -_-", "nameZh": "死鱼眼 (-_-)", "preview": "assets/library/faces/face_deadpan.png", "tokenEn": "classic Roblox Deadpan 2D face decal with crisp horizontal line eyes (-_-) and straight minimal mouth line" },
+    { "id": "shocked", "name": "Shocked O_O", "nameZh": "震惊圆圈眼", "preview": "assets/library/faces/face_shocked.png", "tokenEn": "Roblox Shocked 2D face decal with wide white sclera eyes, crisp solid black pupils, raised brows, and open gasp mouth" },
+    { "id": "tears", "name": "Waterfall Tears T_T", "nameZh": "破防瀑布流泪", "preview": "assets/library/faces/face_tears.png", "tokenEn": "Roblox Crying 2D face decal with worried brows, streaming cyan waterfall tear bands down cheeks, and open wailing mouth" },
+    { "id": "angry", "name": "Bloxxer Angry >_<", "nameZh": "愤怒皱眉", "preview": "assets/library/faces/face_angry.png", "tokenEn": "classic Roblox Angry Bloxxer 2D face decal with heavy V-angled scowling eyebrows slicing across solid black eyes and stern frown" },
+    { "id": "dizzy", "name": "KO Dizzy X_X", "nameZh": "眩晕击败 (X_X)", "preview": "assets/library/faces/face_dizzy.png", "tokenEn": "classic Roblox KO 2D face decal with bold crossed X_X eyes and wavy stunned mouth line" }
   ],
   "classicGearAndOutfits": [
     { "id": "speed-coil", "name": "Speed Coil", "nameZh": "红色加速弹簧", "tokenEn": "glowing bright-red Roblox Neon spiral Speed Coil wrapped around the right 1x2x1 solid rectangular arm block" },

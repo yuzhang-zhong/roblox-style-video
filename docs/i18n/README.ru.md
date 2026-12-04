@@ -92,13 +92,19 @@ node scripts/render_preview.mjs --only tornado,chase,doors
   <img src="../../assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
+| Классические аватары R6 (`Blender 3D`) | Атлас классических 2D-лиц (`Blender 3D`) |
+| :---: | :---: |
+| <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars rendered in Blender 3D" /></a> | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals rendered in Blender 3D" /></a> |
+
 | Компонент Skill | Результат |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Главная точка входа Agent Skill: описывает 6 режимов работы (`Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`) и 8 геометрических инвариантов. |
 | [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | Раскадровка `9:16` и I2V/T2V-промпты по 12 шаблонам историй для Kling, Seedance, Hailuo, Wan, Sora и Runway. |
-| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | Карта ДНК персонажа с кодами `BrickColor`, фиксацией пропорций и промптом для [листа разворота в трёх ракурсах](../../assets/showcase/momo_turnaround_sheet.en.png). |
-| [`drift_check.mjs`](../../scripts/drift_check.mjs) | Диагностический отчёт и исправленный промпт при риске появления пальцев, деталей Lego, логотипов брендов или перегрузки действиями. |
-| [`render_preview.mjs`](../../scripts/render_preview.mjs) | Офлайн 3D-рендер листов раскадровки, сравнительных таблиц, GIF и MP4 (сборка на Windows использует PowerShell `System.Drawing` и `ffmpeg`). |
+| [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | Карта ДНК персонажа с кодами `BrickColor`, классическими лицами (`smile`/`chill`/`man_face`/`smirk`/`grin` и др.), фиксацией пропорций и промптом для [листа разворота в трёх ракурсах](../../assets/showcase/momo_turnaround_sheet.en.png). |
+| [`drift_check.mjs`](../../scripts/drift_check.mjs) | Диагностический отчёт и исправленный промпт при риске появления пальцев, деталей Lego, капсульных волос, мелких лиц, логотипов брендов или перегрузки действиями. |
+| [`render_preview.mjs`](../../scripts/render_preview.mjs) | Офлайн 3D-рендер листов раскадровки, сравнительных таблиц, GIF и MP4 (`--backend sdf|blender|auto`; сборка на Windows использует PowerShell `System.Drawing` и `ffmpeg`). |
+| [`render_blender.py`](../../scripts/render_blender.py) | Полигональный бэкенд Blender 4.2+/5.x EEVEE с фасками R6/R15, PBR UV-текстурами 512×512 и причёской Pal Hair. |
+| [`export_roblox_studio.mjs`](../../scripts/export_roblox_studio.mjs) | Экспортер без зависимостей, компилирующий любой JSON эпизода в запускаемый `.luau`-скрипт для Roblox Studio. |
 
 [Геометрия и материалы](../../references/avatar-geometry-and-materials.md) · [Каталог классического снаряжения](../../references/classic-roblox-catalog.md) · [Руководство по промптам для моделей](../../references/model-prompt-playbook.md) · [Исправление искажений стиля](../../references/rescue-and-anti-drift.md) · [Ритм и звук](../../references/short-video-beats-and-audio.md) · [12 шаблонов историй](../../references/viral-archetypes-catalog.md)
 

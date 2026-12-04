@@ -100,7 +100,7 @@ Copy or adapt `templates/custom_story_spec.json` to define both **geometry** and
   - **`camera`**: `{ "preset": "push_in" | "pull_out" | "close_up" | "hero_low" | "side_track" | "high_iso" | "wide_two_shot" | "wide_aisle" | "fall_follow", "shake": 0.04 }`.
   - **`actors[]`**: `{ "castId": "mo", "pos": [-0.62, 0, 0.14], "yaw": 0.22, "pose": "idle", "expression": "shocked", "brows": "left-up-right-down", "gaze": { "targetId": "empty_seat" }, "handPropR": "kettle" }`.
     - Supported `pose`: `idle` | `walk` | `run` | `sprint` | `jump` | `hop` | `cheer` | `wave` | `swat` | `slam` | `pour` | `recoil` | `sit` | `ride_cart` | `push_cart` | `zombie_walk` | `hang_strap` | `fall_rigid` | `faceplant` | `plank_fall` | `one_leg_freeze` | `head_turn` | `sword_slash`.
-    - Supported `expression`: `smile` | `deadpan` | `sleepy` | `smirk` | `grin` | `shocked` | `tears` | `angry` | `dizzy` | `slam`.
+    - Supported `expression`: `smile` | `chill` | `man_face` | `deadpan` | `sleepy` | `smirk` | `grin` | `shocked` | `tears` | `angry` | `dizzy` | `slam`.
     - Supported `handPropL` / `handPropR`: `mug` | `cola` | `boba` | `flashlight` | `sword` | `pencil` | `kettle` | `ramen_cup` | `mystery_egg` | `soda_pack` | `price_tag`.
   - **`props[]` & `blocks[]`**: multi-part props (`mystery_egg` | `neon_dragon` | `trade_popup` | `shopping_cart` | `ramen_cup` | `laser_bar` | `glass_pad` | `checkout_gate` | `alarm_clock` | `laptop`) with `id`, `pos`, `moveTo`, `visiblePhase`, `scale`/`scaleTo`, plus rounded `blocks[]` primitives.
   - **`chatEn`**: crisp English `BillboardGui` speech bubble (`1–4` words so the visual gag never depends on subtitle walls), plus `"sfxCue"`: `chime` | `boing` | `clack` | `siren` | `buzz` | `drop` | `win`.
@@ -119,14 +119,20 @@ node scripts/drift_check.mjs --pack ./my-episode/prompts.json --engine local3d -
 
 ### Step 4: Render the Multi-Sheet & 9:16 Video Package Locally (`render_preview.mjs --spec`)
 
-Render the complete deliverable suite—**1. Geometry Sheet** (`turnaround_sheet.en.png`), **2. Cast Acting Sheet** (`cast_acting_sheet.en.png`), **3. 256×256 Avatar Crops** (`avatars/<id>_avatar.png`), **4. Shot Keyframe Sheet** (`storyboard_sheet.en.png` + `shot_01..N.png`), plus `.gif` and exact-duration `540x960` H.264 `.mp4` video with audio—then run `--assets-dir` thumbnail verification:
+Choose the rendering backend that fits your environment and fidelity target:
+- **`--backend sdf` (Default, Zero Dependencies)**: fast pure Node.js 3D renderer with authentic SpecialMesh barrel head (flush on shoulders), crisp 2% micro-bevel `SmoothPlastic` blocks, cylindrical-UV official Roblox faces (`Normal Smile`, `Chill`, `Man Face`, `Check It`, `Winning Smile`), flush 2D Classic Shirt/Pants/Sneakers textures, faceted low-poly hair, and R6/R15 hinges.
+- **`--backend blender` (True 3D Polygon Mesh via Blender 4.2+/5.x)**: invokes `scripts/render_blender.py` for real beveled polygon meshes, 512×512 PBR UV Classic clothing & face decals, faceted low-poly UGC/Bacon hair, and crisp Roblox Studio EEVEE shadows. Use `--backend auto` to pick Blender automatically when installed.
+- **Native Roblox Studio Export (`scripts/export_roblox_studio.mjs`)**: compiles any `episode.json` into a runnable `.luau` script that builds native `Part` + `SpecialMesh(Head)` + `BillboardGui` + `Scriptable Camera` scenes directly inside Roblox Studio.
 
 ```bash
-node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/assets --force
+# Default zero-dependency render (or pass --backend blender / --backend auto when Blender is installed)
+node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/assets --backend auto --force
 node scripts/drift_check.mjs --pack ./my-episode/episode.json --assets-dir ./my-episode/assets --engine local3d --out ./my-episode/drift_report.md
+# Optional: export runnable Luau script for native Roblox Studio playback
+node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./my-episode/studio_scene.luau
 ```
 
-> **Hybrid boundary (Local 3D vs. External ImageGen)**: Keep local 3D (`render_preview.mjs --spec`) as the reproducible delivery backbone for locked proportions, pupil gaze tracking, exact shot durations, and zero cross-shot outfit drift. When using external ImageGen / I2V models, treat the unified **Cast Acting Sheet** as an optional director exploration board, and verify cropped avatars/hands per character rather than replacing the deterministic local 3D pipeline.
+> **I2V First-Frame Anchor Best Practice (Local 3D vs. External Video Models)**: When feeding first-frame turnarounds or shot keyframes into external I2V engines (Kling, Seedance/Jimeng, Hailuo, Wan, Sora, Runway), prefer `--backend blender` true polygon-mesh turnarounds, native Roblox Studio captures, or high-fidelity T2I Roblox turnarounds (`avatar_spec.mjs`) rather than low-res placeholder frames so external video diffusion models inherit authentic Roblox proportions, crisp micro-bevels, and official face geometry.
 
 ## Quality and Honesty Boundaries / 质量与边界说明
 

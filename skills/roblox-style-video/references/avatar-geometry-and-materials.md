@@ -11,23 +11,32 @@ When a prompt vaguely says "blocky toy character" or adds "C-shaped claw hands,"
 
 | Body Part | Canonical Stud Size | Aspect Ratio | Geometry & Seam Rule |
 | --- | --- | --- | --- |
-| **Head (`SpecialMesh`)** | `1.2 × 1.2 × 1.2` studs | `1 : 1 : 1` | Classic Roblox barrel-cylinder with generous curved top and bottom fillets (`0.22` bevel radius); studless flat top; never a tall narrow tube |
-| **Torso (`R6` / `R15`)** | `2.0 × 2.0 × 1.0` studs | `2 : 2 : 1` | Wide, flat-chested rectangular block with crisp `SmoothPlastic` chamfered edges (`0.06` stud bevel) |
-| **Left & Right Arms** | `1.0 × 2.0 × 1.0` studs each | `1 : 2 : 1` | Solid rectangular blocks hanging **flush** against the left and right sides of the torso (`4.0` studs total shoulder span); bottom of the block IS the hand |
-| **Left & Right Legs** | `1.0 × 2.0 × 1.0` studs each | `1 : 2 : 1` | Solid rectangular blocks sitting **flush side-by-side** directly beneath the `2.0`-stud torso (`1.0 + 1.0 = 2.0` studs total width, zero thigh gap, zero protruding shoe toes) |
+| **Head (`SpecialMesh`)** | `1.18 × 1.18 × 1.18` studs | `~0.588` of torso width | Classic Roblox barrel-tapered cylinder with gentle cheek swell and generous curved top/bottom fillets; studless flat top; **seated directly flush on torso shoulders with no visible thin Lego neck peg** |
+| **Torso (`R6` / `R15`)** | `2.0 × 2.0 × 1.0` studs | `2 : 2 : 1` | Wide, flat-chested rectangular block with **crisp sharp micro-bevel (~2–3% edge chamfer)** and flush **2D Classic Shirt UV texture** (never bloated foam bevels or bulky 3D belly bricks) |
+| **Left & Right Arms** | `1.0 × 2.0 × 1.0` studs each | `1 : 2 : 1` | Solid rectangular blocks hanging **flush** against the left and right sides of the torso (`4.0` studs total shoulder span); bottom of the block IS the hand; R15 splits at crisp mechanical elbow hinge |
+| **Left & Right Legs** | `1.0 × 2.0 × 1.0` studs each | `1 : 2 : 1` | Solid rectangular blocks sitting **flush side-by-side** directly beneath the `2.0`-stud torso (`1.0 + 1.0 = 2.0` studs total width, zero thigh gap, **flush painted 2D Classic Sneakers**, zero protruding shoe toes) |
 
 ## 2. Anatomy Lock Tokens / 核心部位防变形锁
 
-### Head and Face Decal / 头部与2D面部贴图
+### Head and Face Decal / 头部与2D面部贴图（官方经典表情校准）
 
-- **Positive tokens (English)**: `1:1 classic Roblox barrel-cylinder head with deep rounded top and bottom bevels, smooth studless top, flat 2D screen-printed Roblox decal face, glossy black ink eyes, simple painted mouth line, zero 3D facial protrusion, no nose`
-- **正向词 (中文)**: `1:1经典Roblox上下大圆角桶状圆柱头（头顶完全平滑无乐高颗粒），纯平2D丝网印刷贴图五官，高光墨点眼睛，简约绘制嘴型，无3D突起鼻子，无真实皮肤纹理`
-- **Expression swaps (单镜头表情词)**:
-  - `classic smile`: iconic Roblox `:)` two oval black eyes and curved smile line.
-  - `shocked decal`: wide hollow ring eyes, open rectangular gasp mouth, painted sweat drop on temple.
-  - `deadpan decal`: flat horizontal line eyes (`-_-`), tiny straight mouth line, zero emotion.
-  - `crying decal`: streaming 2D blue waterfall tear strips painted on cheeks, wavy wailing mouth.
-  - `smug / check-it decal`: asymmetrical raised brow line, sideways confident smirk.
+- **Positive tokens (English)**: `canonical Roblox SpecialMesh barrel-tapered head seated directly flush on torso shoulders (no thin neck peg), smooth studless top, flat 2D screen-printed Roblox decal face spanning ~45% of front head width, pure solid black compact oval eyes without white anime sparkle dots on Classic Normal Smile, zero 3D facial protrusion, no nose`
+- **正向词 (中文)**: `正宗Roblox桶状微鼓SpecialMesh头直接坐落于躯干肩顶（无乐高细脖子、头顶完全平滑无乐高颗粒），纯平2D丝网印刷贴图五官占正脸宽约45%，经典默认笑脸为纯黑实心紧凑椭圆眼（无二次元白高光点）配清脆浅V弧微笑，无3D突起鼻子`
+- **Expression swaps (单镜头表情词 — 对齐 Roblox 官方经典特征)**:
+  - `smile` (**Normal Smile `:)`**): pure solid black compact vertical oval eyes (no anime highlight dots) + sleek shallow V-curved smile line.
+  - `chill` (**Chill 2009**): half-closed relaxed drooping solid black eyes + calm slight side smirk (distinct from `-_-` deadpan).
+  - `man_face` (**Man Face 2012**): thick angular eyebrows, trapezoid half-lidded white sclera eyes with dark irises, confident asymmetrical smirk + corner cheek dimple.
+  - `smirk` (**Check It**): bold half-lidded wedge eyes, one dramatically cocked eyebrow, cheeky lopsided dimpled smirk.
+  - `grin` (**Winning Smile**): wide bright-white clenched-teeth grin spanning cheek-to-cheek + solid black eyes + subtle raised brows.
+  - `deadpan` (**Deadpan `-_-`**): crisp horizontal line eyes and straight minimal mouth line.
+  - `shocked` (**Shocked `O_O`**): wide white sclera eyes with solid black pupils (no anime sparkles), raised brows, open gasp mouth.
+  - `tears` (**Waterfall Tears `T_T`**): worried brows, streaming cyan waterfall tear bands down cheeks, distressed mouth.
+  - `angry` (**Angry Bloxxer**): heavy V-angled brows slicing across solid black eyes + stern frown.
+
+### Hair & Clothing / 发型与经典服装锁（告别香肠球与凸块挂件）
+
+- **Hair**: Use **faceted low-poly angular polygon hair locks** (`Pal Hair / Bacon Hair` swept strips, layered side-swept UGC bangs stopping cleanly above the brows) — **never** blobby rounded capsules or sausage tubes.
+- **Clothing**: Classic Shirts, Pants, hoodie pockets, drawstrings, and sneakers sit **flat and flush** via 2D UV textures on the `2×2×1` torso and `1×2×1` limbs — avoid bulky protruding 3D chest bricks or oversized slippers.
 
 ### Hands and Limbs / 手部与四肢锁定（关键：区分 Roblox 实心方手与乐高 C 型钩爪）
 
