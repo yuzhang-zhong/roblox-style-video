@@ -107,34 +107,6 @@ function sdRobloxHead(p, ra = 0.2125, rb = 0.10625, h = 0.2125, bulge = 0.0) {
   return (Math.min(Math.max(dx, dy), 0) + Math.hypot(ox, oy) - rb) * 0.92;
 }
 
-/**
- * Faceted low-poly flat hair ribbon / spike wedge from root `a` to pointed tip `b`.
- * Produces crisp Roblox UGC / Pal Hair silhouette angles instead of round capsules.
- */
-function sdHairWedge(p, a, b, w1, w2, t1, t2, refDir = v3(0, 0, 1), bevel = 0.007) {
-  const ba = sub3(b, a);
-  const L = len3(ba) || 1e-5;
-  const ax = mul3(ba, 1 / L);
-  let side = cross3(ax, refDir);
-  if (len3(side) < 1e-4) side = cross3(ax, v3(1, 0, 0));
-  side = norm3(side);
-  const nrm = norm3(cross3(side, ax));
-
-  const pa = sub3(p, a);
-  const along = dot3(pa, ax);
-  const u = clamp(along / L, 0, 1);
-  const hw = mix(w1, w2, u);
-  const ht = mix(t1, t2, u);
-
-  const qx = Math.abs(dot3(pa, side)) - hw + bevel;
-  const qy = Math.abs(along - L * 0.5) - L * 0.5 + bevel;
-  const qz = Math.abs(dot3(pa, nrm)) - ht + bevel;
-  const ox = Math.max(qx, 0);
-  const oy = Math.max(qy, 0);
-  const oz = Math.max(qz, 0);
-  return (Math.hypot(ox, oy, oz) + Math.min(Math.max(qx, qy, qz), 0) - bevel) * 0.85;
-}
-
 function sdSeg2D(px, py, ax, ay, bx, by) {
   const pax = px - ax;
   const pay = py - ay;
@@ -476,268 +448,95 @@ function evalFaceDecal(u, v, skinCol, expression = "smile", faceMod = {}) {
   return col;
 }
 
+const CAST_DEFAULTS = {
+  accent: [255, 255, 255],
+  shoes: null,
+  sleeves: "long",
+  outfitStyle: "hoodie",
+  hairStyle: "bald",
+  hairColor: null,
+  hat: null,
+  details: []
+};
+
+const CAST_PRESETS = {
+  noob: { skin: [245, 205, 48], top: [13, 105, 172], trim: [10, 82, 138], pants: [164, 189, 71], sleeves: "none", outfitStyle: "classic_noob" },
+  guest: { skin: [242, 243, 243], top: [28, 32, 42], trim: [18, 22, 30], accent: [239, 68, 68], pants: [24, 30, 40], shoes: [244, 247, 250], outfitStyle: "guest_jacket", hat: "cap_red", details: ["triangle", "cuffs"] },
+  bacon: { skin: [232, 230, 224], top: [36, 38, 44], trim: [20, 118, 198], pants: [34, 40, 48], shoes: [28, 32, 38], outfitStyle: "bacon_moto", hairStyle: "bacon", hairColor: [132, 70, 30], details: ["cuffs"] },
+  builderman: { skin: [245, 205, 48], top: [245, 118, 24], trim: [194, 68, 16], pants: [34, 62, 128], shoes: [71, 85, 105], outfitStyle: "zip_hoodie", hat: "hardhat_yellow", details: ["hood", "kangaroo", "cuffs"] },
+  obby: { skin: [245, 205, 48], top: [0, 162, 232], trim: [12, 74, 138], pants: [30, 41, 59], shoes: [248, 250, 252], sleeves: "short", outfitStyle: "jersey", hat: "cap_red", details: ["triangle", "speed_coil"] },
+  y2k: { skin: [255, 218, 178], top: [240, 110, 178], trim: [214, 68, 142], pants: [118, 168, 236], shoes: [255, 255, 255], hairStyle: "pigtails", hairColor: [68, 36, 24], hat: "crown", details: ["hood", "kangaroo", "heart"] },
+  chef: { skin: [252, 212, 168], top: [252, 250, 242], trim: [196, 112, 32], accent: [51, 65, 85], pants: [58, 70, 88], shoes: [248, 250, 252], outfitStyle: "chef", hat: "toque_white", details: ["cuffs"] },
+  "base-gray": { skin: [203, 213, 225], top: [148, 163, 184], trim: [100, 116, 139], accent: [226, 232, 240], pants: [100, 116, 139], sleeves: "none", outfitStyle: "plain" },
+  police: { skin: [252, 212, 168], top: [30, 56, 128], trim: [18, 32, 78], accent: [250, 204, 21], pants: [24, 34, 68], shoes: [20, 26, 38], outfitStyle: "police", hat: "cap_navy", details: ["cuffs", "star_gold"] },
+  zombie: { skin: [116, 166, 98], top: [105, 64, 40], trim: [78, 46, 28], accent: [132, 204, 22], pants: [51, 65, 85], sleeves: "none", outfitStyle: "zombie" },
+  clerk: { skin: [252, 212, 168], top: [16, 168, 118], trim: [10, 128, 88], pants: [30, 41, 59], shoes: [248, 250, 252], sleeves: "short", outfitStyle: "jersey", hat: "cap_red", details: ["triangle"] },
+  commuter: { skin: [253, 224, 152], top: [240, 136, 174], trim: [208, 96, 140], pants: [236, 241, 248], shoes: [56, 189, 248], hairStyle: "messy", hairColor: [88, 48, 36], details: ["hood", "kangaroo", "cuffs", "triangle"] },
+  theo: { skin: [252, 212, 168], top: [52, 148, 238], trim: [34, 114, 198], pants: [42, 52, 68], shoes: [246, 249, 252], hairStyle: "messy", hairColor: [108, 52, 24], details: ["hood", "kangaroo", "cuffs", "moon"] }
+};
+
 function getCastPreset(theme = "theo") {
-  if (theme === "noob") {
-    return {
-      skin: [245, 205, 48],
-      top: [13, 105, 172],
-      trim: [10, 82, 138],
-      accent: [255, 255, 255],
-      pants: [164, 189, 71],
-      shoes: null,
-      sleeves: "none",
-      outfitStyle: "classic_noob",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: null,
-      details: []
-    };
-  }
-  if (theme === "guest") {
-    return {
-      skin: [242, 243, 243],
-      top: [28, 32, 42],
-      trim: [18, 22, 30],
-      accent: [239, 68, 68],
-      pants: [24, 30, 40],
-      shoes: [244, 247, 250],
-      sleeves: "long",
-      outfitStyle: "guest_jacket",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "cap_red",
-      details: ["triangle", "cuffs"]
-    };
-  }
-  if (theme === "bacon") {
-    return {
-      skin: [232, 230, 224],
-      top: [36, 38, 44],
-      trim: [20, 118, 198],
-      accent: [255, 255, 255],
-      pants: [34, 40, 48],
-      shoes: [28, 32, 38],
-      sleeves: "long",
-      outfitStyle: "bacon_moto",
-      hairStyle: "bacon",
-      hairColor: [132, 70, 30],
-      hat: null,
-      details: ["cuffs"]
-    };
-  }
-  if (theme === "builderman") {
-    return {
-      skin: [245, 205, 48],
-      top: [245, 118, 24],
-      trim: [194, 68, 16],
-      accent: [255, 255, 255],
-      pants: [34, 62, 128],
-      shoes: [71, 85, 105],
-      sleeves: "long",
-      outfitStyle: "zip_hoodie",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "hardhat_yellow",
-      details: ["hood", "kangaroo", "cuffs"]
-    };
-  }
-  if (theme === "obby") {
-    return {
-      skin: [245, 205, 48],
-      top: [0, 162, 232],
-      trim: [12, 74, 138],
-      accent: [255, 255, 255],
-      pants: [30, 41, 59],
-      shoes: [248, 250, 252],
-      sleeves: "short",
-      outfitStyle: "jersey",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "cap_red",
-      details: ["triangle", "speed_coil"]
-    };
-  }
-  if (theme === "y2k") {
-    return {
-      skin: [255, 218, 178],
-      top: [240, 110, 178],
-      trim: [214, 68, 142],
-      accent: [255, 255, 255],
-      pants: [118, 168, 236],
-      shoes: [255, 255, 255],
-      sleeves: "long",
-      outfitStyle: "hoodie",
-      hairStyle: "pigtails",
-      hairColor: [68, 36, 24],
-      hat: "crown",
-      details: ["hood", "kangaroo", "heart"]
-    };
-  }
-  if (theme === "chef") {
-    return {
-      skin: [252, 212, 168],
-      top: [252, 250, 242],
-      trim: [196, 112, 32],
-      accent: [51, 65, 85],
-      pants: [58, 70, 88],
-      shoes: [248, 250, 252],
-      sleeves: "long",
-      outfitStyle: "chef",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "toque_white",
-      details: ["cuffs"]
-    };
-  }
-  if (theme === "base-gray") {
-    return {
-      skin: [203, 213, 225],
-      top: [148, 163, 184],
-      trim: [100, 116, 139],
-      accent: [226, 232, 240],
-      pants: [100, 116, 139],
-      shoes: null,
-      sleeves: "none",
-      outfitStyle: "plain",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: null,
-      details: []
-    };
-  }
-  if (theme === "police") {
-    return {
-      skin: [252, 212, 168],
-      top: [30, 56, 128],
-      trim: [18, 32, 78],
-      accent: [250, 204, 21],
-      pants: [24, 34, 68],
-      shoes: [20, 26, 38],
-      sleeves: "long",
-      outfitStyle: "police",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "cap_navy",
-      details: ["cuffs", "star_gold"]
-    };
-  }
-  if (theme === "zombie") {
-    return {
-      skin: [116, 166, 98],
-      top: [105, 64, 40],
-      trim: [78, 46, 28],
-      accent: [132, 204, 22],
-      pants: [51, 65, 85],
-      shoes: null,
-      sleeves: "none",
-      outfitStyle: "zombie",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: null,
-      details: []
-    };
-  }
-  if (theme === "clerk") {
-    return {
-      skin: [252, 212, 168],
-      top: [16, 168, 118],
-      trim: [10, 128, 88],
-      accent: [255, 255, 255],
-      pants: [30, 41, 59],
-      shoes: [248, 250, 252],
-      sleeves: "short",
-      outfitStyle: "jersey",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "cap_red",
-      details: ["triangle"]
-    };
-  }
-  if (theme === "commuter") {
-    return {
-      skin: [253, 224, 152],
-      top: [240, 136, 174],
-      trim: [208, 96, 140],
-      accent: [255, 255, 255],
-      pants: [236, 241, 248],
-      shoes: [56, 189, 248],
-      sleeves: "long",
-      outfitStyle: "hoodie",
-      hairStyle: "messy",
-      hairColor: [88, 48, 36],
-      hat: null,
-      details: ["hood", "kangaroo", "cuffs", "triangle"]
-    };
-  }
-  return {
-    skin: [252, 212, 168],
-    top: [52, 148, 238],
-    trim: [34, 114, 198],
-    accent: [255, 255, 255],
-    pants: [42, 52, 68],
-    shoes: [246, 249, 252],
-    sleeves: "long",
-    outfitStyle: "hoodie",
-    hairStyle: "messy",
-    hairColor: [108, 52, 24],
-    hat: null,
-    details: ["hood", "kangaroo", "cuffs", "moon"]
-  };
+  return { ...CAST_DEFAULTS, ...(CAST_PRESETS[theme] || CAST_PRESETS.theo) };
 }
 
-// ---------- Cohesive Chunky Roblox Hair (Pal Hair / Swept UGC / Twin-Tails) ----------
+// ---------- Cohesive Chunky Roblox Hair (Data-Driven, Synced with render_blender.py) ----------
+const HAIR_CHUNKS_BASE = [
+  [[0, 0.184, -0.018], [0.224, 0.066, 0.221], [0, 0, 0], 0.048, 0],
+  [[0, 0.038, -0.145], [0.220, 0.150, 0.091], [0, 0, 0], 0.032, -1]
+];
+const HAIR_CHUNKS_STYLE = {
+  bacon: [
+    [[-0.115, 0.178, 0.138], [0.110, 0.048, 0.072], [0.14, 0.16, 0], 0.025, 1],
+    [[0.015, 0.192, 0.146], [0.108, 0.050, 0.078], [0.12, -0.08, 0], 0.025, 0],
+    [[0.125, 0.172, 0.132], [0.105, 0.046, 0.071], [0.14, -0.18, 0], 0.025, 1],
+    [[-0.135, 0.250, -0.015], [0.082, 0.046, 0.178], [-0.18, 0.12, 0.12], 0.024, -1],
+    [[0.005, 0.264, -0.010], [0.088, 0.050, 0.188], [-0.16, 0, 0], 0.026, 1],
+    [[0.140, 0.248, -0.015], [0.082, 0.046, 0.178], [-0.18, -0.12, -0.12], 0.024, -1],
+    [[-0.220, 0.085, 0.005], [0.046, 0.122, 0.115], [0, 0, -0.08], 0.024, 0],
+    [[0.220, 0.085, 0.005], [0.046, 0.122, 0.115], [0, 0, 0.08], 0.024, 0]
+  ],
+  messy: [
+    [[-0.115, 0.184, 0.142], [0.112, 0.045, 0.071], [0.12, 0.14, 0], 0.024, 1],
+    [[0.035, 0.190, 0.150], [0.115, 0.048, 0.074], [0.14, -0.10, 0], 0.024, 0],
+    [[0.145, 0.174, 0.128], [0.090, 0.043, 0.067], [0.10, -0.20, 0], 0.023, 1],
+    [[-0.045, 0.252, 0.022], [0.125, 0.043, 0.145], [-0.12, 0.10, 0.08], 0.026, 1],
+    [[0.105, 0.244, -0.020], [0.108, 0.040, 0.135], [-0.14, -0.12, -0.10], 0.024, 0],
+    [[-0.216, 0.084, 0.012], [0.040, 0.098, 0.100], [0, 0, -0.04], 0.022, -1],
+    [[0.216, 0.084, 0.012], [0.040, 0.098, 0.100], [0, 0, 0.04], 0.022, -1]
+  ],
+  pigtails: [
+    [[-0.105, 0.176, 0.140], [0.115, 0.045, 0.070], [0.12, 0.14, 0], 0.024, 1],
+    [[0.105, 0.176, 0.140], [0.115, 0.045, 0.070], [0.12, -0.14, 0], 0.024, 1],
+    [[-0.214, 0.062, 0.020], [0.039, 0.108, 0.091], [0, 0, -0.05], 0.020, 0],
+    [[0.214, 0.062, 0.020], [0.039, 0.108, 0.091], [0, 0, 0.05], 0.020, 0],
+    [[-0.295, -0.010, -0.025], [0.058, 0.155, 0.062], [0.05, 0, 0.26], 0.032, 0],
+    [[0.295, -0.010, -0.025], [0.058, 0.155, 0.062], [0.05, 0, -0.26], 0.032, 0]
+  ]
+};
+
 function evalHairSDF(pHead, style, baseColor, driftMode) {
   if (!style || style === "bald" || driftMode !== "none") return { d: 1e9, color: baseColor };
   const dBound = len3(pHead) - 0.48;
   if (dBound > 0.08) return { d: dBound, color: baseColor };
 
-  const hiCol = scaleRGB(baseColor, 1.12);
-  const loCol = scaleRGB(baseColor, 0.84);
+  const tones = [scaleRGB(baseColor, 0.84), baseColor, scaleRGB(baseColor, 1.12)];
   let bestD = 1e9;
   let bestCol = baseColor;
-  const addPart = (d, col = baseColor) => {
-    if (d < bestD) {
-      bestD = d;
-      bestCol = col;
+  const evalList = (list) => {
+    for (const [pos, sz, rot, bev, tone] of list) {
+      let q = v3(pHead.x - pos[0], pHead.y - pos[1], pHead.z - pos[2]);
+      if (rot[1]) q = rotY(q, -rot[1]);
+      if (rot[0]) q = rotX(q, -rot[0]);
+      if (rot[2]) q = rotZ(q, -rot[2]);
+      const d = sdRoundBox(q, v3(sz[0], sz[1], sz[2]), bev);
+      if (d < bestD) {
+        bestD = d;
+        bestCol = tones[tone + 1];
+      }
     }
   };
-  const addChunk = (pos, halfSz, rx = 0, ry = 0, rz = 0, bev = 0.024, col = baseColor) => {
-    let q = sub3(pHead, pos);
-    if (ry) q = rotY(q, -ry);
-    if (rx) q = rotX(q, -rx);
-    if (rz) q = rotZ(q, -rz);
-    addPart(sdRoundBox(q, halfSz, bev), col);
-  };
-
-  // Solid full-coverage Roblox hair cap & back (matches exact official ra=0.2125, h=0.2125, rb=0.10625 head!)
-  addChunk(v3(0, 0.184, -0.018), v3(0.224, 0.066, 0.221), 0, 0, 0, 0.048, baseColor);
-  addChunk(v3(0, 0.038, -0.145), v3(0.220, 0.150, 0.091), 0, 0, 0, 0.032, loCol);
-
-  if (style === "bacon") {
-    addChunk(v3(-0.115, 0.178, 0.138), v3(0.110, 0.048, 0.072), 0.14, 0.16, 0, 0.025, hiCol);
-    addChunk(v3(0.015, 0.192, 0.146), v3(0.108, 0.050, 0.078), 0.12, -0.08, 0, 0.025, baseColor);
-    addChunk(v3(0.125, 0.172, 0.132), v3(0.105, 0.046, 0.071), 0.14, -0.18, 0, 0.025, hiCol);
-    addChunk(v3(-0.135, 0.250, -0.015), v3(0.082, 0.046, 0.178), -0.18, 0.12, 0.12, 0.024, loCol);
-    addChunk(v3(0.005, 0.264, -0.010), v3(0.088, 0.050, 0.188), -0.16, 0, 0, 0.026, hiCol);
-    addChunk(v3(0.140, 0.248, -0.015), v3(0.082, 0.046, 0.178), -0.18, -0.12, -0.12, 0.024, loCol);
-    addChunk(v3(-0.220, 0.085, 0.005), v3(0.046, 0.122, 0.115), 0, 0, -0.08, 0.024, baseColor);
-    addChunk(v3(0.220, 0.085, 0.005), v3(0.046, 0.122, 0.115), 0, 0, 0.08, 0.024, baseColor);
-  } else if (style === "messy") {
-    addChunk(v3(-0.115, 0.184, 0.142), v3(0.112, 0.045, 0.071), 0.12, 0.14, 0, 0.024, hiCol);
-    addChunk(v3(0.035, 0.190, 0.150), v3(0.115, 0.048, 0.074), 0.14, -0.10, 0, 0.024, baseColor);
-    addChunk(v3(0.145, 0.174, 0.128), v3(0.090, 0.043, 0.067), 0.10, -0.20, 0, 0.023, hiCol);
-    addChunk(v3(-0.045, 0.252, 0.022), v3(0.125, 0.043, 0.145), -0.12, 0.10, 0.08, 0.026, hiCol);
-    addChunk(v3(0.105, 0.244, -0.020), v3(0.108, 0.040, 0.135), -0.14, -0.12, -0.10, 0.024, baseColor);
-    addChunk(v3(-0.216, 0.084, 0.012), v3(0.040, 0.098, 0.100), 0, 0, -0.04, 0.022, loCol);
-    addChunk(v3(0.216, 0.084, 0.012), v3(0.040, 0.098, 0.100), 0, 0, 0.04, 0.022, loCol);
-  } else if (style === "pigtails") {
-    addChunk(v3(-0.105, 0.176, 0.140), v3(0.115, 0.045, 0.070), 0.12, 0.14, 0, 0.024, hiCol);
-    addChunk(v3(0.105, 0.176, 0.140), v3(0.115, 0.045, 0.070), 0.12, -0.14, 0, 0.024, hiCol);
-    addChunk(v3(-0.214, 0.062, 0.020), v3(0.039, 0.108, 0.091), 0, 0, -0.05, 0.020, baseColor);
-    addChunk(v3(0.214, 0.062, 0.020), v3(0.039, 0.108, 0.091), 0, 0, 0.05, 0.020, baseColor);
-    addChunk(v3(-0.295, -0.010, -0.025), v3(0.058, 0.155, 0.062), 0.05, 0, 0.26, 0.032, baseColor);
-    addChunk(v3(0.295, -0.010, -0.025), v3(0.058, 0.155, 0.062), 0.05, 0, -0.26, 0.032, baseColor);
-  }
+  evalList(HAIR_CHUNKS_BASE);
+  if (HAIR_CHUNKS_STYLE[style]) evalList(HAIR_CHUNKS_STYLE[style]);
   return { d: bestD, color: bestCol };
 }
 
@@ -1195,7 +994,7 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
         const a = (k * Math.PI * 2) / 5 + Math.PI / 2;
         const bx = Math.cos(a) * 0.134;
         const bz = Math.sin(a) * 0.134 + 0.005;
-        dSpikes = Math.min(dSpikes, sdHairWedge(pHeadLocal, v3(bx, 0.250, bz), v3(bx * 1.05, 0.330, bz * 1.05), 0.032, 0.006, 0.014, 0.006, v3(bx, 0, bz), 0.004));
+        dSpikes = Math.min(dSpikes, sdTaperedCapsule(pHeadLocal, v3(bx, 0.250, bz), v3(bx * 1.05, 0.330, bz * 1.05), 0.028, 0.006));
       }
       hit.add(dSpikes, [250, 204, 21], 0.14, 5);
     } else if (pal.hat === "toque_white") {

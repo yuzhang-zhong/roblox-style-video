@@ -14,6 +14,7 @@ import json
 import math
 import os
 import sys
+import time
 
 import bmesh
 import bpy
@@ -57,106 +58,45 @@ def rgb_lin(col):
     )
 
 
-def scale_rgb(col, k):
-    return [int(clamp(col[0] * k, 0, 255)), int(clamp(col[1] * k, 0, 255)), int(clamp(col[2] * k, 0, 255))]
-
-
 # ---------------- Theme Presets (Synced with render_preview.mjs) ----------------
+CAST_DEFAULTS = dict(
+    accent=[255, 255, 255], shoes=None, sleeves="long", outfitStyle="hoodie",
+    hairStyle="bald", hairColor=None, hat=None, details=[]
+)
+CAST_PRESETS = {
+    "noob": dict(skin=[245, 205, 48], top=[13, 105, 172], trim=[10, 82, 138], pants=[164, 189, 71], sleeves="none", outfitStyle="classic_noob"),
+    "guest": dict(skin=[242, 243, 243], top=[28, 32, 42], trim=[18, 22, 30], accent=[239, 68, 68], pants=[24, 30, 40], shoes=[244, 247, 250], outfitStyle="guest_jacket", hat="cap_red", details=["triangle", "cuffs"]),
+    "bacon": dict(skin=[232, 230, 224], top=[36, 38, 44], trim=[20, 118, 198], pants=[34, 40, 48], shoes=[28, 32, 38], outfitStyle="bacon_moto", hairStyle="bacon", hairColor=[132, 70, 30], details=["cuffs"]),
+    "builderman": dict(skin=[245, 205, 48], top=[245, 118, 24], trim=[194, 68, 16], pants=[34, 62, 128], shoes=[71, 85, 105], outfitStyle="zip_hoodie", hat="hardhat_yellow", details=["hood", "kangaroo", "cuffs"]),
+    "obby": dict(skin=[245, 205, 48], top=[0, 162, 232], trim=[12, 74, 138], pants=[30, 41, 59], shoes=[248, 250, 252], sleeves="short", outfitStyle="jersey", hat="cap_red", details=["triangle", "speed_coil"]),
+    "y2k": dict(skin=[255, 218, 178], top=[240, 110, 178], trim=[214, 68, 142], pants=[118, 168, 236], shoes=[255, 255, 255], hairStyle="pigtails", hairColor=[68, 36, 24], hat="crown", details=["hood", "kangaroo", "heart"]),
+    "chef": dict(skin=[252, 212, 168], top=[252, 250, 242], trim=[196, 112, 32], accent=[51, 65, 85], pants=[58, 70, 88], shoes=[248, 250, 252], outfitStyle="chef", hat="toque_white", details=["cuffs"]),
+    "base-gray": dict(skin=[203, 213, 225], top=[148, 163, 184], trim=[100, 116, 139], accent=[226, 232, 240], pants=[100, 116, 139], sleeves="none", outfitStyle="plain"),
+    "police": dict(skin=[252, 212, 168], top=[30, 56, 128], trim=[18, 32, 78], accent=[250, 204, 21], pants=[24, 34, 68], shoes=[20, 26, 38], outfitStyle="police", hat="cap_navy", details=["cuffs", "star_gold"]),
+    "zombie": dict(skin=[116, 166, 98], top=[105, 64, 40], trim=[78, 46, 28], accent=[132, 204, 22], pants=[51, 65, 85], sleeves="none", outfitStyle="zombie"),
+    "clerk": dict(skin=[252, 212, 168], top=[16, 168, 118], trim=[10, 128, 88], pants=[30, 41, 59], shoes=[248, 250, 252], sleeves="short", outfitStyle="jersey", hat="cap_red", details=["triangle"]),
+    "commuter": dict(skin=[253, 224, 152], top=[240, 136, 174], trim=[208, 96, 140], pants=[236, 241, 248], shoes=[56, 189, 248], hairStyle="messy", hairColor=[88, 48, 36], details=["hood", "kangaroo", "cuffs", "triangle"]),
+    "theo": dict(skin=[252, 212, 168], top=[52, 148, 238], trim=[34, 114, 198], pants=[42, 52, 68], shoes=[246, 249, 252], hairStyle="messy", hairColor=[108, 52, 24], details=["hood", "kangaroo", "cuffs", "moon"]),
+}
+
+ARCHETYPE_THEME_RULES = (
+    (("noob",), "noob"), (("guest",), "guest"), (("bacon",), "bacon"), (("builder",), "builderman"),
+    (("obby",), "obby"), (("y2k", "street"), "y2k"), (("chef",), "chef"), (("police",), "police"),
+    (("zombie",), "zombie"), (("chibi", "plush", "commut"), "commuter"),
+)
+
+
 def get_cast_preset(theme="theo"):
-    presets = {
-        "noob": dict(
-            skin=[245, 205, 48], top=[13, 105, 172], trim=[10, 82, 138], accent=[255, 255, 255],
-            pants=[164, 189, 71], shoes=None, sleeves="none", outfitStyle="classic_noob",
-            hairStyle="bald", hairColor=None, hat=None, details=[]
-        ),
-        "guest": dict(
-            skin=[242, 243, 243], top=[28, 32, 42], trim=[18, 22, 30], accent=[239, 68, 68],
-            pants=[24, 30, 40], shoes=[244, 247, 250], sleeves="long", outfitStyle="guest_jacket",
-            hairStyle="bald", hairColor=None, hat="cap_red", details=["triangle", "cuffs"]
-        ),
-        "bacon": dict(
-            skin=[232, 230, 224], top=[36, 38, 44], trim=[20, 118, 198], accent=[255, 255, 255],
-            pants=[34, 40, 48], shoes=[28, 32, 38], sleeves="long", outfitStyle="bacon_moto",
-            hairStyle="bacon", hairColor=[132, 70, 30], hat=None, details=["cuffs"]
-        ),
-        "builderman": dict(
-            skin=[245, 205, 48], top=[245, 118, 24], trim=[194, 68, 16], accent=[255, 255, 255],
-            pants=[34, 62, 128], shoes=[71, 85, 105], sleeves="long", outfitStyle="zip_hoodie",
-            hairStyle="bald", hairColor=None, hat="hardhat_yellow", details=["hood", "kangaroo", "cuffs"]
-        ),
-        "obby": dict(
-            skin=[245, 205, 48], top=[0, 162, 232], trim=[12, 74, 138], accent=[255, 255, 255],
-            pants=[30, 41, 59], shoes=[248, 250, 252], sleeves="short", outfitStyle="jersey",
-            hairStyle="bald", hairColor=None, hat="cap_red", details=["triangle", "speed_coil"]
-        ),
-        "y2k": dict(
-            skin=[255, 218, 178], top=[240, 110, 178], trim=[214, 68, 142], accent=[255, 255, 255],
-            pants=[118, 168, 236], shoes=[255, 255, 255], sleeves="long", outfitStyle="hoodie",
-            hairStyle="pigtails", hairColor=[68, 36, 24], hat="crown", details=["hood", "kangaroo", "heart"]
-        ),
-        "chef": dict(
-            skin=[252, 212, 168], top=[252, 250, 242], trim=[196, 112, 32], accent=[51, 65, 85],
-            pants=[58, 70, 88], shoes=[248, 250, 252], sleeves="long", outfitStyle="chef",
-            hairStyle="bald", hairColor=None, hat="toque_white", details=["cuffs"]
-        ),
-        "base-gray": dict(
-            skin=[203, 213, 225], top=[148, 163, 184], trim=[100, 116, 139], accent=[226, 232, 240],
-            pants=[100, 116, 139], shoes=None, sleeves="none", outfitStyle="plain",
-            hairStyle="bald", hairColor=None, hat=None, details=[]
-        ),
-        "police": dict(
-            skin=[252, 212, 168], top=[30, 56, 128], trim=[18, 32, 78], accent=[250, 204, 21],
-            pants=[24, 34, 68], shoes=[20, 26, 38], sleeves="long", outfitStyle="police",
-            hairStyle="bald", hairColor=None, hat="cap_navy", details=["cuffs", "star_gold"]
-        ),
-        "zombie": dict(
-            skin=[116, 166, 98], top=[105, 64, 40], trim=[78, 46, 28], accent=[132, 204, 22],
-            pants=[51, 65, 85], shoes=None, sleeves="none", outfitStyle="zombie",
-            hairStyle="bald", hairColor=None, hat=None, details=[]
-        ),
-        "clerk": dict(
-            skin=[252, 212, 168], top=[16, 168, 118], trim=[10, 128, 88], accent=[255, 255, 255],
-            pants=[30, 41, 59], shoes=[248, 250, 252], sleeves="short", outfitStyle="jersey",
-            hairStyle="bald", hairColor=None, hat="cap_red", details=["triangle"]
-        ),
-        "commuter": dict(
-            skin=[253, 224, 152], top=[240, 136, 174], trim=[208, 96, 140], accent=[255, 255, 255],
-            pants=[236, 241, 248], shoes=[56, 189, 248], sleeves="long", outfitStyle="hoodie",
-            hairStyle="messy", hairColor=[88, 48, 36], hat=None, details=["hood", "kangaroo", "cuffs", "triangle"]
-        ),
-    }
-    default = dict(
-        skin=[252, 212, 168], top=[52, 148, 238], trim=[34, 114, 198], accent=[255, 255, 255],
-        pants=[42, 52, 68], shoes=[246, 249, 252], sleeves="long", outfitStyle="hoodie",
-        hairStyle="messy", hairColor=[108, 52, 24], hat=None, details=["hood", "kangaroo", "cuffs", "moon"]
-    )
-    return dict(presets.get(theme, default))
+    return {**CAST_DEFAULTS, **CAST_PRESETS.get(theme, CAST_PRESETS["theo"])}
 
 
 def map_archetype_to_theme(arch="", explicit=""):
     if explicit:
         return explicit
     a = (arch or "").lower()
-    if "noob" in a:
-        return "noob"
-    if "guest" in a:
-        return "guest"
-    if "bacon" in a:
-        return "bacon"
-    if "builder" in a:
-        return "builderman"
-    if "obby" in a:
-        return "obby"
-    if "y2k" in a or "street" in a:
-        return "y2k"
-    if "chef" in a:
-        return "chef"
-    if "police" in a:
-        return "police"
-    if "zombie" in a:
-        return "zombie"
-    if "chibi" in a or "plush" in a or "commut" in a:
-        return "commuter"
+    for keys, theme in ARCHETYPE_THEME_RULES:
+        if any(k in a for k in keys):
+            return theme
     return "theo"
 
 
@@ -899,287 +839,137 @@ def create_roblox_head_obj(name, ra=0.2125, h=0.2125, rb=0.10625, bulge=0.0, mat
     return obj
 
 
-def add_hair_blade(bm, a_sdf, b_sdf, w1, w2, t1, t2, ref_sdf=(0, 0, 1)):
-    """Add a true faceted diamond/hex-prism low-poly hair spike between SDF-space points a -> b."""
-    a = to_bl(a_sdf)
-    b = to_bl(b_sdf)
-    ref = to_bl(ref_sdf)
-    ba = b - a
-    L = ba.length
-    if L < 1e-5:
-        return
-    ax = ba / L
-    side = ax.cross(ref)
-    if side.length < 1e-4:
-        side = ax.cross(Vector((1, 0, 0)))
-    side.normalize()
-    nrm = side.cross(ax).normalized()
+HAIR_BASE_CHUNKS = (
+    ((0.0, 0.184, -0.018), (0.448, 0.132, 0.442), (0.0, 0.0, 0.0), 0.048),
+    ((0.0, 0.038, -0.145), (0.440, 0.300, 0.182), (0.0, 0.0, 0.0), 0.032),
+)
 
-    # 3 cross-sections: root (0%), mid-full (38%), sharp tip (100%)
-    mid = a.lerp(b, 0.38) + nrm * (t1 * 0.35)
-    wm = mix(w1, w2, 0.28) * 1.08
-    tm = mix(t1, t2, 0.28) * 1.05
-
-    def make_ring(center, hw, ht):
-        return [
-            bm.verts.new(center - side * hw),
-            bm.verts.new(center + nrm * ht),
-            bm.verts.new(center + side * hw),
-            bm.verts.new(center - nrm * ht),
-        ]
-
-    r0 = make_ring(a, w1, t1)
-    r1 = make_ring(mid, wm, tm)
-    tip = bm.verts.new(b)
-
-    bm.faces.new((r0[3], r0[2], r0[1], r0[0]))
-    for i in range(4):
-        j = (i + 1) % 4
-        bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
-        bm.faces.new((r1[i], r1[j], tip))
+HAIR_STYLE_CHUNKS = {
+    "bacon": (
+        ((-0.115, 0.178, 0.138), (0.220, 0.095, 0.145), (0.14, 0.0, 0.16), 0.025),
+        ((0.015, 0.192, 0.146), (0.215, 0.100, 0.155), (0.12, 0.0, -0.08), 0.025),
+        ((0.125, 0.172, 0.132), (0.210, 0.092, 0.142), (0.14, 0.0, -0.18), 0.025),
+        ((-0.135, 0.250, -0.015), (0.165, 0.092, 0.355), (-0.18, 0.12, 0.12), 0.024),
+        ((0.005, 0.264, -0.010), (0.175, 0.100, 0.375), (-0.16, 0.0, 0.0), 0.026),
+        ((0.140, 0.248, -0.015), (0.165, 0.092, 0.355), (-0.18, -0.12, -0.12), 0.024),
+        ((-0.220, 0.085, 0.005), (0.092, 0.245, 0.230), (0.0, -0.08, 0.0), 0.024),
+        ((0.220, 0.085, 0.005), (0.092, 0.245, 0.230), (0.0, 0.08, 0.0), 0.024),
+    ),
+    "pigtails": (
+        ((-0.105, 0.176, 0.140), (0.230, 0.090, 0.140), (0.12, 0.0, 0.14), 0.024),
+        ((0.105, 0.176, 0.140), (0.230, 0.090, 0.140), (0.12, 0.0, -0.14), 0.024),
+        ((-0.214, 0.062, 0.020), (0.078, 0.215, 0.182), (0.0, -0.05, 0.0), 0.020),
+        ((0.214, 0.062, 0.020), (0.078, 0.215, 0.182), (0.0, 0.05, 0.0), 0.020),
+        ((-0.295, -0.010, -0.025), (0.115, 0.310, 0.125), (0.05, 0.26, 0.0), 0.032),
+        ((0.295, -0.010, -0.025), (0.115, 0.310, 0.125), (0.05, -0.26, 0.0), 0.032),
+    ),
+    "messy": (
+        ((-0.115, 0.184, 0.142), (0.225, 0.090, 0.142), (0.12, 0.0, 0.14), 0.024),
+        ((0.035, 0.190, 0.150), (0.230, 0.095, 0.148), (0.14, 0.0, -0.10), 0.024),
+        ((0.145, 0.174, 0.128), (0.180, 0.086, 0.134), (0.10, 0.0, -0.20), 0.023),
+        ((-0.045, 0.252, 0.022), (0.250, 0.086, 0.290), (-0.12, 0.08, 0.10), 0.026),
+        ((0.105, 0.244, -0.020), (0.215, 0.080, 0.270), (-0.14, -0.10, -0.12), 0.024),
+        ((-0.216, 0.084, 0.012), (0.080, 0.195, 0.200), (0.0, -0.04, 0.0), 0.022),
+        ((0.216, 0.084, 0.012), (0.080, 0.195, 0.200), (0.0, 0.04, 0.0), 0.022),
+    ),
+}
 
 
-def add_arched_hair_strip(bm, pts_sdf, widths, thicks, ref_sdf=(0, 0, 1)):
-    """Swept multi-segment curved faceted ribbon strip (for authentic arched Pal Hair / Bacon strips!)."""
-    pts = [to_bl(p) for p in pts_sdf]
-    ref = to_bl(ref_sdf)
-    rings = []
-    n = len(pts)
-    for idx in range(n):
-        if idx == 0:
-            tan = (pts[1] - pts[0]).normalized()
-        elif idx == n - 1:
-            tan = (pts[-1] - pts[-2]).normalized()
-        else:
-            tan = (pts[idx + 1] - pts[idx - 1]).normalized()
-        side = tan.cross(ref)
-        if side.length < 1e-4:
-            side = tan.cross(Vector((0, 0, 1)))
-        side.normalize()
-        nrm = side.cross(tan).normalized()
-        hw, ht = widths[idx], thicks[idx]
-        c = pts[idx]
-        rings.append([
-            bm.verts.new(c - side * hw),
-            bm.verts.new(c + nrm * ht),
-            bm.verts.new(c + side * hw),
-            bm.verts.new(c - nrm * ht),
-        ])
-    bm.faces.new((rings[0][3], rings[0][2], rings[0][1], rings[0][0]))
-    for ri in range(n - 1):
-        for i in range(4):
-            j = (i + 1) % 4
-            bm.faces.new((rings[ri][i], rings[ri][j], rings[ri + 1][j], rings[ri + 1][i]))
-    bm.faces.new((rings[-1][0], rings[-1][1], rings[-1][2], rings[-1][3]))
+def finish_mesh_obj(name, bm, mat=None, smooth=True, parent=None, loc=None, rot=None):
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = smooth
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    if mat:
+        obj.data.materials.append(mat)
+    if parent:
+        obj.parent = parent
+    if loc is not None:
+        obj.location = loc
+    if rot is not None:
+        obj.rotation_euler = rot
+    return obj
+
+
+def make_dome_obj(name, radius, z_scale, mat, parent, loc):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=radius)
+    for v in bm.verts:
+        v.co.z = -0.012 if v.co.z < -0.012 else v.co.z * z_scale
+    return finish_mesh_obj(name, bm, mat, True, parent, loc)
+
+
+def make_cyl_obj(name, r1, r2, depth, mat, parent, loc, segs=28, rot=None, reshape=None):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r1, radius2=r2, depth=depth)
+    if reshape:
+        for v in bm.verts:
+            reshape(v)
+    return finish_mesh_obj(name, bm, mat, True, parent, loc, rot)
 
 
 def create_hair_obj(name, style, hair_color):
-    """Solid, cohesive, chunky low-poly Roblox UGC hair meshes (zero spider-leg gaps or bald eggs!)."""
-    mesh = bpy.data.meshes.new(name)
+    """Data-driven low-poly chunky Roblox UGC hair mesh."""
     bm = bmesh.new()
-
-    def add_chunk(pos_sdf, size_sdf, rot_xyz=(0.0, 0.0, 0.0), bevel_amt=0.016):
-        b_tmp = bmesh.new()
-        bmesh.ops.create_cube(b_tmp, size=1.0)
-        # Convert SDF size (sx, sy_up, sz_front) -> Blender (sx, sz, sy)
-        bmesh.ops.scale(b_tmp, vec=(size_sdf[0], size_sdf[2], size_sdf[1]), verts=b_tmp.verts)
-        if bevel_amt > 0.001:
-            bmesh.ops.bevel(b_tmp, geom=list(b_tmp.edges), offset=bevel_amt, offset_type="OFFSET", segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
-        mat_r = Euler(rot_xyz, "XYZ").to_matrix().to_4x4()
-        mat_t = Matrix.Translation(to_bl(pos_sdf))
-        bmesh.ops.transform(b_tmp, matrix=mat_t @ mat_r, verts=b_tmp.verts)
-        vmap = {}
-        for v in b_tmp.verts:
-            vmap[v.index] = bm.verts.new(v.co)
-        for f in b_tmp.faces:
+    for pos_sdf, size_sdf, rot_xyz, bev in HAIR_BASE_CHUNKS + HAIR_STYLE_CHUNKS.get(style, HAIR_STYLE_CHUNKS["messy"]):
+        tmp = bmesh.new()
+        bmesh.ops.create_cube(tmp, size=1.0)
+        bmesh.ops.scale(tmp, vec=(size_sdf[0], size_sdf[2], size_sdf[1]), verts=tmp.verts)
+        if bev > 0.001:
+            bmesh.ops.bevel(tmp, geom=list(tmp.edges), offset=bev, offset_type="OFFSET", segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
+        bmesh.ops.transform(tmp, matrix=Matrix.Translation(to_bl(pos_sdf)) @ Euler(rot_xyz, "XYZ").to_matrix().to_4x4(), verts=tmp.verts)
+        vmap = {v.index: bm.verts.new(v.co) for v in tmp.verts}
+        for f in tmp.faces:
             try:
                 bm.faces.new([vmap[v.index] for v in f.verts])
             except ValueError:
                 pass
-        b_tmp.free()
-
-    # Solid, snug full-coverage Roblox hair crown covering the upper head + back of head (matches exact ra=0.2125, h=0.2125, rb=0.10625 head!)
-    # Front hairline stops cleanly above classic Roblox eye height (v=+0.55 -> z=+0.117); back wraps smoothly down to nape!
-    add_chunk((0.0, 0.184, -0.018), (0.448, 0.132, 0.442), (0.0, 0.0, 0.0), 0.048)
-    add_chunk((0.0, 0.038, -0.145), (0.440, 0.300, 0.182), (0.0, 0.0, 0.0), 0.032)
-
-    if style == "bacon":
-        # Authentic Roblox Pal Hair ("Bacon Hair"): thick overlapping horizontal/diagonal sculpted bacon ridges
-        # across the upper forehead, crown, and wrapping smoothly down the sides — zero bald gaps & never covers eyes!
-        add_chunk((-0.115, 0.178, 0.138), (0.220, 0.095, 0.145), (0.14, 0.0, 0.16), 0.025)
-        add_chunk((0.015, 0.192, 0.146), (0.215, 0.100, 0.155), (0.12, 0.0, -0.08), 0.025)
-        add_chunk((0.125, 0.172, 0.132), (0.210, 0.092, 0.142), (0.14, 0.0, -0.18), 0.025)
-        # Signature chunky swept-back Pal Hair ridges crowning the top
-        add_chunk((-0.135, 0.250, -0.015), (0.165, 0.092, 0.355), (-0.18, 0.12, 0.12), 0.024)
-        add_chunk((0.005, 0.264, -0.010), (0.175, 0.100, 0.375), (-0.16, 0.0, 0.0), 0.026)
-        add_chunk((0.140, 0.248, -0.015), (0.165, 0.092, 0.355), (-0.18, -0.12, -0.12), 0.024)
-        # Chunky side bacon locks framing left & right temples seamlessly from crown
-        add_chunk((-0.220, 0.085, 0.005), (0.092, 0.245, 0.230), (0.0, -0.08, 0.0), 0.024)
-        add_chunk((0.220, 0.085, 0.005), (0.092, 0.245, 0.230), (0.0, 0.08, 0.0), 0.024)
-    elif style == "pigtails":
-        # Clean parted UGC bangs + solid side framing + cute chunky twin pigtails
-        add_chunk((-0.105, 0.176, 0.140), (0.230, 0.090, 0.140), (0.12, 0.0, 0.14), 0.024)
-        add_chunk((0.105, 0.176, 0.140), (0.230, 0.090, 0.140), (0.12, 0.0, -0.14), 0.024)
-        add_chunk((-0.214, 0.062, 0.020), (0.078, 0.215, 0.182), (0.0, -0.05, 0.0), 0.020)
-        add_chunk((0.214, 0.062, 0.020), (0.078, 0.215, 0.182), (0.0, 0.05, 0.0), 0.020)
-        # Sculpted chunky twin-tails
-        add_chunk((-0.295, -0.010, -0.025), (0.115, 0.310, 0.125), (0.05, 0.26, 0.0), 0.032)
-        add_chunk((0.295, -0.010, -0.025), (0.115, 0.310, 0.125), (0.05, -0.26, 0.0), 0.032)
-    else:  # messy UGC / Brown Charmer-style solid swept Roblox hair (zero gaps, cute & clean!)
-        add_chunk((-0.115, 0.184, 0.142), (0.225, 0.090, 0.142), (0.12, 0.0, 0.14), 0.024)
-        add_chunk((0.035, 0.190, 0.150), (0.230, 0.095, 0.148), (0.14, 0.0, -0.10), 0.024)
-        add_chunk((0.145, 0.174, 0.128), (0.180, 0.086, 0.134), (0.10, 0.0, -0.20), 0.023)
-        # Sculpted top swept cowlick volume
-        add_chunk((-0.045, 0.252, 0.022), (0.250, 0.086, 0.290), (-0.12, 0.08, 0.10), 0.026)
-        add_chunk((0.105, 0.244, -0.020), (0.215, 0.080, 0.270), (-0.14, -0.10, -0.12), 0.024)
-        # Smooth temple sideburns hugging both cheeks
-        add_chunk((-0.216, 0.084, 0.012), (0.080, 0.195, 0.200), (0.0, -0.04, 0.0), 0.022)
-        add_chunk((0.216, 0.084, 0.012), (0.080, 0.195, 0.200), (0.0, 0.04, 0.0), 0.022)
-
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(mesh)
-    bm.free()
-    for p in mesh.polygons:
-        p.use_smooth = True
-
-    obj = bpy.data.objects.new(name, mesh)
-    bpy.context.collection.objects.link(obj)
-    obj.data.materials.append(make_smooth_plastic_mat(f"{name}_mat", hair_color, roughness=0.42))
-    return obj
+        tmp.free()
+    return finish_mesh_obj(name, bm, make_smooth_plastic_mat(f"{name}_mat", hair_color, roughness=0.42), True)
 
 
 def create_hat_obj(name, hat_type, parent):
     objs = []
     if hat_type in ("cap_red", "cap_navy"):
         col = [220, 38, 38] if hat_type == "cap_red" else [28, 54, 126]
-        brim_col = col if hat_type == "cap_red" else [15, 23, 42]
         m_dome = make_smooth_plastic_mat(f"{name}_dome", col, 0.30)
-        m_brim = make_smooth_plastic_mat(f"{name}_brim", brim_col, 0.24)
-
-        # Dome (snug over canonical ra=0.214, h=0.204 SpecialMesh head)
-        mesh = bpy.data.meshes.new(f"{name}_dome_m")
-        bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=0.240)
-        for v in list(bm.verts):
-            if v.co.z < -0.012:
-                v.co.z = -0.012
-            else:
-                v.co.z *= 0.62
-        bm.to_mesh(mesh)
-        bm.free()
-        for p in mesh.polygons:
-            p.use_smooth = True
-        dome = bpy.data.objects.new(f"{name}_dome", mesh)
-        bpy.context.collection.objects.link(dome)
-        dome.data.materials.append(m_dome)
-        dome.parent = parent
-        dome.location = (0.0, 0.005, 0.128)
-        objs.append(dome)
-
-        # Curved rounded baseball visor brim extending along -Y
-        b_mesh = bpy.data.meshes.new(f"{name}_brim_m")
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=0.220, radius2=0.220, depth=0.020)
-        for v in bm.verts:
+        m_brim = make_smooth_plastic_mat(f"{name}_brim", col if hat_type == "cap_red" else [15, 23, 42], 0.24)
+        objs.append(make_dome_obj(f"{name}_dome", 0.240, 0.62, m_dome, parent, (0.0, 0.005, 0.128)))
+        def visor(v):
             if v.co.y > 0.02:
                 v.co.y = 0.02
             else:
                 v.co.y *= 1.48
                 v.co.z -= (v.co.x * v.co.x) * 0.40
-        bm.to_mesh(b_mesh)
-        bm.free()
-        for p in b_mesh.polygons:
-            p.use_smooth = True
-        brim = bpy.data.objects.new(f"{name}_brim", b_mesh)
-        bpy.context.collection.objects.link(brim)
-        brim.data.materials.append(m_brim)
-        brim.parent = parent
-        brim.location = (0.0, -0.06, 0.136)
-        brim.rotation_euler = (-0.10, 0.0, 0.0)
-        objs.append(brim)
-
+        objs.append(make_cyl_obj(f"{name}_brim", 0.220, 0.220, 0.020, m_brim, parent, (0.0, -0.06, 0.136), 28, (-0.10, 0.0, 0.0), visor))
         if hat_type == "cap_navy":
             badge = create_beveled_box_obj(f"{name}_badge", (0.052, 0.018, 0.056), 0.005, False, make_smooth_plastic_mat(f"{name}_gold", [250, 204, 21], 0.16))
-            badge.parent = parent
-            badge.location = (0.0, -0.238, 0.184)
+            badge.parent, badge.location = parent, (0.0, -0.238, 0.184)
             objs.append(badge)
-
     elif hat_type == "hardhat_yellow":
         mat = make_smooth_plastic_mat(f"{name}_mat", [246, 198, 36], 0.22)
-        mat_band = make_smooth_plastic_mat(f"{name}_band", [42, 178, 240], 0.18)
-        mesh = bpy.data.meshes.new(f"{name}_dome_m")
-        bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=0.234)
-        for v in list(bm.verts):
-            if v.co.z < -0.012:
-                v.co.z = -0.012
-            else:
-                v.co.z *= 0.64
-        bm.to_mesh(mesh)
-        bm.free()
-        for p in mesh.polygons:
-            p.use_smooth = True
-        dome = bpy.data.objects.new(f"{name}_dome", mesh)
-        bpy.context.collection.objects.link(dome)
-        dome.data.materials.append(mat)
-        dome.parent = parent
-        dome.location = (0.0, 0.0, 0.124)
-        objs.append(dome)
-
-        ridge = create_beveled_box_obj(f"{name}_ridge", (0.058, 0.37, 0.044), 0.008, False, mat_band)
-        ridge.parent = parent
-        ridge.location = (0.0, 0.0, 0.258)
+        m_band = make_smooth_plastic_mat(f"{name}_band", [42, 178, 240], 0.18)
+        objs.append(make_dome_obj(f"{name}_dome", 0.234, 0.64, mat, parent, (0.0, 0.0, 0.124)))
+        ridge = create_beveled_box_obj(f"{name}_ridge", (0.058, 0.37, 0.044), 0.008, False, m_band)
+        ridge.parent, ridge.location = parent, (0.0, 0.0, 0.258)
         objs.append(ridge)
-
-        # Signature sky-blue hard hat visor/goggle band cleanly above eyes (matches official Builderman!)
-        mesh_b = bpy.data.meshes.new(f"{name}_brim_m")
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=0.254, radius2=0.246, depth=0.032)
-        bm.to_mesh(mesh_b)
-        bm.free()
-        brim = bpy.data.objects.new(f"{name}_brim", mesh_b)
-        bpy.context.collection.objects.link(brim)
-        brim.data.materials.append(mat_band)
-        brim.parent = parent
-        brim.location = (0.0, -0.022, 0.132)
-        objs.append(brim)
-
+        objs.append(make_cyl_obj(f"{name}_brim", 0.254, 0.246, 0.032, m_band, parent, (0.0, -0.022, 0.132), 32))
     elif hat_type == "crown":
         mat = make_smooth_plastic_mat(f"{name}_gold", [250, 204, 21], 0.14)
-        mesh = bpy.data.meshes.new(f"{name}_m")
-        bm = bmesh.new()
         for k in range(5):
             a = (k * math.tau) / 5.0 + math.pi * 0.5
             bx, bz = math.cos(a) * 0.125, math.sin(a) * 0.125
-            add_hair_blade(bm, (bx, 0.215, bz), (bx * 1.05, 0.305, bz * 1.05), 0.034, 0.005, 0.015, 0.005, (bx, 0, bz))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(mesh)
-        bm.free()
-        obj = bpy.data.objects.new(f"{name}_spikes", mesh)
-        bpy.context.collection.objects.link(obj)
-        obj.data.materials.append(mat)
-        obj.parent = parent
-        objs.append(obj)
-
+            objs.append(make_cyl_obj(f"{name}_sp_{k}", 0.034, 0.004, 0.090, mat, parent, to_bl(bx, 0.260, bz), 4))
     elif hat_type == "toque_white":
         mat = make_smooth_plastic_mat(f"{name}_white", [252, 252, 252], 0.28)
-        mesh = bpy.data.meshes.new(f"{name}_band")
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=0.212, radius2=0.216, depth=0.11)
-        bm.to_mesh(mesh)
-        bm.free()
-        band = bpy.data.objects.new(f"{name}_band", mesh)
-        bpy.context.collection.objects.link(band)
-        band.data.materials.append(mat)
-        band.parent = parent
-        band.location = (0.0, 0.0, 0.165)
-        objs.append(band)
-
+        objs.append(make_cyl_obj(f"{name}_band", 0.212, 0.216, 0.11, mat, parent, (0.0, 0.0, 0.165), 28))
         puff = create_roblox_head_obj(f"{name}_puff", ra=0.240, h=0.105, rb=0.075, bulge=0.022, mat=mat)
-        puff.parent = parent
-        puff.location = (0.0, 0.0, 0.28)
+        puff.parent, puff.location = parent, (0.0, 0.0, 0.28)
         objs.append(puff)
-
     return objs
 
 
@@ -1192,13 +982,10 @@ def create_speed_coil_obj(name, parent):
     spline = curve_data.splines.new("POLY")
     n_pts = 110
     spline.points.add(n_pts - 1)
-    turns = 5.5
     for i in range(n_pts):
         t = i / (n_pts - 1)
-        ang = t * turns * math.tau
-        r = 0.205
-        z = mix(-0.44, -0.02, t)
-        spline.points[i].co = (r * math.cos(ang), r * math.sin(ang), z, 1.0)
+        ang = t * 5.5 * math.tau
+        spline.points[i].co = (0.205 * math.cos(ang), 0.205 * math.sin(ang), mix(-0.44, -0.02, t), 1.0)
     obj = bpy.data.objects.new(name, curve_data)
     bpy.context.collection.objects.link(obj)
     obj.data.materials.append(make_smooth_plastic_mat(f"{name}_neon", [255, 42, 62], roughness=0.08, emission=2.8))
@@ -1207,40 +994,14 @@ def create_speed_coil_obj(name, parent):
 
 
 def create_hand_prop_obj(name, prop_type, parent):
-    if not prop_type:
+    specs = {
+        "mug": ([235, 58, 58], 0.095, 0.098, 0.24, (0.0, -0.21, -0.45)),
+        "cola": ([158, 56, 22], 0.088, 0.088, 0.26, (0.0, -0.20, -0.45)),
+    }
+    if prop_type not in specs:
         return []
-    objs = []
-    if prop_type == "mug":
-        m_cup = make_smooth_plastic_mat(f"{name}_cup", [235, 58, 58], 0.18)
-        mesh = bpy.data.meshes.new(f"{name}_m")
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.095, radius2=0.098, depth=0.24)
-        bm.to_mesh(mesh)
-        bm.free()
-        for p in mesh.polygons:
-            p.use_smooth = True
-        cup = bpy.data.objects.new(f"{name}_cup", mesh)
-        bpy.context.collection.objects.link(cup)
-        cup.data.materials.append(m_cup)
-        cup.parent = parent
-        cup.location = (0.0, -0.21, -0.45)
-        objs.append(cup)
-    elif prop_type == "cola":
-        m_can = make_smooth_plastic_mat(f"{name}_cola", [158, 56, 22], 0.18)
-        mesh = bpy.data.meshes.new(f"{name}_m")
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.088, radius2=0.088, depth=0.26)
-        bm.to_mesh(mesh)
-        bm.free()
-        for p in mesh.polygons:
-            p.use_smooth = True
-        can = bpy.data.objects.new(f"{name}_can", mesh)
-        bpy.context.collection.objects.link(can)
-        can.data.materials.append(m_can)
-        can.parent = parent
-        can.location = (0.0, -0.20, -0.45)
-        objs.append(can)
-    return objs
+    col, r1, r2, depth, loc = specs[prop_type]
+    return [make_cyl_obj(f"{name}_{prop_type}", r1, r2, depth, make_smooth_plastic_mat(f"{name}_mat", col, 0.18), parent, loc, 24)]
 
 
 # ---------------- Full Articulated R6 / R15 Avatar Assembly ----------------
@@ -1509,57 +1270,48 @@ def build_studio_floor(floor_y=-0.86, col1=(182, 194, 210), col2=(168, 182, 198)
 
 
 def build_subway_backdrop():
-    # Crisp, vibrant story.mp4-style subway carriage: bright ivory wall, colorful overhead ad banners,
-    # dark-navy night windows with glowing city streaks, and royal-blue molded commuter seats!
-    m_wall = make_smooth_plastic_mat("SubWall", [236, 240, 246], 0.36)
-    m_trim = make_smooth_plastic_mat("SubTrim", [82, 96, 118], 0.30)
-    m_win = make_smooth_plastic_mat("SubWin", [26, 36, 56], 0.12)
-    m_streak = make_smooth_plastic_mat("SubStreak", [250, 224, 130], 0.10, emission=1.1)
-    m_seat = make_smooth_plastic_mat("SubSeat", [37, 118, 224], 0.24)
-    m_seat_hi = make_smooth_plastic_mat("SubSeatHi", [56, 148, 244], 0.22)
-    m_ad_blue = make_smooth_plastic_mat("SubAdB", [56, 189, 248], 0.26)
-    m_ad_yel = make_smooth_plastic_mat("SubAdY", [250, 204, 21], 0.26)
-    m_ad_grn = make_smooth_plastic_mat("SubAdG", [74, 222, 128], 0.26)
-    m_bar = make_smooth_plastic_mat("SubBar", [214, 222, 232], 0.16)
-    m_strap = make_smooth_plastic_mat("SubStrap", [245, 158, 11], 0.24)
+    mats = {
+        "wall": make_smooth_plastic_mat("SubWall", [236, 240, 246], 0.36),
+        "trim": make_smooth_plastic_mat("SubTrim", [82, 96, 118], 0.30),
+        "win": make_smooth_plastic_mat("SubWin", [26, 36, 56], 0.12),
+        "streak": make_smooth_plastic_mat("SubStreak", [250, 224, 130], 0.10, emission=1.1),
+        "seat": make_smooth_plastic_mat("SubSeat", [37, 118, 224], 0.24),
+        "seat_hi": make_smooth_plastic_mat("SubSeatHi", [56, 148, 244], 0.22),
+        "bar": make_smooth_plastic_mat("SubBar", [214, 222, 232], 0.16),
+        "strap": make_smooth_plastic_mat("SubStrap", [245, 158, 11], 0.24),
+    }
+    ad_mats = [make_smooth_plastic_mat(f"SubAd{i}", c, 0.26) for i, c in enumerate(([56, 189, 248], [250, 204, 21], [74, 222, 128]))]
 
-    # Bright rear carriage wall
-    wall = create_beveled_box_obj("SubWall", (5.8, 0.12, 3.2), 0.01, False, m_wall)
-    wall.location = to_bl(0.0, 0.50, -1.14)
-    ad_mats = [m_ad_blue, m_ad_yel, m_ad_grn]
-    for idx_w, wx in enumerate((-1.25, 0.0, 1.25)):
-        # Overhead colorful subway ad frame above each window
-        ad = create_beveled_box_obj(f"SubAd_{idx_w}", (0.92, 0.04, 0.20), 0.008, False, ad_mats[idx_w])
-        ad.location = to_bl(wx, 1.15, -1.06)
-        # Dark night window frame + glass + glowing city light streaks
-        frame = create_beveled_box_obj(f"SubWinF_{idx_w}", (1.06, 0.06, 0.72), 0.014, False, m_trim)
-        frame.location = to_bl(wx, 0.64, -1.05)
-        glass = create_beveled_box_obj(f"SubWinG_{idx_w}", (0.94, 0.04, 0.60), 0.006, False, m_win)
-        glass.location = to_bl(wx, 0.64, -1.03)
+    def box(name, size, pos, mat, bev=0.01, shadow=True):
+        o = create_beveled_box_obj(name, size, bev, False, mat)
+        o.location = to_bl(*pos)
+        if not shadow:
+            o.visible_shadow = False
+        return o
+
+    box("SubWall", (5.8, 0.12, 3.2), (0.0, 0.50, -1.14), mats["wall"])
+    for i, wx in enumerate((-1.25, 0.0, 1.25)):
+        box(f"SubAd_{i}", (0.92, 0.04, 0.20), (wx, 1.15, -1.06), ad_mats[i], 0.008)
+        box(f"SubWinF_{i}", (1.06, 0.06, 0.72), (wx, 0.64, -1.05), mats["trim"], 0.014)
+        box(f"SubWinG_{i}", (0.94, 0.04, 0.60), (wx, 0.64, -1.03), mats["win"], 0.006)
         for sy_off, sx_off, sw in ((0.12, -0.15, 0.34), (-0.08, 0.18, 0.40)):
-            st = create_beveled_box_obj(f"SubSt_{idx_w}_{sy_off}", (sw, 0.02, 0.035), 0.004, False, m_streak)
-            st.location = to_bl(wx + sx_off, 0.64 + sy_off, -1.00)
-
-    # Crisp royal-blue commuter bench seats on right & left
+            box(f"SubSt_{i}_{sy_off}", (sw, 0.02, 0.035), (wx + sx_off, 0.64 + sy_off, -1.00), mats["streak"], 0.004)
     for sx, tag in ((0.62, "R"), (-0.92, "L")):
-        cush = create_beveled_box_obj(f"SubSeat_{tag}", (0.78, 0.56, 0.13), 0.020, False, m_seat_hi)
-        cush.location = to_bl(sx, -0.42, -0.78)
-        back = create_beveled_box_obj(f"SubBack_{tag}", (0.78, 0.13, 0.58), 0.020, False, m_seat)
-        back.location = to_bl(sx, -0.09, -1.00)
-        base = create_beveled_box_obj(f"SubBase_{tag}", (0.72, 0.48, 0.36), 0.01, False, m_trim)
-        base.location = to_bl(sx, -0.66, -0.78)
-
-    # Overhead rail & amber straps (shadow-free so ceiling rails don't dump dark blotches onto character faces)
-    rail = create_beveled_box_obj("SubRail", (5.0, 0.04, 0.04), 0.008, False, m_bar)
-    rail.location = to_bl(0.0, 1.40, 0.04)
-    rail.visible_shadow = False
+        box(f"SubSeat_{tag}", (0.78, 0.56, 0.13), (sx, -0.42, -0.78), mats["seat_hi"], 0.020)
+        box(f"SubBack_{tag}", (0.78, 0.13, 0.58), (sx, -0.09, -1.00), mats["seat"], 0.020)
+        box(f"SubBase_{tag}", (0.72, 0.48, 0.36), (sx, -0.66, -0.78), mats["trim"], 0.010)
+    box("SubRail", (5.0, 0.04, 0.04), (0.0, 1.40, 0.04), mats["bar"], 0.008, False)
     for hx in (-0.72, 0.0, 0.72):
-        cord = create_beveled_box_obj(f"StrapC_{hx}", (0.024, 0.024, 0.24), 0.005, False, m_trim)
-        cord.location = to_bl(hx, 1.26, 0.04)
-        cord.visible_shadow = False
-        ring = create_beveled_box_obj(f"StrapH_{hx}", (0.16, 0.036, 0.11), 0.012, False, m_strap)
-        ring.location = to_bl(hx, 1.09, 0.04)
-        ring.visible_shadow = False
+        box(f"StrapC_{hx}", (0.024, 0.024, 0.24), (hx, 1.26, 0.04), mats["trim"], 0.005, False)
+        box(f"StrapH_{hx}", (0.16, 0.036, 0.11), (hx, 1.09, 0.04), mats["strap"], 0.012, False)
+
+
+def init_stage(samples=16, bg_top=(219, 234, 254), bg_bot=(241, 245, 249), floor=True, floor_cols=((182, 194, 210), (168, 182, 198))):
+    clear_scene()
+    setup_render_engine(samples)
+    setup_studio_world_and_lights(bg_top, bg_bot)
+    if floor:
+        build_studio_floor(-0.86, floor_cols[0], floor_cols[1])
 
 
 def setup_camera(ro, ta, fov_factor=1.95, width=360, height=640):
@@ -1584,11 +1336,9 @@ def setup_camera(ro, ta, fov_factor=1.95, width=360, height=640):
 def render_still(out_path):
     abs_out = os.path.abspath(out_path)
     os.makedirs(os.path.dirname(abs_out), exist_ok=True)
-    # Write to a staging temp file & atomically replace so Windows Defender/locks never cause OpenImageIO write errors
     tmp_out = abs_out + ".tmp.png"
     bpy.context.scene.render.filepath = tmp_out
     bpy.ops.render.render(write_still=True)
-    import time
     for attempt in range(5):
         try:
             os.replace(tmp_out, abs_out)
@@ -1603,11 +1353,7 @@ def render_showcase(raw_dir, res_scale=1.0, samples=16):
     os.makedirs(raw_dir, exist_ok=True)
 
     def run_single(fname, w, h, avatar_cfg, ro, ta, fov=1.95, floor=True):
-        clear_scene()
-        setup_render_engine(samples)
-        setup_studio_world_and_lights((244, 248, 252), (252, 253, 255))
-        if floor:
-            build_studio_floor(-0.86, (236, 240, 246), (226, 232, 240))
+        init_stage(samples, (244, 248, 252), (252, 253, 255), floor, ((236, 240, 246), (226, 232, 240)))
         build_avatar("hero", avatar_cfg)
         setup_camera(ro, ta, fov, int(w * res_scale), int(h * res_scale))
         render_still(os.path.join(raw_dir, fname))
@@ -1760,10 +1506,7 @@ def render_episode_spec(spec_path, raw_dir, out_dir, shots_only=False, samples=1
 
     # 1. Turnaround Sheet Views
     for fname, yaw in [("turn_front.png", 0.0), ("turn_3q.png", 0.68), ("turn_side.png", 1.52)]:
-        clear_scene()
-        setup_render_engine(samples)
-        setup_studio_world_and_lights()
-        build_studio_floor()
+        init_stage(samples)
         build_avatar("hero", dict(yaw=yaw, rig=primary["rig"], theme=primary["theme"], noAccessories=primary["noAccessories"], expression=primary["defaultFace"]))
         setup_camera((0, 0.22, 2.75), (0, 0.04, 0), 1.95, 420, 520)
         render_still(os.path.join(raw_dir, fname))
@@ -1779,10 +1522,7 @@ def render_episode_spec(spec_path, raw_dir, out_dir, shots_only=False, samples=1
             rig=ce["rig"], theme=ce["theme"], noAccessories=ce["noAccessories"],
             expression=ce["defaultFace"], gazeX=gaze_x, gazeY=-0.10, brows=brows,
         )
-        clear_scene()
-        setup_render_engine(samples)
-        setup_studio_world_and_lights()
-        build_studio_floor()
+        init_stage(samples)
         build_avatar(f"cast_{idx}", pose_cfg)
         setup_camera((0, 0.22, 2.75), (0, 0.04, 0), 1.95, 380, 460)
         render_still(os.path.join(raw_dir, f"cast_acting_{idx}.png"))
@@ -1800,15 +1540,11 @@ def render_episode_spec(spec_path, raw_dir, out_dir, shots_only=False, samples=1
 
     def render_shot_frame(s_idx, phase, w, h, out_file):
         shot = shots[s_idx]
-        clear_scene()
-        setup_render_engine(samples)
         if backdrop == "subway_car":
-            setup_studio_world_and_lights((226, 232, 240), (241, 245, 249))
-            build_studio_floor(-0.86, (148, 156, 170), (138, 146, 160))
+            init_stage(samples, (226, 232, 240), (241, 245, 249), True, ((148, 156, 170), (138, 146, 160)))
             build_subway_backdrop()
         else:
-            setup_studio_world_and_lights()
-            build_studio_floor()
+            init_stage(samples)
 
         actors = shot.get("actors") or [{"castId": primary["id"], "pos": [0, 0, 0.05], "yaw": 0.12}]
         mots = [resolve_actor_motion(ac, phase) for ac in actors]
