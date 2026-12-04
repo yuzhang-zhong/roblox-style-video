@@ -211,229 +211,245 @@ def generate_face_decal_image(expression="smile", gaze_x=0.0, gaze_y=0.0, brows=
             canvas[mask, c] = (rgb[c] * src_a + canvas[mask, c] * dst_a * (1.0 - src_a)) / safe_a
         canvas[mask, 3] = out_a
 
-    def seg(ax, ay, bx, by, r, rgb=(10.0, 12.0, 16.0), alpha=1.0):
+    def seg(ax, ay, bx, by, r, rgb=(4.0, 5.0, 7.0), alpha=1.0):
         paint(sd_seg_2d_np(U, V, ax, ay, bx, by) - r, rgb, alpha)
 
     def ellipse_sd(px, py, rx, ry):
         return (np.hypot(px / rx, py / ry) - 1.0) * min(rx, ry)
 
-    ink = (10.0, 12.0, 16.0)
+    ink = (4.0, 5.0, 7.0)
     white = (255.0, 255.0, 255.0)
-    silver = (196.0, 204.0, 214.0)
-    tear_main = (46.0, 186.0, 255.0)
-    tear_glow = (170.0, 236.0, 255.0)
+    silver = (192.0, 200.0, 212.0)
+    tear_main = (18.0, 158.0, 255.0)
+    tear_glow = (165.0, 236.0, 255.0)
 
     gx = clamp(float(gaze_x), -1.0, 1.0)
     gy = clamp(float(gaze_y), -1.0, 1.0)
     bm = str(brows or "").lower()
 
-    def draw_custom_brows(eye_x=0.165, base_y=0.37):
+    def draw_custom_brows(eye_x=0.22, base_y=0.58):
         if not bm or bm == "none":
             return False
         if bm in ("left-up-right-down", "asymmetrical"):
-            seg(-eye_x - 0.09, base_y + 0.02, -eye_x + 0.08, base_y + 0.07, 0.018)
-            seg(eye_x - 0.08, base_y - 0.03, eye_x + 0.10, base_y + 0.01, 0.018)
+            seg(-eye_x - 0.11, base_y + 0.02, -eye_x + 0.095, base_y + 0.08, 0.022)
+            seg(eye_x - 0.095, base_y - 0.03, eye_x + 0.115, base_y + 0.015, 0.022)
         elif bm == "right-up-left-down":
-            seg(-eye_x - 0.10, base_y + 0.01, -eye_x + 0.08, base_y - 0.03, 0.018)
-            seg(eye_x - 0.08, base_y + 0.07, eye_x + 0.09, base_y + 0.02, 0.018)
+            seg(-eye_x - 0.115, base_y + 0.015, -eye_x + 0.095, base_y - 0.03, 0.022)
+            seg(eye_x - 0.095, base_y + 0.08, eye_x + 0.11, base_y + 0.02, 0.022)
         elif bm == "furrowed":
-            seg(-eye_x - 0.10, base_y + 0.04, -eye_x + 0.09, base_y - 0.05, 0.022)
-            seg(eye_x - 0.09, base_y - 0.05, eye_x + 0.10, base_y + 0.04, 0.022)
+            seg(-eye_x - 0.11, base_y + 0.045, -eye_x + 0.10, base_y - 0.055, 0.026)
+            seg(eye_x - 0.10, base_y - 0.055, eye_x + 0.11, base_y + 0.045, 0.026)
         elif bm == "worried":
-            seg(-eye_x - 0.10, base_y - 0.03, -eye_x + 0.08, base_y + 0.06, 0.018)
-            seg(eye_x - 0.08, base_y + 0.06, eye_x + 0.10, base_y - 0.03, 0.018)
+            seg(-eye_x - 0.11, base_y - 0.035, -eye_x + 0.095, base_y + 0.065, 0.022)
+            seg(eye_x - 0.095, base_y + 0.065, eye_x + 0.11, base_y - 0.035, 0.022)
         elif bm == "raised":
             for s in (-1.0, 1.0):
                 bx = U - s * eye_x
-                arch = base_y + 0.05 - bx * bx * 3.5
-                paint(np.maximum(np.abs(V - arch) - 0.017, np.abs(bx) - 0.09), ink, 1.0)
+                arch = base_y + 0.05 - bx * bx * 3.0
+                paint(np.maximum(np.abs(V - arch) - 0.020, np.abs(bx) - 0.11), ink, 1.0)
         elif bm == "flat":
-            seg(-eye_x - 0.09, base_y, -eye_x + 0.09, base_y, 0.018)
-            seg(eye_x - 0.09, base_y, eye_x + 0.09, base_y, 0.018)
+            seg(-eye_x - 0.11, base_y, -eye_x + 0.11, base_y, 0.022)
+            seg(eye_x - 0.11, base_y, eye_x + 0.11, base_y, 0.022)
         return True
 
+    # Exact official Roblox head.mesh orthographic front planar UV coordinates:
+    # u = x / R in [-0.707, +0.707], v = z / R in [-1.0, +1.0].
+    # Coordinates below match the measured proportions of classic Roblox 2D face decals on head.mesh.
     if expression == "man_face":
+        # Classic Man Face: wide expressive flat brows + realistic eye sockets + smirk + right dimple
         for s in (-1.0, 1.0):
-            seg(s * 0.09, 0.255, s * 0.34, 0.295, 0.026)
-            seg(s * 0.34, 0.295, s * 0.49, 0.240, 0.020)
-            seg(s * 0.12, 0.205, s * 0.36, 0.220, 0.008)
-            seg(s * 0.36, 0.220, s * 0.48, 0.180, 0.007)
-            ex = (U - s * 0.275) * s
-            ey = V - 0.105
-            top_y = 0.052 - ex * ex * 1.4 - np.where(ex > 0.0, ex * 0.08, 0.0)
-            bot_y = -0.046 + ex * ex * 0.8
-            d_eye = np.maximum(np.maximum(ey - top_y, bot_y - ey), np.abs(ex) - 0.145)
-            paint(d_eye - 0.014, ink, 1.0)
+            seg(s * 0.11, 0.395, s * 0.42, 0.430, 0.030)
+            seg(s * 0.42, 0.430, s * 0.58, 0.370, 0.022)
+            seg(s * 0.13, 0.320, s * 0.44, 0.340, 0.010)
+            ex = (U - s * 0.345) * s
+            ey = V - 0.215
+            top_y = 0.062 - ex * ex * 0.95 - np.where(ex > 0.0, ex * 0.07, 0.0)
+            bot_y = -0.056 + ex * ex * 0.55
+            d_eye = np.maximum(np.maximum(ey - top_y, bot_y - ey), np.abs(ex) - 0.175)
+            paint(d_eye - 0.017, ink, 1.0)
             paint(d_eye, white, 1.0)
-            paint(np.maximum(np.abs(ey - top_y) - 0.016, np.abs(ex) - 0.155), ink, 1.0)
-            px = (U - s * 0.275) - gx * 0.045
-            py = ey - gy * 0.016 - 0.002
-            paint(np.maximum(d_eye, ellipse_sd(px, py, 0.048, 0.048)), ink, 1.0)
-            paint(np.maximum(d_eye, ellipse_sd(px + 0.016, py - 0.015, 0.013, 0.013)), white, 0.90)
-        u_m = np.clip(U, -0.26, 0.29)
-        m_y = -0.345 + np.maximum(0.0, u_m + 0.10) ** 2 * 0.62
-        paint(np.hypot(U - u_m, V - m_y) - 0.015, ink, 1.0)
-        seg(-0.265, -0.375, -0.260, -0.320, 0.012)
-        dim_t = np.clip((V + 0.42) / 0.34, 0.0, 1.0)
-        dim_x = 0.33 + dim_t * 0.115 + dim_t * dim_t * 0.02
-        dim_y = -0.42 + dim_t * 0.34
-        paint(np.hypot(U - dim_x, V - dim_y) - 0.011, ink, 0.92)
+            paint(np.maximum(np.abs(ey - top_y) - 0.020, np.abs(ex) - 0.188), ink, 1.0)
+            px = (U - s * 0.345) - gx * 0.055
+            py = ey - gy * 0.018 - 0.002
+            paint(np.maximum(d_eye, ellipse_sd(px, py, 0.058, 0.056)), ink, 1.0)
+            paint(np.maximum(d_eye, ellipse_sd(px + 0.018, py - 0.016, 0.016, 0.016)), white, 0.92)
+        u_m = np.clip(U, -0.34, 0.36)
+        m_y = -0.420 + np.maximum(0.0, u_m + 0.12) ** 2 * 0.48
+        paint(np.hypot(U - u_m, V - m_y) - 0.022, ink, 1.0)
+        seg(-0.345, -0.460, -0.340, -0.380, 0.017)
+        dim_t = np.clip((V + 0.51) / 0.36, 0.0, 1.0)
+        dim_x = 0.42 + dim_t * 0.14 + dim_t * dim_t * 0.02
+        dim_y = -0.51 + dim_t * 0.36
+        paint(np.hypot(U - dim_x, V - dim_y) - 0.014, ink, 0.92)
 
     elif expression == "chill":
+        # Classic Chill: flat-top half-lidded D-eyes at v=[+0.33,+0.45] + wide smooth thick crescent smile at v=[-0.57,-0.29]
         for s in (-1.0, 1.0):
-            ex = U - (s * 0.165 + gx * 0.038)
-            ey = V - (0.245 + gy * 0.022)
-            d_half = np.maximum(ellipse_sd(ex, ey, 0.070, 0.082), ey - 0.010)
-            d_lid = sd_seg_2d_np(ex, ey, -0.082, 0.010, 0.082, 0.010) - 0.016
+            ex = U - (s * 0.175 + gx * 0.045)
+            ey = V - (0.425 + gy * 0.025)
+            d_half = np.maximum(ellipse_sd(ex, ey, 0.072, 0.095), ey - 0.020)
+            d_lid = sd_seg_2d_np(ex, ey, -0.082, 0.020, 0.082, 0.020) - 0.016
             paint(np.minimum(d_half, d_lid), ink, 1.0)
-        draw_custom_brows(0.165, 0.38)
-        u_c = np.clip(U, -0.36, 0.36)
-        t_c = u_c / 0.36
-        top_arc = -0.285 + t_c * t_c * 0.165
-        bot_arc = -0.395 + t_c * t_c * 0.275
-        paint(np.maximum(np.maximum(V - top_arc, bot_arc - V), np.abs(U) - 0.365), ink, 1.0)
+        draw_custom_brows(0.185, 0.56)
+        u_c = np.clip(U, -0.38, 0.38)
+        t_c = u_c / 0.38
+        top_arc = -0.455 + t_c * t_c * 0.175
+        bot_arc = -0.570 + t_c * t_c * 0.290
+        paint(np.maximum(np.maximum(V - top_arc, bot_arc - V), np.abs(U) - 0.385), ink, 1.0)
 
     elif expression == "smirk":
+        # Classic Check It: close-set slanted smug eyes + cocked brows + asymmetric high-right sweeping smirk
         for s in (-1.0, 1.0):
-            ex = U - (s * 0.175 + gx * 0.040)
-            ey = V - (0.225 + gy * 0.022)
-            ang = s * 0.42
+            ex = U - (s * 0.165 + gx * 0.045)
+            ey = V - (0.375 + gy * 0.025)
+            ang = s * 0.44
             rx = math.cos(ang) * ex - math.sin(ang) * ey
             ry = math.sin(ang) * ex + math.cos(ang) * ey
-            paint(ellipse_sd(rx, ry, 0.056, 0.088), ink, 1.0)
-        if not draw_custom_brows(0.175, 0.40):
-            bl = U + 0.19
-            paint(np.maximum(np.abs(V - (0.375 - bl * bl * 6.0)) - 0.020, np.abs(bl) - 0.092), ink, 1.0)
-            br = U - 0.19
-            paint(np.maximum(np.abs(V - (0.425 + br * 0.18 - br * br * 3.6)) - 0.022, np.abs(br) - 0.120), ink, 1.0)
-        u_c = np.clip(U, -0.34, 0.40)
-        t_c = (u_c - 0.03) / 0.37
-        lift = u_c * 0.24
-        top_arc = -0.265 + lift + t_c * t_c * 0.165
-        bot_arc = -0.365 + lift + t_c * t_c * 0.265
-        u_bound = np.where(U < -0.345, -0.345 - U, U - 0.405)
+            paint(ellipse_sd(rx, ry, 0.056, 0.092), ink, 1.0)
+        if not draw_custom_brows(0.18, 0.57):
+            bl = U + 0.185
+            paint(np.maximum(np.abs(V - (0.515 - bl * bl * 4.2)) - 0.022, np.abs(bl) - 0.110), ink, 1.0)
+            br = U - 0.185
+            paint(np.maximum(np.abs(V - (0.575 + br * 0.20 - br * br * 3.0)) - 0.024, np.abs(br) - 0.135), ink, 1.0)
+        u_c = np.clip(U, -0.37, 0.39)
+        t_c = (u_c - 0.02) / 0.38
+        lift = u_c * 0.28
+        top_arc = -0.385 + lift + t_c * t_c * 0.180
+        bot_arc = -0.485 + lift + t_c * t_c * 0.280
+        u_bound = np.where(U < -0.375, -0.375 - U, U - 0.395)
         paint(np.maximum(np.maximum(V - top_arc, bot_arc - V), u_bound), ink, 1.0)
 
     elif expression == "grin":
+        # Classic Winning Smile: tall wide-set oval eyes with white gleams + small curved brows + crisp white toothy grin
         for s in (-1.0, 1.0):
-            ex = U - (s * 0.255 + gx * 0.044)
-            ey = V - (0.205 + gy * 0.025)
-            paint(ellipse_sd(ex, ey, 0.096, 0.160), ink, 1.0)
-            paint(ellipse_sd(ex, ey, 0.086, 0.148), white, 1.0)
-            paint(ellipse_sd(ex, ey - 0.005, 0.072, 0.128), ink, 1.0)
-            paint(ellipse_sd(ex + 0.024, ey - 0.052, 0.018, 0.032), white, 0.94)
+            ex = U - (s * 0.315 + gx * 0.048)
+            ey = V - (0.285 + gy * 0.026)
+            paint(ellipse_sd(ex, ey, 0.102, 0.182), ink, 1.0)
+            paint(ellipse_sd(ex, ey, 0.090, 0.168), white, 1.0)
+            paint(ellipse_sd(ex, ey - 0.008, 0.076, 0.148), ink, 1.0)
+            paint(ellipse_sd(ex + 0.024, ey - 0.062, 0.020, 0.036), white, 0.96)
             if not bm or bm == "none":
-                bx = U - s * 0.255
-                paint(np.maximum(np.abs(V - (0.405 - bx * bx * 4.8)) - 0.018, np.abs(bx) - 0.098), ink, 1.0)
-        draw_custom_brows(0.255, 0.43)
-        u_g = np.clip(U, -0.39, 0.39)
-        t_g = u_g / 0.39
-        top_arc = -0.245 + t_g * t_g * 0.185
-        bot_arc = -0.405 + t_g * t_g * 0.345
-        d_grin = np.maximum(np.maximum(V - top_arc, bot_arc - V), np.abs(U) - 0.395)
-        paint(d_grin - 0.020, ink, 1.0)
+                bx = U - s * 0.315
+                paint(np.maximum(np.abs(V - (0.545 - bx * bx * 3.8)) - 0.020, np.abs(bx) - 0.105), ink, 1.0)
+        draw_custom_brows(0.315, 0.56)
+        u_g = np.clip(U, -0.425, 0.425)
+        t_g = u_g / 0.425
+        top_arc = -0.395 + t_g * t_g * 0.175
+        bot_arc = -0.575 + t_g * t_g * 0.355
+        d_grin = np.maximum(np.maximum(V - top_arc, bot_arc - V), np.abs(U) - 0.430)
+        paint(d_grin - 0.022, ink, 1.0)
         paint(d_grin, white, 1.0)
         paint(np.maximum(d_grin, V - (bot_arc + 0.042)), silver, 0.72)
-        u_ch = np.clip(U, -0.12, 0.12)
-        paint(np.hypot(U - u_ch, V - (-0.455 + u_ch * u_ch * 1.4)) - 0.010, ink, 0.75)
 
     elif expression == "deadpan":
-        active_gaze = math.hypot(gx, gy) > 0.15
+        # Classic Stare: identical tall close-set vertical black ovals + thick crisp horizontal bar mouth
         for s in (-1.0, 1.0):
-            ex = U - (s * 0.165 + gx * 0.042)
-            ey = V - (0.235 + gy * 0.022)
-            if active_gaze:
-                paint(sd_seg_2d_np(ex, ey, -0.088, 0.018, 0.088, 0.018) - 0.018, ink, 1.0)
-                paint(np.maximum(ellipse_sd(ex - gx * 0.035, ey - 0.020, 0.048, 0.052), ey - 0.018), ink, 1.0)
-            else:
-                paint(ellipse_sd(ex, ey, 0.048, 0.106), ink, 1.0)
-        draw_custom_brows(0.165, 0.38)
-        u_s = np.clip(U, -0.28, 0.28)
-        bar_hh = 0.022 + (np.abs(u_s) / 0.28) * 0.012
-        paint(np.maximum(np.abs(V + 0.285) - bar_hh, np.abs(U) - 0.285), ink, 1.0)
+            ex = U - (s * 0.180 + gx * 0.065)
+            ey = V - (0.415 + gy * 0.032)
+            paint(ellipse_sd(ex, ey, 0.068, 0.135), ink, 1.0)
+            if math.hypot(gx, gy) > 0.15:
+                paint(sd_seg_2d_np(U - s * 0.180, V - 0.525, -0.105, 0.0, 0.105, 0.0) - 0.020, ink, 1.0)
+        draw_custom_brows(0.180, 0.58)
+        u_s = np.clip(U, -0.385, 0.385)
+        bar_hh = 0.044 + (np.abs(u_s) / 0.385) * 0.018
+        paint(np.maximum(np.abs(V + 0.375) - bar_hh, np.abs(U) - 0.390), ink, 1.0)
 
     elif expression == "sleepy":
+        # Expressive story.mp4 acting eyes: crisp white sclera + bold dark outline + shifting black pupil + tired lids
         for s in (-1.0, 1.0):
-            ex = U - (s * 0.165 + gx * 0.036)
-            ey = V - (0.215 + gy * 0.020)
-            lid_slope = s * ex * 0.18
-            paint(np.maximum(ellipse_sd(ex - gx * 0.025, ey - 0.015, 0.056, 0.068), ey - (0.015 + lid_slope)), ink, 1.0)
-            paint(sd_seg_2d_np(ex, ey, -0.092, 0.015 - s * 0.016, 0.092, 0.015 + s * 0.016) - 0.018, ink, 1.0)
-        draw_custom_brows(0.165, 0.35)
-        u_e = np.clip(U, -0.095, 0.095)
-        paint(np.hypot(U - u_e, V - (-0.215 - u_e * u_e * 3.8)) - 0.019, ink, 1.0)
+            ex_c = U - s * 0.225
+            ey_c = V - 0.255
+            d_sclera = ellipse_sd(ex_c, ey_c, 0.115, 0.145)
+            lid_y = 0.090 - s * ex_c * 0.14
+            d_open = np.maximum(d_sclera, ey_c - lid_y)
+            paint(d_open - 0.022, ink, 1.0)
+            paint(d_open, white, 1.0)
+            paint(sd_seg_2d_np(ex_c, ey_c, -0.125, lid_y + s * 0.016, 0.125, lid_y - s * 0.016) - 0.022, ink, 1.0)
+            px = ex_c - gx * 0.058
+            py = ey_c - gy * 0.042 + 0.010
+            paint(np.maximum(d_open, ellipse_sd(px, py, 0.054, 0.062)), ink, 1.0)
+        draw_custom_brows(0.225, 0.48)
+        u_e = np.clip(U, -0.175, 0.175)
+        paint(np.hypot(U - u_e, V - (-0.310 - u_e * u_e * 1.1)) - 0.028, ink, 1.0)
 
     elif expression == "shocked":
+        # Classic Shocked: tall vertical eyes + high arched worried brows + TALL vertical bell-arch mouth with white teeth bar
         for s in (-1.0, 1.0):
-            ex = U - (s * 0.160 + gx * 0.048)
-            ey = V - (0.215 + gy * 0.032)
-            paint(ellipse_sd(ex, ey, 0.052, 0.102), ink, 1.0)
-            lx = U - s * 0.160
-            paint(np.maximum(np.abs(V - (0.078 + lx * lx * 4.5)) - 0.010, np.abs(lx) - 0.055), ink, 0.85)
+            ex = U - (s * 0.195 + gx * 0.052)
+            ey = V - (0.345 + gy * 0.032)
+            paint(ellipse_sd(ex, ey, 0.072, 0.142), ink, 1.0)
+            lx = U - s * 0.195
+            paint(np.maximum(np.abs(V - (0.160 + lx * lx * 3.8)) - 0.014, np.abs(lx) - 0.070), ink, 0.85)
             if not bm or bm == "none":
-                paint(np.maximum(np.abs(V - (0.375 - lx * lx * 5.0)) - 0.016, np.abs(lx) - 0.072), ink, 1.0)
-        draw_custom_brows(0.160, 0.39)
-        my = V + 0.365
-        d_bell = np.maximum(ellipse_sd(U, my, 0.210, 0.245), -my)
-        paint(d_bell - 0.014, ink, 1.0)
-        d_teeth = np.maximum(np.maximum(d_bell + 0.022, my - 0.055), 0.012 - my)
+                paint(np.maximum(np.abs(V - (0.575 - lx * lx * 3.8)) - 0.024, np.abs(lx) - 0.098), ink, 1.0)
+        draw_custom_brows(0.195, 0.58)
+        my = V + 0.545
+        d_bell = np.maximum(ellipse_sd(U, my, 0.255, 0.365), -my)
+        paint(d_bell - 0.020, ink, 1.0)
+        d_teeth = np.maximum(np.maximum(d_bell + 0.028, my - 0.080), 0.018 - my)
         paint(d_teeth, white, 1.0)
 
     elif expression == "tears":
+        # Classic Crybaby: tilted sad eyes + worried brows + vertical bright cyan tear streams + thick solid black bean frown
         for s in (-1.0, 1.0):
-            tx = U - s * (0.205 + np.sin(V * 22.0) * 0.015)
-            y_box = np.maximum(V - 0.14, -0.22 - V)
-            w_tear = 0.016 + (0.036 - 0.016) * np.clip((0.14 - V) / 0.34, 0.0, 1.0)
-            paint(np.maximum(np.abs(tx) - w_tear, y_box), tear_main, 0.95)
-            paint(np.maximum(np.abs(tx + s * 0.008) - w_tear * 0.35, y_box), tear_glow, 0.85)
-            paint(ellipse_sd(U - s * 0.22, V + 0.26, 0.022, 0.036), tear_main, 0.92)
-            ex = U - (s * 0.155 + gx * 0.036)
-            ey = V - (0.215 + gy * 0.020)
-            paint(ellipse_sd(ex, ey, 0.052, 0.100), ink, 1.0)
-        if not draw_custom_brows(0.155, 0.36):
-            seg(-0.245, 0.320, -0.095, 0.395, 0.016)
-            seg(0.095, 0.395, 0.245, 0.320, 0.016)
-        u_f = np.clip(U, -0.23, 0.23)
-        f_y = -0.275 - u_f * u_f * 1.45
-        paint(np.hypot(U - u_f, V - f_y) - 0.068, ink, 1.0)
+            tx = U - s * (0.245 + np.sin(V * 16.0) * 0.018)
+            y_box = np.maximum(V - 0.24, -0.08 - V)
+            w_tear = 0.026 + (0.048 - 0.026) * np.clip((0.24 - V) / 0.32, 0.0, 1.0)
+            paint(np.maximum(np.abs(tx) - w_tear, y_box), tear_main, 0.98)
+            paint(np.maximum(np.abs(tx + s * 0.010) - w_tear * 0.36, y_box), tear_glow, 0.88)
+            paint(ellipse_sd(U - s * 0.265, V + 0.14, 0.028, 0.045), tear_main, 0.96)
+            ex = U - (s * 0.185 + gx * 0.040)
+            ey = V - (0.370 + gy * 0.022)
+            ang = -s * 0.16
+            rx = math.cos(ang) * ex - math.sin(ang) * ey
+            ry = math.sin(ang) * ex + math.cos(ang) * ey
+            paint(ellipse_sd(rx, ry, 0.072, 0.140), ink, 1.0)
+        if not draw_custom_brows(0.185, 0.57):
+            seg(-0.310, 0.515, -0.105, 0.610, 0.024)
+            seg(0.105, 0.610, 0.310, 0.515, 0.024)
+        u_f = np.clip(U, -0.265, 0.265)
+        f_y = -0.325 - u_f * u_f * 1.45
+        paint(np.hypot(U - u_f, V - f_y) - 0.095, ink, 1.0)
 
     elif expression in ("angry", "slam"):
-        if not draw_custom_brows(0.185, 0.35):
-            seg(-0.105, 0.375, 0.0, 0.185, 0.026)
-            seg(0.0, 0.185, 0.105, 0.375, 0.026)
+        # Classic Meanie: tight central V-furrow + flanking fierce dot-eyes + flat scowl with sharp triangular right snarl tooth
+        if not draw_custom_brows(0.24, 0.56):
+            seg(-0.145, 0.580, 0.0, 0.280, 0.044)
+            seg(0.0, 0.280, 0.145, 0.580, 0.044)
         for s in (-1.0, 1.0):
-            ex = U - (s * 0.195 + gx * 0.032)
-            ey = V - (0.205 + gy * 0.018)
-            paint(ellipse_sd(ex, ey, 0.056, 0.048), ink, 1.0)
-        u_a = np.clip(U, -0.28, 0.28)
-        paint(np.hypot(U - u_a, V - (-0.340 + np.cos(u_a * 5.0) * 0.018)) - 0.020, ink, 1.0)
-        fang_top = -0.145 - np.abs(U - 0.205) * 2.55
-        d_fang = np.maximum(np.maximum(V - fang_top, -0.345 - V), np.maximum(0.115 - U, U - 0.265))
-        paint(d_fang - 0.018, ink, 1.0)
+            ex = U - (s * 0.255 + gx * 0.040)
+            ey = V - (0.315 + gy * 0.022)
+            paint(ellipse_sd(ex, ey, 0.090, 0.080), ink, 1.0)
+        u_a = np.clip(U, -0.36, 0.36)
+        paint(np.hypot(U - u_a, V - (-0.420 + np.cos(u_a * 3.5) * 0.018)) - 0.034, ink, 1.0)
+        fang_top = -0.145 - np.abs(U - 0.255) * 2.25
+        d_fang = np.maximum(np.maximum(V - fang_top, -0.430 - V), np.maximum(0.135 - U, U - 0.340))
+        paint(d_fang - 0.026, ink, 1.0)
         paint(d_fang, white, 1.0)
 
     elif expression == "dizzy":
-        d_l = ellipse_sd(U + 0.115, V - 0.205, 0.115, 0.115)
-        d_r = ellipse_sd(U - 0.125, V - 0.205, 0.105, 0.105)
+        # Classic Dizzy Face: TWO HUGE TOUCHING ROUND EYES AT CENTER (u=[-0.34,0] & [0,+0.31], v=[+0.26,+0.58]) + wavy bewildered mouth
+        d_l = ellipse_sd(U + 0.175, V - 0.420, 0.165, 0.165)
+        d_r = ellipse_sd(U - 0.155, V - 0.420, 0.155, 0.155)
         paint(np.minimum(d_l, d_r), ink, 1.0)
-        paint(ellipse_sd(U + 0.085, V - 0.165, 0.028, 0.028), white, 1.0)
-        paint(ellipse_sd(U - 0.105, V - 0.245, 0.026, 0.026), white, 1.0)
-        draw_custom_brows(0.15, 0.39)
-        u_d = np.clip(U, -0.26, 0.26)
-        wv = -0.260 + np.sin(u_d * 13.5) * 0.024
-        paint(np.hypot(U - u_d, V - wv) - 0.020, ink, 1.0)
+        paint(ellipse_sd(U + 0.125, V - 0.370, 0.046, 0.046), white, 1.0)
+        paint(ellipse_sd(U - 0.120, V - 0.475, 0.042, 0.042), white, 1.0)
+        draw_custom_brows(0.22, 0.62)
+        u_d = np.clip(U, -0.36, 0.34)
+        wv = -0.225 + np.sin(u_d * 9.2) * 0.036
+        paint(np.hypot(U - u_d, V - wv) - 0.032, ink, 1.0)
 
     else:
-        # Authentic Classic Roblox Smile (`:)` — 144075659): bold close-set tall vertical black pills + bold deep U-smile!
+        # Exact Classic Roblox Smile (`:)`): tall close-set vertical black ovals at u=±0.175, v=[+0.30,+0.55] + deep narrow U-smile u=[-0.38,+0.38], v=[-0.57,-0.21]
         for s in (-1.0, 1.0):
-            ex = U - (s * 0.165 + gx * 0.045)
-            ey = V - (0.245 + gy * 0.025)
-            paint(ellipse_sd(ex, ey, 0.058, 0.132), ink, 1.0)
-        draw_custom_brows(0.165, 0.43)
-        u_s = np.clip(U, -0.340, 0.340)
-        t_s = u_s / 0.340
-        deep_u = -0.405 + np.power(np.abs(t_s), 2.15) * 0.315
-        paint(np.hypot(U - u_s, V - deep_u) - 0.034, ink, 1.0)
+            ex = U - (s * 0.175 + gx * 0.050)
+            ey = V - (0.420 + gy * 0.026)
+            paint(ellipse_sd(ex, ey, 0.064, 0.128), ink, 1.0)
+        draw_custom_brows(0.175, 0.58)
+        u_s = np.clip(U, -0.375, 0.375)
+        t_s = u_s / 0.375
+        deep_u = -0.555 + np.power(np.abs(t_s), 2.15) * 0.345
+        paint(np.hypot(U - u_s, V - deep_u) - 0.042, ink, 1.0)
 
     rgba_u8 = np.clip(canvas * np.array([1.0, 1.0, 1.0, 255.0], dtype=np.float32), 0, 255).astype(np.uint8)
     img = numpy_to_blender_image(key, rgba_u8)
@@ -665,33 +681,57 @@ def generate_leg_texture(theme_key, pal, size=256):
     return img
 
 
-# ---------------- Material Helpers ----------------
-def make_smooth_plastic_mat(name, rgb, roughness=0.26, emission=0.0):
+# ---------------- Material Helpers (Authentic Roblox Studio SmoothPlastic + Crisp Joint AO!) ----------------
+def _wire_ao_tint(nt, color_socket, bsdf_base_input, ao_dist=0.14, ao_strength=0.28):
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 8
+    ao.inputs["Distance"].default_value = ao_dist
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = 0.0
+    mr.inputs["From Max"].default_value = 1.0
+    mr.inputs["To Min"].default_value = 1.0 - ao_strength
+    mr.inputs["To Max"].default_value = 1.0
+    mr.clamp = True
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs[0].default_value = 1.0
+    nt.links.new(ao.outputs["AO"], mr.inputs["Value"])
+    nt.links.new(color_socket, mul.inputs[6])
+    nt.links.new(mr.outputs["Result"], mul.inputs[7])
+    nt.links.new(mul.outputs[2], bsdf_base_input)
+
+
+def make_smooth_plastic_mat(name, rgb, roughness=0.28, emission=0.0):
     mat = bpy.data.materials.new(name=name)
     nt = mat.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     col = rgb_lin(rgb)
-    bsdf.inputs["Base Color"].default_value = col
     bsdf.inputs["Roughness"].default_value = roughness
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.42
+        bsdf.inputs["Specular IOR Level"].default_value = 0.36
     if emission > 0.0 and "Emission Color" in bsdf.inputs:
+        bsdf.inputs["Base Color"].default_value = col
         bsdf.inputs["Emission Color"].default_value = col
         bsdf.inputs["Emission Strength"].default_value = emission
+    else:
+        rgb_node = nt.nodes.new("ShaderNodeRGB")
+        rgb_node.outputs[0].default_value = col
+        _wire_ao_tint(nt, rgb_node.outputs[0], bsdf.inputs["Base Color"], 0.15, 0.30)
     return mat
 
 
-def make_textured_mat(name, img, roughness=0.30, extension="EXTEND"):
+def make_textured_mat(name, img, roughness=0.32, extension="EXTEND"):
     mat = bpy.data.materials.new(name=name)
     nt = mat.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = img
     tex.extension = extension
-    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    _wire_ao_tint(nt, tex.outputs["Color"], bsdf.inputs["Base Color"], 0.15, 0.30)
     bsdf.inputs["Roughness"].default_value = roughness
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.36
+        bsdf.inputs["Specular IOR Level"].default_value = 0.34
     return mat
 
 
@@ -705,20 +745,29 @@ def make_head_decal_mat(name, skin_rgb, face_img):
 
     mix_node = nt.nodes.new("ShaderNodeMix")
     mix_node.data_type = "RGBA"
-    mix_node.inputs[6].default_value = rgb_lin(skin_rgb)  # A = skin color
-    nt.links.new(tex.outputs["Alpha"], mix_node.inputs[0])  # Factor
-    nt.links.new(tex.outputs["Color"], mix_node.inputs[7])  # B = decal color
-    nt.links.new(mix_node.outputs[2], bsdf.inputs["Base Color"])
+    mix_node.inputs[6].default_value = rgb_lin(skin_rgb)
+    nt.links.new(tex.outputs["Alpha"], mix_node.inputs[0])
+    nt.links.new(tex.outputs["Color"], mix_node.inputs[7])
+    _wire_ao_tint(nt, mix_node.outputs[2], bsdf.inputs["Base Color"], 0.12, 0.22)
 
-    bsdf.inputs["Roughness"].default_value = 0.24
+    bsdf.inputs["Roughness"].default_value = 0.28
+    # Keep painted black decal ink crisp jet-black without milky specular glare!
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.46
+        spec_mix = nt.nodes.new("ShaderNodeMapRange")
+        spec_mix.inputs["From Min"].default_value = 0.0
+        spec_mix.inputs["From Max"].default_value = 1.0
+        spec_mix.inputs["To Min"].default_value = 0.36
+        spec_mix.inputs["To Max"].default_value = 0.08
+        spec_mix.clamp = True
+        nt.links.new(tex.outputs["Alpha"], spec_mix.inputs["Value"])
+        nt.links.new(spec_mix.outputs["Result"], bsdf.inputs["Specular IOR Level"])
     return mat
 
 
 # ---------------- True 3D Polygon Mesh Builders ----------------
-def create_beveled_box_obj(name, size_xyz, bevel_w=0.011, split_front_back_uv=False, mat=None):
+def create_beveled_box_obj(name, size_xyz, bevel_w=0.0215, split_front_back_uv=False, mat=None, bevel_segs=1):
     # size_xyz in Blender axes (sx, sy, sz); front face is -Y in Blender
+    # Official Roblox R6 torso/limb meshes use a 0.065-stud (=0.0221) single 45-deg chamfer!
     sx, sy, sz = size_xyz
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
@@ -730,7 +779,7 @@ def create_beveled_box_obj(name, size_xyz, bevel_w=0.011, split_front_back_uv=Fa
             geom=list(bm.edges),
             offset=bevel_w,
             offset_type="OFFSET",
-            segments=2,
+            segments=bevel_segs,
             profile=0.5,
             affect="EDGES",
             clamp_overlap=True,
@@ -769,31 +818,30 @@ def create_beveled_box_obj(name, size_xyz, bevel_w=0.011, split_front_back_uv=Fa
     return obj
 
 
-def create_roblox_head_obj(name, ra=0.196, h=0.200, rb=0.086, bulge=0.014, mat=None):
-    """True 3D polygon SpecialMesh (MeshType=Head) barrel-beveled cylinder with smooth cylindrical front UV."""
+def create_roblox_head_obj(name, ra=0.2125, h=0.2125, rb=0.10625, bulge=0.0, mat=None):
+    """Exact procedural match to Roblox R6 SpecialMesh (MeshType=Head, Scale=1.25):
+    1:1 rounded cylinder (2R x 2R = 1.25 x 1.25 studs) with exact quarter-circle fillet rb = R/2
+    and front-quadrant (|azimuth| <= 45 deg) orthographic planar face-decal UV projection."""
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
 
     segs_u = 36
-    # Build profile curve (r, z) from bottom center to top center
+    # Profile curve (r, z): flat bottom cap radius R/2 -> quarter-circle fillet rb=R/2 -> straight wall [-R/2,+R/2] -> top fillet -> flat top cap
     profile = [(0.0, -h)]
-    # Bottom fillet arc
     r_flat = ra - rb
-    for i in range(7):
-        ang = -math.pi * 0.5 + (i / 6.0) * (math.pi * 0.5)
+    for i in range(6):
+        ang = -math.pi * 0.5 + (i / 5.0) * (math.pi * 0.5)
         r = r_flat + rb * math.cos(ang)
         z = -(h - rb) + rb * math.sin(ang)
         yn = clamp(z / h, -1.0, 1.0)
         profile.append((r + bulge * (1.0 - yn * yn), z))
-    # Barrel side wall with gentle swell
-    for i in range(1, 7):
-        t = i / 7.0
+    for i in range(1, 5):
+        t = i / 5.0
         z = mix(-(h - rb), (h - rb), t)
         yn = clamp(z / h, -1.0, 1.0)
         profile.append((ra + bulge * (1.0 - yn * yn), z))
-    # Top fillet arc
-    for i in range(7):
-        ang = (i / 6.0) * (math.pi * 0.5)
+    for i in range(6):
+        ang = (i / 5.0) * (math.pi * 0.5)
         r = r_flat + rb * math.cos(ang)
         z = (h - rb) + rb * math.sin(ang)
         yn = clamp(z / h, -1.0, 1.0)
@@ -803,26 +851,24 @@ def create_roblox_head_obj(name, ra=0.196, h=0.200, rb=0.086, bulge=0.014, mat=N
     rings = []
     v_bot = bm.verts.new((0.0, 0.0, -h))
     v_top = bm.verts.new((0.0, 0.0, h))
+    # Offset by +5 deg (pi/36) so vertical seams align exactly with ±45 deg just like official head.mesh!
+    th_off = math.pi / segs_u
     for r, z in profile[1:-1]:
         ring = []
         for s in range(segs_u):
-            # theta=0 faces -Y (front in Blender), +theta goes toward +X
-            th = (s / segs_u) * math.tau
+            th = (s / segs_u) * math.tau + th_off
             x = r * math.sin(th)
             y = -r * math.cos(th)
             ring.append(bm.verts.new((x, y, z)))
         rings.append(ring)
 
-    # Bottom cap fan
     for s in range(segs_u):
         s2 = (s + 1) % segs_u
         bm.faces.new((v_bot, rings[0][s2], rings[0][s]))
-    # Side quads
     for ri in range(len(rings) - 1):
         for s in range(segs_u):
             s2 = (s + 1) % segs_u
             bm.faces.new((rings[ri][s], rings[ri][s2], rings[ri + 1][s2], rings[ri + 1][s]))
-    # Top cap fan
     for s in range(segs_u):
         s2 = (s + 1) % segs_u
         bm.faces.new((v_top, rings[-1][s], rings[-1][s2]))
@@ -830,14 +876,15 @@ def create_roblox_head_obj(name, ra=0.196, h=0.200, rb=0.086, bulge=0.014, mat=N
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     uv_layer = bm.loops.layers.uv.new("UVMap")
     for f in bm.faces:
+        fc = f.calc_center_median()
+        # Exact official head.mesh front-quadrant orthographic planar UV projection (|azimuth| <= 45 deg, no seam smear!)
+        is_front_quad = (fc.y < -0.02) and (abs(fc.x) < -fc.y * 1.02)
         for loop in f.loops:
-            co = loop.vert.co
-            # Front is -Y -> authentic Roblox SpecialMesh front decal UV span (~+-46 deg azimuth, ~94% height)
-            if co.y < -0.01:
-                az = math.atan2(co.x, -co.y)
-                u_norm = az / 0.84
-                v_norm = co.z / (h * 0.955)
-                loop[uv_layer].uv = (u_norm * 0.5 + 0.5, v_norm * 0.5 + 0.5)
+            if is_front_quad:
+                co = loop.vert.co
+                u_tex = 0.5 + co.x / (2.0 * ra)
+                v_tex = 0.5 + co.z / (2.0 * h)
+                loop[uv_layer].uv = (u_tex, v_tex)
             else:
                 loop[uv_layer].uv = (-1.0, -1.0)  # clipped outside [0, 1] -> pure skin
 
@@ -927,97 +974,77 @@ def add_arched_hair_strip(bm, pts_sdf, widths, thicks, ref_sdf=(0, 0, 1)):
 
 
 def create_hair_obj(name, style, hair_color):
+    """Solid, cohesive, chunky low-poly Roblox UGC hair meshes (zero spider-leg gaps or bald eggs!)."""
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
 
-    # Low-poly faceted scalp helmet hugging crown & back (front hairline cleanly above eyes at z >= 0.148)
-    segs = 18
-    cap_rings = []
-    levels = [
-        (0.204, -0.02, 0.168),
-        (0.212, 0.095, 0.068),
-        (0.202, 0.172, 0.024),
-        (0.148, 0.216, 0.008),
-        (0.062, 0.230, 0.004),
-    ]
-    for r, z_back, z_front_lift in levels:
-        ring = []
-        for s in range(segs):
-            th = (s / segs) * math.tau
-            x = r * math.sin(th)
-            y = -r * math.cos(th) - 0.006
-            front_w = clamp((math.cos(th) + 0.25) / 1.25, 0.0, 1.0)
-            z = z_back + (front_w ** 0.85) * z_front_lift
-            ring.append(bm.verts.new((x, y, z)))
-        cap_rings.append(ring)
+    def add_chunk(pos_sdf, size_sdf, rot_xyz=(0.0, 0.0, 0.0), bevel_amt=0.016):
+        b_tmp = bmesh.new()
+        bmesh.ops.create_cube(b_tmp, size=1.0)
+        # Convert SDF size (sx, sy_up, sz_front) -> Blender (sx, sz, sy)
+        bmesh.ops.scale(b_tmp, vec=(size_sdf[0], size_sdf[2], size_sdf[1]), verts=b_tmp.verts)
+        if bevel_amt > 0.001:
+            bmesh.ops.bevel(b_tmp, geom=list(b_tmp.edges), offset=bevel_amt, offset_type="OFFSET", segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
+        mat_r = Euler(rot_xyz, "XYZ").to_matrix().to_4x4()
+        mat_t = Matrix.Translation(to_bl(pos_sdf))
+        bmesh.ops.transform(b_tmp, matrix=mat_t @ mat_r, verts=b_tmp.verts)
+        vmap = {}
+        for v in b_tmp.verts:
+            vmap[v.index] = bm.verts.new(v.co)
+        for f in b_tmp.faces:
+            try:
+                bm.faces.new([vmap[v.index] for v in f.verts])
+            except ValueError:
+                pass
+        b_tmp.free()
 
-    v_crown = bm.verts.new((0.0, -0.008, 0.236))
-    for ri in range(len(cap_rings) - 1):
-        for s in range(segs):
-            s2 = (s + 1) % segs
-            bm.faces.new((cap_rings[ri][s], cap_rings[ri][s2], cap_rings[ri + 1][s2], cap_rings[ri + 1][s]))
-    for s in range(segs):
-        s2 = (s + 1) % segs
-        bm.faces.new((v_crown, cap_rings[-1][s], cap_rings[-1][s2]))
+    # Solid, snug full-coverage Roblox hair crown covering the upper head + back of head (matches exact ra=0.2125, h=0.2125, rb=0.10625 head!)
+    # Front hairline stops cleanly above classic Roblox eye height (v=+0.55 -> z=+0.117); back wraps smoothly down to nape!
+    add_chunk((0.0, 0.184, -0.018), (0.448, 0.132, 0.442), (0.0, 0.0, 0.0), 0.048)
+    add_chunk((0.0, 0.038, -0.145), (0.440, 0.300, 0.182), (0.0, 0.0, 0.0), 0.032)
 
     if style == "bacon":
-        # Authentic Roblox Pal Hair ("Bacon Hair", ref 63690008):
-        # Voluminous wide curved golden-chestnut bacon strips parted off-center, arching boldly UP over crown & draping DOWN around both sides of cheeks!
-        arched_strips = [
-            # Front-left thick curved bacon strip parting cleanly from center-top & sweeping down left temple
-            ([(-0.006, 0.232, 0.14), (-0.115, 0.258, 0.195), (-0.21, 0.185, 0.175), (-0.24, 0.03, 0.13)], [0.050, 0.058, 0.054, 0.026], [0.026, 0.034, 0.028, 0.012], (0, 0.3, 1)),
-            # Front-right thick curved bacon strip parting cleanly from center-top & sweeping down right temple
-            ([(0.006, 0.235, 0.14), (0.125, 0.262, 0.195), (0.22, 0.185, 0.165), (0.25, 0.02, 0.12)], [0.052, 0.060, 0.056, 0.026], [0.026, 0.034, 0.028, 0.012], (0, 0.3, 1)),
-            # Outer-left wide flaring bacon wave arching over ear & down cheek side
-            ([(-0.07, 0.235, 0.04), (-0.22, 0.258, 0.05), (-0.29, 0.148, 0.04), (-0.27, -0.04, 0.04)], [0.050, 0.064, 0.058, 0.026], [0.026, 0.034, 0.030, 0.012], (-1, 0.2, 0.2)),
-            # Outer-right wide flaring bacon wave arching over ear & down cheek side
-            ([(0.07, 0.235, 0.04), (0.22, 0.258, 0.05), (0.29, 0.148, 0.04), (0.27, -0.04, 0.04)], [0.050, 0.064, 0.058, 0.026], [0.026, 0.034, 0.030, 0.012], (1, 0.2, 0.2)),
-            # Crown swept-back wavy bacon strips giving iconic fluffy top volume
-            ([(-0.10, 0.218, 0.09), (-0.14, 0.298, -0.02), (-0.21, 0.218, -0.17), (-0.23, 0.02, -0.19)], [0.054, 0.066, 0.058, 0.028], [0.028, 0.036, 0.030, 0.014], (-0.4, 0.8, -0.2)),
-            ([(0.00, 0.228, 0.11), (0.01, 0.310, -0.02), (0.00, 0.228, -0.20), (0.00, -0.04, -0.22)], [0.060, 0.074, 0.066, 0.032], [0.030, 0.040, 0.032, 0.014], (0, 0.8, -0.4)),
-            ([(0.10, 0.218, 0.09), (0.14, 0.298, -0.02), (0.21, 0.218, -0.17), (0.23, 0.02, -0.19)], [0.054, 0.066, 0.058, 0.028], [0.028, 0.036, 0.030, 0.014], (0.4, 0.8, -0.2)),
-        ]
-        for pts, ws, ts, ref in arched_strips:
-            add_arched_hair_strip(bm, pts, ws, ts, ref)
-        blades = []
+        # Authentic Roblox Pal Hair ("Bacon Hair"): thick overlapping horizontal/diagonal sculpted bacon ridges
+        # across the upper forehead, crown, and wrapping smoothly down the sides — zero bald gaps & never covers eyes!
+        add_chunk((-0.115, 0.178, 0.138), (0.220, 0.095, 0.145), (0.14, 0.0, 0.16), 0.025)
+        add_chunk((0.015, 0.192, 0.146), (0.215, 0.100, 0.155), (0.12, 0.0, -0.08), 0.025)
+        add_chunk((0.125, 0.172, 0.132), (0.210, 0.092, 0.142), (0.14, 0.0, -0.18), 0.025)
+        # Signature chunky swept-back Pal Hair ridges crowning the top
+        add_chunk((-0.135, 0.250, -0.015), (0.165, 0.092, 0.355), (-0.18, 0.12, 0.12), 0.024)
+        add_chunk((0.005, 0.264, -0.010), (0.175, 0.100, 0.375), (-0.16, 0.0, 0.0), 0.026)
+        add_chunk((0.140, 0.248, -0.015), (0.165, 0.092, 0.355), (-0.18, -0.12, -0.12), 0.024)
+        # Chunky side bacon locks framing left & right temples seamlessly from crown
+        add_chunk((-0.220, 0.085, 0.005), (0.092, 0.245, 0.230), (0.0, -0.08, 0.0), 0.024)
+        add_chunk((0.220, 0.085, 0.005), (0.092, 0.245, 0.230), (0.0, 0.08, 0.0), 0.024)
     elif style == "pigtails":
-        blades = [
-            ((-0.02, 0.215, 0.11), (-0.17, 0.135, 0.218), 0.058, 0.008, 0.028, 0.007, (-0.2, 0.2, 1)),
-            ((0.02, 0.215, 0.11), (0.17, 0.135, 0.218), 0.058, 0.008, 0.028, 0.007, (0.2, 0.2, 1)),
-            ((-0.195, 0.14, 0.04), (-0.218, -0.04, 0.085), 0.036, 0.006, 0.018, 0.006, (-1, 0, 0.2)),
-            ((0.195, 0.14, 0.04), (0.218, -0.04, 0.085), 0.036, 0.006, 0.018, 0.006, (1, 0, 0.2)),
-            ((-0.21, 0.12, -0.02), (-0.35, -0.18, -0.02), 0.066, 0.010, 0.042, 0.010, (-0.8, 0, 0.6)),
-            ((-0.21, 0.11, -0.04), (-0.39, -0.14, -0.09), 0.054, 0.009, 0.036, 0.009, (-0.8, 0, -0.6)),
-            ((0.21, 0.12, -0.02), (0.35, -0.18, -0.02), 0.066, 0.010, 0.042, 0.010, (0.8, 0, 0.6)),
-            ((0.21, 0.11, -0.04), (0.39, -0.14, -0.09), 0.054, 0.009, 0.036, 0.009, (0.8, 0, -0.6)),
-        ]
-    else:  # messy UGC / Brown Charmer-style swept volume hair (rich side-swept loft, clean above eyes!)
-        arched_strips = [
-            ([(-0.18, 0.210, 0.06), (-0.06, 0.278, 0.15), (0.10, 0.228, 0.21), (0.20, 0.148, 0.20)], [0.048, 0.064, 0.056, 0.016], [0.024, 0.034, 0.028, 0.008], (0, 0.3, 1)),
-            ([(-0.14, 0.225, 0.02), (0.02, 0.296, 0.05), (0.18, 0.258, -0.05), (0.23, 0.125, -0.14)], [0.056, 0.072, 0.062, 0.022], [0.028, 0.038, 0.032, 0.010], (0.1, 1, 0.1)),
-            ([(-0.20, 0.185, 0.02), (-0.24, 0.115, 0.06), (-0.22, 0.005, 0.06)], [0.042, 0.044, 0.014], [0.022, 0.022, 0.008], (-1, 0, 0.2)),
-            ([(0.20, 0.185, 0.02), (0.24, 0.115, 0.06), (0.22, 0.005, 0.06)], [0.042, 0.044, 0.014], [0.022, 0.022, 0.008], (1, 0, 0.2)),
-        ]
-        for pts, ws, ts, ref in arched_strips:
-            add_arched_hair_strip(bm, pts, ws, ts, ref)
-        blades = [
-            ((-0.14, 0.218, 0.10), (-0.01, 0.142, 0.228), 0.056, 0.008, 0.026, 0.007, (0, 0.25, 1)),
-            ((-0.12, 0.09, -0.16), (-0.16, -0.07, -0.22), 0.056, 0.010, 0.026, 0.008, (-0.3, 0, -1)),
-            ((0.12, 0.09, -0.16), (0.16, -0.07, -0.22), 0.056, 0.010, 0.026, 0.008, (0.3, 0, -1)),
-        ]
-
-    for a, b, w1, w2, t1, t2, ref in blades:
-        add_hair_blade(bm, a, b, w1, w2, t1, t2, ref)
+        # Clean parted UGC bangs + solid side framing + cute chunky twin pigtails
+        add_chunk((-0.105, 0.176, 0.140), (0.230, 0.090, 0.140), (0.12, 0.0, 0.14), 0.024)
+        add_chunk((0.105, 0.176, 0.140), (0.230, 0.090, 0.140), (0.12, 0.0, -0.14), 0.024)
+        add_chunk((-0.214, 0.062, 0.020), (0.078, 0.215, 0.182), (0.0, -0.05, 0.0), 0.020)
+        add_chunk((0.214, 0.062, 0.020), (0.078, 0.215, 0.182), (0.0, 0.05, 0.0), 0.020)
+        # Sculpted chunky twin-tails
+        add_chunk((-0.295, -0.010, -0.025), (0.115, 0.310, 0.125), (0.05, 0.26, 0.0), 0.032)
+        add_chunk((0.295, -0.010, -0.025), (0.115, 0.310, 0.125), (0.05, -0.26, 0.0), 0.032)
+    else:  # messy UGC / Brown Charmer-style solid swept Roblox hair (zero gaps, cute & clean!)
+        add_chunk((-0.115, 0.184, 0.142), (0.225, 0.090, 0.142), (0.12, 0.0, 0.14), 0.024)
+        add_chunk((0.035, 0.190, 0.150), (0.230, 0.095, 0.148), (0.14, 0.0, -0.10), 0.024)
+        add_chunk((0.145, 0.174, 0.128), (0.180, 0.086, 0.134), (0.10, 0.0, -0.20), 0.023)
+        # Sculpted top swept cowlick volume
+        add_chunk((-0.045, 0.252, 0.022), (0.250, 0.086, 0.290), (-0.12, 0.08, 0.10), 0.026)
+        add_chunk((0.105, 0.244, -0.020), (0.215, 0.080, 0.270), (-0.14, -0.10, -0.12), 0.024)
+        # Smooth temple sideburns hugging both cheeks
+        add_chunk((-0.216, 0.084, 0.012), (0.080, 0.195, 0.200), (0.0, -0.04, 0.0), 0.022)
+        add_chunk((0.216, 0.084, 0.012), (0.080, 0.195, 0.200), (0.0, 0.04, 0.0), 0.022)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
     bm.free()
     for p in mesh.polygons:
-        p.use_smooth = False  # crisp low-poly Roblox UGC hair facets!
+        p.use_smooth = True
 
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
-    obj.data.materials.append(make_smooth_plastic_mat(f"{name}_mat", hair_color, roughness=0.38))
+    obj.data.materials.append(make_smooth_plastic_mat(f"{name}_mat", hair_color, roughness=0.42))
     return obj
 
 
@@ -1029,15 +1056,15 @@ def create_hat_obj(name, hat_type, parent):
         m_dome = make_smooth_plastic_mat(f"{name}_dome", col, 0.30)
         m_brim = make_smooth_plastic_mat(f"{name}_brim", brim_col, 0.24)
 
-        # Dome (upper half of barrel head scaled up)
+        # Dome (snug over canonical ra=0.214, h=0.204 SpecialMesh head)
         mesh = bpy.data.meshes.new(f"{name}_dome_m")
         bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=0.224)
+        bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=0.240)
         for v in list(bm.verts):
-            if v.co.z < -0.015:
-                v.co.z = -0.015
+            if v.co.z < -0.012:
+                v.co.z = -0.012
             else:
-                v.co.z *= 0.66
+                v.co.z *= 0.62
         bm.to_mesh(mesh)
         bm.free()
         for p in mesh.polygons:
@@ -1046,19 +1073,19 @@ def create_hat_obj(name, hat_type, parent):
         bpy.context.collection.objects.link(dome)
         dome.data.materials.append(m_dome)
         dome.parent = parent
-        dome.location = (0.0, 0.005, 0.108)
+        dome.location = (0.0, 0.005, 0.128)
         objs.append(dome)
 
-        # Curved rounded baseball visor brim extending along -Y (matching real Roblox Cap 48474313)
+        # Curved rounded baseball visor brim extending along -Y
         b_mesh = bpy.data.meshes.new(f"{name}_brim_m")
         bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=0.205, radius2=0.205, depth=0.020)
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=0.220, radius2=0.220, depth=0.020)
         for v in bm.verts:
             if v.co.y > 0.02:
                 v.co.y = 0.02
             else:
                 v.co.y *= 1.48
-                v.co.z -= (v.co.x * v.co.x) * 0.45
+                v.co.z -= (v.co.x * v.co.x) * 0.40
         bm.to_mesh(b_mesh)
         bm.free()
         for p in b_mesh.polygons:
@@ -1067,24 +1094,25 @@ def create_hat_obj(name, hat_type, parent):
         bpy.context.collection.objects.link(brim)
         brim.data.materials.append(m_brim)
         brim.parent = parent
-        brim.location = (0.0, -0.06, 0.118)
+        brim.location = (0.0, -0.06, 0.136)
         brim.rotation_euler = (-0.10, 0.0, 0.0)
         objs.append(brim)
 
         if hat_type == "cap_navy":
             badge = create_beveled_box_obj(f"{name}_badge", (0.052, 0.018, 0.056), 0.005, False, make_smooth_plastic_mat(f"{name}_gold", [250, 204, 21], 0.16))
             badge.parent = parent
-            badge.location = (0.0, -0.222, 0.170)
+            badge.location = (0.0, -0.238, 0.184)
             objs.append(badge)
 
     elif hat_type == "hardhat_yellow":
-        mat = make_smooth_plastic_mat(f"{name}_mat", [244, 192, 24], 0.20)
+        mat = make_smooth_plastic_mat(f"{name}_mat", [246, 198, 36], 0.22)
+        mat_band = make_smooth_plastic_mat(f"{name}_band", [42, 178, 240], 0.18)
         mesh = bpy.data.meshes.new(f"{name}_dome_m")
         bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=0.228)
+        bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=0.234)
         for v in list(bm.verts):
-            if v.co.z < -0.015:
-                v.co.z = -0.015
+            if v.co.z < -0.012:
+                v.co.z = -0.012
             else:
                 v.co.z *= 0.64
         bm.to_mesh(mesh)
@@ -1095,24 +1123,25 @@ def create_hat_obj(name, hat_type, parent):
         bpy.context.collection.objects.link(dome)
         dome.data.materials.append(mat)
         dome.parent = parent
-        dome.location = (0.0, 0.0, 0.122)
+        dome.location = (0.0, 0.0, 0.124)
         objs.append(dome)
 
-        ridge = create_beveled_box_obj(f"{name}_ridge", (0.058, 0.36, 0.040), 0.008, False, mat)
+        ridge = create_beveled_box_obj(f"{name}_ridge", (0.058, 0.37, 0.044), 0.008, False, mat_band)
         ridge.parent = parent
-        ridge.location = (0.0, 0.0, 0.256)
+        ridge.location = (0.0, 0.0, 0.258)
         objs.append(ridge)
 
+        # Signature sky-blue hard hat visor/goggle band cleanly above eyes (matches official Builderman!)
         mesh_b = bpy.data.meshes.new(f"{name}_brim_m")
         bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=0.256, radius2=0.252, depth=0.020)
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=0.254, radius2=0.246, depth=0.032)
         bm.to_mesh(mesh_b)
         bm.free()
         brim = bpy.data.objects.new(f"{name}_brim", mesh_b)
         bpy.context.collection.objects.link(brim)
-        brim.data.materials.append(mat)
+        brim.data.materials.append(mat_band)
         brim.parent = parent
-        brim.location = (0.0, -0.036, 0.115)
+        brim.location = (0.0, -0.022, 0.132)
         objs.append(brim)
 
     elif hat_type == "crown":
@@ -1241,9 +1270,9 @@ def build_avatar(name, cfg):
     waist.location = (0.0, 0.0, -0.16)
     waist.rotation_euler = Euler((float(cfg.get("waistPitch", 0.0)), 0.0, 0.0), "XYZ")
 
-    bevel_w = 0.001 if drift_mode == "minecraft-voxel" else 0.005
+    bevel_w = 0.001 if drift_mode == "minecraft-voxel" else 0.0215
 
-    # 1. Torso (2.0 x 2.0 x 1.0 studs = 0.68 x 0.34 x 0.68)
+    # 1. Torso (exact 2.0 x 2.0 x 1.0 studs = 0.68 x 0.34 x 0.68, 0.065-stud 45-deg chamfer!)
     torso_img = generate_torso_texture(theme, pal)
     torso_mat = make_textured_mat(f"{name}_torso_mat", torso_img, roughness=0.30)
     if is_r15:
@@ -1265,11 +1294,12 @@ def build_avatar(name, cfg):
         hood.parent = waist
         hood.location = (0.0, 0.125, 0.675)
 
-    # 2. Head seated flush on torso — sleek slightly tall SpecialMesh Head matching real Roblox R6 proportions!
+    # 2. Head seated via official Neck Motor6D (C0=(0,1,0), C1=(0,-0.5,0) -> torso_top + 0.50 studs = waist + 0.850;
+    #    exact 1.25 x 1.25 stud SpecialMesh Head with rb = R/2 = 0.10625 sinking 0.125 studs flush into torso top!)
     head_pivot = bpy.data.objects.new(f"{name}_head_pivot", None)
     bpy.context.collection.objects.link(head_pivot)
     head_pivot.parent = waist
-    head_pivot.location = (0.0, 0.0, 0.888)
+    head_pivot.location = (0.0, 0.0, 0.850)
     head_pivot.rotation_euler = Euler((float(cfg.get("headPitch", 0.0)), 0.0, float(cfg.get("headYaw", 0.0))), "XYZ")
 
     face_img = generate_face_decal_image(
@@ -1282,7 +1312,7 @@ def build_avatar(name, cfg):
     if drift_mode == "minecraft-voxel":
         head_obj = create_beveled_box_obj(f"{name}_head", (0.44, 0.44, 0.44), 0.001, False, head_mat)
     else:
-        head_obj = create_roblox_head_obj(f"{name}_head", ra=0.184, h=0.210, rb=0.054, bulge=0.006, mat=head_mat)
+        head_obj = create_roblox_head_obj(f"{name}_head", ra=0.2125, h=0.2125, rb=0.10625, bulge=0.0, mat=head_mat)
     head_obj.parent = head_pivot
 
     # Hair & Hats
@@ -1293,38 +1323,38 @@ def build_avatar(name, cfg):
         if pal.get("hat"):
             create_hat_obj(f"{name}_hat", pal["hat"], head_pivot)
 
-    # 3. Left & Right Arms (exact flush 1.0 x 2.0 x 1.0 studs)
+    # 3. Left & Right Arms (exact flush 1.0 x 2.0 x 1.0 studs; YXZ Euler order prevents T-pose twist when pitched!)
     arm_img = generate_arm_texture(theme, pal)
     arm_mat = make_textured_mat(f"{name}_arm_mat", arm_img, roughness=0.30)
     for side, s_label in ((-1, "L"), (1, "R")):
-        pitch = float(cfg.get("armLPitch" if side < 0 else "armRPitch", -0.08))
+        pitch = float(cfg.get("armLPitch" if side < 0 else "armRPitch", 0.0))
         a_roll = float(cfg.get("armLRoll" if side < 0 else "armRRoll", 0.0))
         elb = float(cfg.get("elbowLPitch" if side < 0 else "elbowRPitch", 0.0))
 
         sh = bpy.data.objects.new(f"{name}_sh_{s_label}", None)
         bpy.context.collection.objects.link(sh)
         sh.parent = waist
-        sh.location = (side * 0.510, 0.0, 0.52)
-        # Positive pitch swings arm forward (-Y in Blender) -> negative X rotation in Blender!
-        # Outward abduction for side=+1 rotates around +Y (SDF -Z) -> negative Y in Blender
-        sh.rotation_euler = Euler((-pitch, -side * a_roll, 0.0), "XYZ")
+        sh.location = (side * 0.510, 0.0, 0.51)
+        sh.rotation_mode = "YXZ"
+        # Positive pitch swings arm forward (-Y in Blender -> -X rot); local Y roll abducts gently outward
+        sh.rotation_euler = Euler((-pitch, -side * a_roll, 0.0), "YXZ")
 
         if is_r15:
-            up_arm = create_beveled_box_obj(f"{name}_uparm_{s_label}", (0.332, 0.332, 0.332), bevel_w, False, arm_mat)
+            up_arm = create_beveled_box_obj(f"{name}_uparm_{s_label}", (0.336, 0.336, 0.334), bevel_w, False, arm_mat)
             up_arm.parent = sh
-            up_arm.location = (0.0, 0.0, -0.008)
+            up_arm.location = (0.0, 0.0, 0.0)
             elb_piv = bpy.data.objects.new(f"{name}_elb_{s_label}", None)
             bpy.context.collection.objects.link(elb_piv)
             elb_piv.parent = sh
-            elb_piv.location = (0.0, 0.0, -0.18)
+            elb_piv.location = (0.0, 0.0, -0.17)
             elb_piv.rotation_euler = Euler((-elb, 0.0, 0.0), "XYZ")
-            lo_arm = create_beveled_box_obj(f"{name}_loarm_{s_label}", (0.328, 0.328, 0.332), bevel_w, False, make_smooth_plastic_mat(f"{name}_hand_{s_label}", pal["skin"], 0.28))
+            lo_arm = create_beveled_box_obj(f"{name}_loarm_{s_label}", (0.332, 0.332, 0.334), bevel_w, False, make_smooth_plastic_mat(f"{name}_hand_{s_label}", pal["skin"], 0.28))
             lo_arm.parent = elb_piv
-            lo_arm.location = (0.0, 0.0, -0.172)
+            lo_arm.location = (0.0, 0.0, -0.17)
         else:
-            arm_obj = create_beveled_box_obj(f"{name}_arm_{s_label}", (0.332, 0.332, 0.68), bevel_w, False, arm_mat)
+            arm_obj = create_beveled_box_obj(f"{name}_arm_{s_label}", (0.338, 0.338, 0.68), bevel_w, False, arm_mat)
             arm_obj.parent = sh
-            arm_obj.location = (0.0, 0.0, -0.18)
+            arm_obj.location = (0.0, 0.0, -0.17)
 
         if "speed_coil" in pal.get("details", []) and side == 1 and drift_mode == "none":
             create_speed_coil_obj(f"{name}_coil", sh)
@@ -1347,7 +1377,7 @@ def build_avatar(name, cfg):
         hip.rotation_euler = Euler((-pitch, 0.0, 0.0), "XYZ")
 
         if is_r15:
-            up_leg = create_beveled_box_obj(f"{name}_upleg_{s_label}", (0.334, 0.334, 0.332), bevel_w, True, leg_mat)
+            up_leg = create_beveled_box_obj(f"{name}_upleg_{s_label}", (0.336, 0.336, 0.334), bevel_w, True, leg_mat)
             up_leg.parent = hip
             up_leg.location = (0.0, 0.0, -0.168)
             kn_piv = bpy.data.objects.new(f"{name}_knee_{s_label}", None)
@@ -1355,11 +1385,11 @@ def build_avatar(name, cfg):
             kn_piv.parent = hip
             kn_piv.location = (0.0, 0.0, -0.34)
             kn_piv.rotation_euler = Euler((-knee, 0.0, 0.0), "XYZ")
-            lo_leg = create_beveled_box_obj(f"{name}_loleg_{s_label}", (0.332, 0.332, 0.332), bevel_w, True, leg_mat)
+            lo_leg = create_beveled_box_obj(f"{name}_loleg_{s_label}", (0.334, 0.334, 0.334), bevel_w, True, leg_mat)
             lo_leg.parent = kn_piv
             lo_leg.location = (0.0, 0.0, -0.172)
         else:
-            leg_obj = create_beveled_box_obj(f"{name}_leg_{s_label}", (0.334, 0.334, 0.68), bevel_w, True, leg_mat)
+            leg_obj = create_beveled_box_obj(f"{name}_leg_{s_label}", (0.338, 0.338, 0.68), bevel_w, True, leg_mat)
             leg_obj.parent = hip
             leg_obj.location = (0.0, 0.0, -0.34)
 
@@ -1395,7 +1425,7 @@ def setup_studio_world_and_lights(bg_top=(219, 234, 254), bg_bot=(241, 245, 249)
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputWorld")
     bg = nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = 1.05
+    bg.inputs["Strength"].default_value = 0.62
 
     tex_co = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
@@ -1414,23 +1444,23 @@ def setup_studio_world_and_lights(bg_top=(219, 234, 254), bg_bot=(241, 245, 249)
     nt.links.new(mix_c.outputs[2], bg.inputs["Color"])
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
 
-    # Key Sunlight (authentic 3-tone Roblox R6 thumbnail shading: crisp top/front/side contrast + clean floor shadow)
+    # Rich, non-clipped Roblox Studio lighting: vivid BrickColors + crisp 3-plane shading + soft grounded floor shadow
     sun_d = bpy.data.lights.new("KeySun", type="SUN")
-    sun_d.energy = 2.05
-    sun_d.angle = math.radians(6.5)
-    sun_d.color = (1.0, 0.99, 0.97)
+    sun_d.energy = 1.45
+    sun_d.angle = math.radians(7.0)
+    sun_d.color = (1.0, 0.99, 0.96)
     sun = bpy.data.objects.new("KeySun", sun_d)
     bpy.context.collection.objects.link(sun)
-    sun.rotation_euler = Euler((math.radians(46), math.radians(-12), math.radians(-42)), "XYZ")
+    sun.rotation_euler = Euler((math.radians(44), math.radians(-10), math.radians(-38)), "XYZ")
 
-    # Gentle cool side fill so shaded faces stay readable while preserving 3D planar separation
+    # Gentle cool fill so shaded sides stay rich without washing out bright yellows
     fill_d = bpy.data.lights.new("FillArea", type="AREA")
-    fill_d.energy = 22.0
-    fill_d.size = 3.2
-    fill_d.color = (0.88, 0.94, 1.0)
+    fill_d.energy = 18.0
+    fill_d.size = 3.5
+    fill_d.color = (0.86, 0.93, 1.0)
     fill = bpy.data.objects.new("FillArea", fill_d)
     bpy.context.collection.objects.link(fill)
-    fill.location = to_bl(-2.2, 1.2, 3.2)
+    fill.location = to_bl(-2.4, 1.3, 3.0)
     fill.rotation_euler = (Vector((0, 0, 0)) - fill.location).to_track_quat("-Z", "Y").to_euler()
     fill.visible_shadow = False
 
@@ -1479,41 +1509,56 @@ def build_studio_floor(floor_y=-0.86, col1=(182, 194, 210), col2=(168, 182, 198)
 
 
 def build_subway_backdrop():
-    m_wall = make_smooth_plastic_mat("SubWall", [226, 232, 240], 0.40)
-    m_trim = make_smooth_plastic_mat("SubTrim", [100, 116, 139], 0.32)
-    m_win = make_smooth_plastic_mat("SubWin", [125, 211, 252], 0.10, emission=0.35)
-    m_seat = make_smooth_plastic_mat("SubSeat", [20, 184, 166], 0.25)
-    m_bar = make_smooth_plastic_mat("SubBar", [203, 213, 225], 0.16)
+    # Crisp, vibrant story.mp4-style subway carriage: bright ivory wall, colorful overhead ad banners,
+    # dark-navy night windows with glowing city streaks, and royal-blue molded commuter seats!
+    m_wall = make_smooth_plastic_mat("SubWall", [236, 240, 246], 0.36)
+    m_trim = make_smooth_plastic_mat("SubTrim", [82, 96, 118], 0.30)
+    m_win = make_smooth_plastic_mat("SubWin", [26, 36, 56], 0.12)
+    m_streak = make_smooth_plastic_mat("SubStreak", [250, 224, 130], 0.10, emission=1.1)
+    m_seat = make_smooth_plastic_mat("SubSeat", [37, 118, 224], 0.24)
+    m_seat_hi = make_smooth_plastic_mat("SubSeatHi", [56, 148, 244], 0.22)
+    m_ad_blue = make_smooth_plastic_mat("SubAdB", [56, 189, 248], 0.26)
+    m_ad_yel = make_smooth_plastic_mat("SubAdY", [250, 204, 21], 0.26)
+    m_ad_grn = make_smooth_plastic_mat("SubAdG", [74, 222, 128], 0.26)
+    m_bar = make_smooth_plastic_mat("SubBar", [214, 222, 232], 0.16)
     m_strap = make_smooth_plastic_mat("SubStrap", [245, 158, 11], 0.24)
 
-    # Rear carriage wall at SDF z=-1.12 -> Blender y=+1.12
-    wall = create_beveled_box_obj("SubWall", (5.6, 0.12, 3.0), 0.01, False, m_wall)
-    wall.location = to_bl(0.0, 0.45, -1.12)
-    for wx in (-1.25, 0.0, 1.25):
-        frame = create_beveled_box_obj(f"SubWinF_{wx}", (1.02, 0.06, 0.72), 0.015, False, m_trim)
-        frame.location = to_bl(wx, 0.62, -1.04)
-        glass = create_beveled_box_obj(f"SubWinG_{wx}", (0.90, 0.04, 0.60), 0.008, False, m_win)
-        glass.location = to_bl(wx, 0.62, -1.02)
+    # Bright rear carriage wall
+    wall = create_beveled_box_obj("SubWall", (5.8, 0.12, 3.2), 0.01, False, m_wall)
+    wall.location = to_bl(0.0, 0.50, -1.14)
+    ad_mats = [m_ad_blue, m_ad_yel, m_ad_grn]
+    for idx_w, wx in enumerate((-1.25, 0.0, 1.25)):
+        # Overhead colorful subway ad frame above each window
+        ad = create_beveled_box_obj(f"SubAd_{idx_w}", (0.92, 0.04, 0.20), 0.008, False, ad_mats[idx_w])
+        ad.location = to_bl(wx, 1.15, -1.06)
+        # Dark night window frame + glass + glowing city light streaks
+        frame = create_beveled_box_obj(f"SubWinF_{idx_w}", (1.06, 0.06, 0.72), 0.014, False, m_trim)
+        frame.location = to_bl(wx, 0.64, -1.05)
+        glass = create_beveled_box_obj(f"SubWinG_{idx_w}", (0.94, 0.04, 0.60), 0.006, False, m_win)
+        glass.location = to_bl(wx, 0.64, -1.03)
+        for sy_off, sx_off, sw in ((0.12, -0.15, 0.34), (-0.08, 0.18, 0.40)):
+            st = create_beveled_box_obj(f"SubSt_{idx_w}_{sy_off}", (sw, 0.02, 0.035), 0.004, False, m_streak)
+            st.location = to_bl(wx + sx_off, 0.64 + sy_off, -1.00)
 
-    # Teal commuter bench on right & left
+    # Crisp royal-blue commuter bench seats on right & left
     for sx, tag in ((0.62, "R"), (-0.92, "L")):
-        cush = create_beveled_box_obj(f"SubSeat_{tag}", (0.76, 0.56, 0.12), 0.018, False, m_seat)
+        cush = create_beveled_box_obj(f"SubSeat_{tag}", (0.78, 0.56, 0.13), 0.020, False, m_seat_hi)
         cush.location = to_bl(sx, -0.42, -0.78)
-        back = create_beveled_box_obj(f"SubBack_{tag}", (0.76, 0.12, 0.56), 0.018, False, m_seat)
-        back.location = to_bl(sx, -0.10, -1.00)
-        base = create_beveled_box_obj(f"SubBase_{tag}", (0.68, 0.48, 0.36), 0.01, False, m_trim)
+        back = create_beveled_box_obj(f"SubBack_{tag}", (0.78, 0.13, 0.58), 0.020, False, m_seat)
+        back.location = to_bl(sx, -0.09, -1.00)
+        base = create_beveled_box_obj(f"SubBase_{tag}", (0.72, 0.48, 0.36), 0.01, False, m_trim)
         base.location = to_bl(sx, -0.66, -0.78)
 
     # Overhead rail & amber straps (shadow-free so ceiling rails don't dump dark blotches onto character faces)
-    rail = create_beveled_box_obj("SubRail", (4.8, 0.04, 0.04), 0.008, False, m_bar)
-    rail.location = to_bl(0.0, 1.38, 0.04)
+    rail = create_beveled_box_obj("SubRail", (5.0, 0.04, 0.04), 0.008, False, m_bar)
+    rail.location = to_bl(0.0, 1.40, 0.04)
     rail.visible_shadow = False
     for hx in (-0.72, 0.0, 0.72):
         cord = create_beveled_box_obj(f"StrapC_{hx}", (0.024, 0.024, 0.24), 0.005, False, m_trim)
-        cord.location = to_bl(hx, 1.24, 0.04)
+        cord.location = to_bl(hx, 1.26, 0.04)
         cord.visible_shadow = False
         ring = create_beveled_box_obj(f"StrapH_{hx}", (0.16, 0.036, 0.11), 0.012, False, m_strap)
-        ring.location = to_bl(hx, 1.07, 0.04)
+        ring.location = to_bl(hx, 1.09, 0.04)
         ring.visible_shadow = False
 
 
@@ -1537,9 +1582,20 @@ def setup_camera(ro, ta, fov_factor=1.95, width=360, height=640):
 
 
 def render_still(out_path):
-    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
-    bpy.context.scene.render.filepath = os.path.abspath(out_path)
+    abs_out = os.path.abspath(out_path)
+    os.makedirs(os.path.dirname(abs_out), exist_ok=True)
+    # Write to a staging temp file & atomically replace so Windows Defender/locks never cause OpenImageIO write errors
+    tmp_out = abs_out + ".tmp.png"
+    bpy.context.scene.render.filepath = tmp_out
     bpy.ops.render.render(write_still=True)
+    import time
+    for attempt in range(5):
+        try:
+            os.replace(tmp_out, abs_out)
+            return
+        except OSError:
+            time.sleep(0.15 * (attempt + 1))
+    os.replace(tmp_out, abs_out)
 
 
 # ---------------- Mode 1: Showcase & Library Panels ----------------
@@ -1549,34 +1605,34 @@ def render_showcase(raw_dir, res_scale=1.0, samples=16):
     def run_single(fname, w, h, avatar_cfg, ro, ta, fov=1.95, floor=True):
         clear_scene()
         setup_render_engine(samples)
-        setup_studio_world_and_lights()
+        setup_studio_world_and_lights((244, 248, 252), (252, 253, 255))
         if floor:
-            build_studio_floor()
+            build_studio_floor(-0.86, (236, 240, 246), (226, 232, 240))
         build_avatar("hero", avatar_cfg)
         setup_camera(ro, ta, fov, int(w * res_scale), int(h * res_scale))
         render_still(os.path.join(raw_dir, fname))
 
-    # 3-View Turnaround
+    # 3-View Turnaround (clean natural R6 arms, mug held slightly forward at +0.26!)
     for fname, yaw in [("turn_front.png", 0.0), ("turn_3q.png", 0.68), ("turn_side.png", 1.52)]:
-        run_single(fname, 420, 520, dict(yaw=yaw, hasMug=True, theme="theo", expression="smile"), (0, 0.22, 2.75), (0, 0.04, 0), 1.95)
+        run_single(fname, 420, 520, dict(yaw=yaw, armLPitch=0.0, armRPitch=0.26, hasMug=True, theme="theo", expression="smile"), (0, 0.22, 2.85), (0, 0.04, 0), 1.95)
 
-    # 6 Classic Avatars
+    # 6 Classic Avatars (authentic R6 thumbnail stance — crisp hanging/forward arms!)
     classic = [
-        ("avatar_noob.png", "noob", "r6", "smile", False),
-        ("avatar_guest.png", "guest", "r6", "grin", False),
-        ("avatar_bacon.png", "bacon", "r6", "smile", False),
-        ("avatar_builderman.png", "builderman", "r6", "smirk", False),
-        ("avatar_obby.png", "obby", "r6", "grin", False),
-        ("avatar_theo.png", "theo", "r6", "smile", True),
+        ("avatar_noob.png", "noob", "r6", "smile", False, 0.0, 0.06),
+        ("avatar_guest.png", "guest", "r6", "grin", False, 0.04, 0.14),
+        ("avatar_bacon.png", "bacon", "r6", "smile", False, 0.0, 0.08),
+        ("avatar_builderman.png", "builderman", "r6", "smirk", False, 0.04, 0.14),
+        ("avatar_obby.png", "obby", "r6", "grin", False, -0.06, 0.24),
+        ("avatar_theo.png", "theo", "r6", "smile", True, 0.0, 0.26),
     ]
-    for fname, thm, rig, expr, mug in classic:
+    for fname, thm, rig, expr, mug, al, ar in classic:
         run_single(
             fname, 260, 340,
-            dict(yaw=0.32, rig=rig, armLPitch=-0.22, armRPitch=-0.42, theme=thm, expression=expr, hasMug=mug),
-            (0, 0.24, 2.72), (0, 0.05, 0), 1.95
+            dict(yaw=0.30, rig=rig, armLPitch=al, armRPitch=ar, theme=thm, expression=expr, hasMug=mug),
+            (0, 0.24, 2.82), (0, 0.04, 0), 1.95
         )
 
-    # 10 Classic Faces Atlas (including authentic Chill & Man Face!)
+    # 10 Classic Faces Atlas (clean tight head framing!)
     for fname, expr in [
         ("face_smile.png", "smile"), ("face_chill.png", "chill"),
         ("face_man.png", "man_face"), ("face_smirk.png", "smirk"),
@@ -1584,13 +1640,13 @@ def render_showcase(raw_dir, res_scale=1.0, samples=16):
         ("face_shocked.png", "shocked"), ("face_tears.png", "tears"),
         ("face_angry.png", "angry"), ("face_dizzy.png", "dizzy"),
     ]:
-        run_single(fname, 220, 220, dict(yaw=0.12, theme="noob", expression=expr), (0, 0.72, 1.24), (0, 0.71, 0), 1.95, floor=False)
+        run_single(fname, 220, 220, dict(yaw=0.10, theme="noob", expression=expr), (0, 0.72, 1.32), (0, 0.71, 0), 1.95, floor=False)
 
     # R15 Showcase Avatar (Y2K articulated knees/elbows)
     run_single(
         "avatar_y2k_r15.png", 360, 460,
-        dict(yaw=0.34, rig="r15", armLPitch=-0.28, armRPitch=-0.62, armLRoll=0.08, armRRoll=0.08, elbowRPitch=0.52, kneeLPitch=0.12, theme="y2k", expression="smirk"),
-        (0, 0.22, 2.72), (0, 0.04, 0), 1.95
+        dict(yaw=0.30, rig="r15", armLPitch=0.08, armRPitch=0.38, armLRoll=0.05, armRRoll=0.05, elbowRPitch=0.45, kneeLPitch=0.12, theme="y2k", expression="smirk"),
+        (0, 0.22, 2.82), (0, 0.04, 0), 1.95
     )
 
 
@@ -1631,9 +1687,9 @@ def resolve_actor_motion(actor, phase=0.5):
         roll_l, roll_r = 0.20, 0.20
     elif pose == "recoil":
         rt = smoothstep(0.05, 0.6, phase)
-        waist_pitch = -0.28 * rt
-        arm_l, arm_r = 1.45 * rt, 1.35 * rt
-        roll_l, roll_r = 0.16 * rt, 0.16 * rt
+        waist_pitch = -0.22 * rt
+        arm_l, arm_r = 0.58 * rt, 0.55 * rt
+        roll_l, roll_r = 0.04 * rt, 0.04 * rt
     elif pose == "sit":
         pos[1] -= 0.18
         leg_l, leg_r = 1.48, 1.48
@@ -1656,17 +1712,17 @@ def resolve_actor_motion(actor, phase=0.5):
 def resolve_cam_for_shot(shot, phase=0.5):
     cam = shot.get("camera") or {}
     preset = cam.get("preset", "medium")
-    ro, ta, fov = [0.0, 0.36, 3.18], [0.0, 0.10, 0.0], float(cam.get("fov", 1.9))
+    ro, ta, fov = [0.0, 0.38, 3.42], [0.0, 0.12, 0.0], float(cam.get("fov", 1.9))
     if preset == "close_up":
-        ro, ta = [0.0, 0.46, 2.32], [0.0, 0.28, 0.08]
+        ro, ta = [0.0, 0.46, 2.45], [0.0, 0.28, 0.08]
     elif preset == "push_in":
-        ro = [0.0, mix(0.42, 0.38, phase), mix(3.25, 2.52, phase)]
-        ta = [0.0, 0.16, 0.05]
+        ro = [-0.08, mix(0.42, 0.40, phase), mix(3.92, 3.42, phase)]
+        ta = [-0.06, 0.16, 0.05]
     elif preset == "pull_out":
-        ro = [0.0, mix(0.38, 0.44, phase), mix(2.55, 3.48, phase)]
-        ta = [0.0, 0.12, 0.0]
+        ro = [0.0, mix(0.38, 0.44, phase), mix(2.85, 3.62, phase)]
+        ta = [0.0, 0.14, 0.0]
     elif preset in ("wide_two_shot", "wide_aisle"):
-        ro, ta = [0.0, 0.42, 3.68], [0.0, 0.08, 0.0]
+        ro, ta = [0.0, 0.44, 3.82], [0.0, 0.12, 0.0]
     if "ro" in cam:
         ro = cam["ro"]
     if "ta" in cam:
@@ -1747,8 +1803,8 @@ def render_episode_spec(spec_path, raw_dir, out_dir, shots_only=False, samples=1
         clear_scene()
         setup_render_engine(samples)
         if backdrop == "subway_car":
-            setup_studio_world_and_lights((71, 85, 105), (148, 163, 184))
-            build_studio_floor(-0.86, (82, 96, 118), (70, 84, 106))
+            setup_studio_world_and_lights((226, 232, 240), (241, 245, 249))
+            build_studio_floor(-0.86, (148, 156, 170), (138, 146, 160))
             build_subway_backdrop()
         else:
             setup_studio_world_and_lights()

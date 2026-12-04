@@ -92,9 +92,14 @@ node scripts/render_preview.mjs --only tornado,chase,doors
   <img src="../../assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
+<details>
+<summary>클래식 R6 아바타 6종 및 2D 표정 8종 미리보기 (Blender 3D)</summary>
+
 | 클래식 Roblox R6 아바타 라인업 (`Blender 3D`) | 클래식 Roblox 2D 표정 아틀라스 (`Blender 3D`) |
 | :---: | :---: |
 | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars rendered in Blender 3D" /></a> | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals rendered in Blender 3D" /></a> |
+
+</details>
 
 | Skill 구성 요소 | 출력 결과 |
 | --- | --- |

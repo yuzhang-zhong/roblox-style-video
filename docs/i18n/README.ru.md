@@ -92,9 +92,14 @@ node scripts/render_preview.mjs --only tornado,chase,doors
   <img src="../../assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
+<details>
+<summary>Показать 6 классических аватаров R6 и 8 классических 2D-лиц (Blender 3D)</summary>
+
 | Классические аватары R6 (`Blender 3D`) | Атлас классических 2D-лиц (`Blender 3D`) |
 | :---: | :---: |
 | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars rendered in Blender 3D" /></a> | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals rendered in Blender 3D" /></a> |
+
+</details>
 
 | Компонент Skill | Результат |
 | --- | --- |

@@ -21,13 +21,9 @@ The default local renderer (`--backend sdf`) needs no Roblox Studio, manual keyf
 
 ## One subway scene, rendered twice
 
-Both local animatics share the exact same cast, set, camera, and timing (rendered with the Blender 3D polygon-mesh backend). In the acting version, Mo glances from the empty seat to Noob, raises a brow, and points toward the seat.
+Both local animatics share the exact same cast, set, camera, and timing. In the acting version, Mo glances from the empty seat to Noob, raises a brow, and points toward the seat.
 
 [Geometry-only baseline (MP4)](examples/subway-acting-versus-baseline/assets/baseline/subway_baseline.mp4) · [Acting version (MP4)](examples/subway-acting-versus-baseline/assets/acting_rich/subway_acting_rich.mp4) · [Comparison sheet and inputs](examples/subway-acting-versus-baseline/README.md)
-
-<p align="center">
-  <a href="examples/subway-acting-versus-baseline/README.md"><img src="examples/subway-acting-versus-baseline/assets/baseline_vs_acting_comparison.en.png" width="760" alt="Side-by-side comparison of geometry-only baseline versus acting-rich subway scene rendered in Blender 3D" /></a>
-</p>
 
 ## Install as an Agent Skill
 
@@ -59,21 +55,13 @@ Produce the local MP4/GIF animatic, character geometry lock, 4-shot storyboard, 
 
 Once installed in an AI coding agent, this skill converts a story idea into a 15-second, four-shot vertical (`9:16`) package across 12 classic blocky story formats. Each **4-second MP4** and GIF below is an offline 3D animatic rendered by `scripts/render_preview.mjs`, letting you inspect R6 proportions, multi-part props, camera moves, and overhead `BillboardGui` chat bubbles before spending credits in an external video model.
 
-<p align="center">
-  <a href="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4"><img src="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.gif" width="134" alt="Monday Alarm 9:16 animated preview" /></a>
-  <a href="examples/obby-sky-run/assets/obby_sky_run.mp4"><img src="examples/obby-sky-run/assets/obby_sky_run.gif" width="134" alt="Sky Obby 9:16 animated preview" /></a>
-  <a href="examples/duo-bestie-contrast/assets/duo_bestie_contrast.mp4"><img src="examples/duo-bestie-contrast/assets/duo_bestie_contrast.gif" width="134" alt="Y2K vs. Noob 9:16 animated preview" /></a>
-  <a href="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.mp4"><img src="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.gif" width="134" alt="Cozy Cafe 9:16 animated preview" /></a>
-  <a href="examples/runway-outfit-drop/assets/runway_outfit_drop.mp4"><img src="examples/runway-outfit-drop/assets/runway_outfit_drop.gif" width="134" alt="Runway Drop 9:16 animated preview" /></a>
-  <a href="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.mp4"><img src="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.gif" width="134" alt="Burnt Pizza 9:16 animated preview" /></a>
-  <br />
-  <a href="examples/disaster-tower-tornado/assets/disaster_tower_tornado.mp4"><img src="examples/disaster-tower-tornado/assets/disaster_tower_tornado.gif" width="134" alt="Tornado Tower 9:16 animated preview" /></a>
-  <a href="examples/brookhaven-police-chase/assets/brookhaven_police_chase.mp4"><img src="examples/brookhaven-police-chase/assets/brookhaven_police_chase.gif" width="134" alt="Police Chase 9:16 animated preview" /></a>
-  <a href="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.mp4"><img src="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.gif" width="134" alt="Doors Hallway 9:16 animated preview" /></a>
-  <a href="examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4"><img src="examples/crossroads-sword-duel/assets/crossroads_sword_duel.gif" width="134" alt="Sword Duel 9:16 animated preview" /></a>
-  <a href="examples/classroom-exam-panic/assets/classroom_exam_panic.mp4"><img src="examples/classroom-exam-panic/assets/classroom_exam_panic.gif" width="134" alt="Exam Panic 9:16 animated preview" /></a>
-  <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="134" alt="Red Light Freeze 9:16 animated preview" /></a>
-</p>
+| Monday Alarm | Sky Obby | Y2K vs. Noob | Cozy Cafe |
+| :---: | :---: | :---: | :---: |
+| <a href="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4"><img src="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.gif" width="170" alt="Monday Alarm 9:16 animated preview" /></a><br />[MP4](examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4) · [Files](examples/monday-alarm-meltdown/) | <a href="examples/obby-sky-run/assets/obby_sky_run.mp4"><img src="examples/obby-sky-run/assets/obby_sky_run.gif" width="170" alt="Sky Obby 9:16 animated preview" /></a><br />[MP4](examples/obby-sky-run/assets/obby_sky_run.mp4) · [Files](examples/obby-sky-run/) | <a href="examples/duo-bestie-contrast/assets/duo_bestie_contrast.mp4"><img src="examples/duo-bestie-contrast/assets/duo_bestie_contrast.gif" width="170" alt="Y2K vs. Noob 9:16 animated preview" /></a><br />[MP4](examples/duo-bestie-contrast/assets/duo_bestie_contrast.mp4) · [Files](examples/duo-bestie-contrast/) | <a href="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.mp4"><img src="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.gif" width="170" alt="Cozy Cafe 9:16 animated preview" /></a><br />[MP4](examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.mp4) · [Files](examples/cozy-cafe-tycoon/) |
+| **Runway Drop** | **Burnt Pizza** | **Tornado Tower** | **Police Chase** |
+| <a href="examples/runway-outfit-drop/assets/runway_outfit_drop.mp4"><img src="examples/runway-outfit-drop/assets/runway_outfit_drop.gif" width="170" alt="Runway Drop 9:16 animated preview" /></a><br />[MP4](examples/runway-outfit-drop/assets/runway_outfit_drop.mp4) · [Files](examples/runway-outfit-drop/) | <a href="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.mp4"><img src="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.gif" width="170" alt="Burnt Pizza 9:16 animated preview" /></a><br />[MP4](examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.mp4) · [Files](examples/burnt-pizza-slapstick/) | <a href="examples/disaster-tower-tornado/assets/disaster_tower_tornado.mp4"><img src="examples/disaster-tower-tornado/assets/disaster_tower_tornado.gif" width="170" alt="Tornado Tower 9:16 animated preview" /></a><br />[MP4](examples/disaster-tower-tornado/assets/disaster_tower_tornado.mp4) · [Files](examples/disaster-tower-tornado/) | <a href="examples/brookhaven-police-chase/assets/brookhaven_police_chase.mp4"><img src="examples/brookhaven-police-chase/assets/brookhaven_police_chase.gif" width="170" alt="Police Chase 9:16 animated preview" /></a><br />[MP4](examples/brookhaven-police-chase/assets/brookhaven_police_chase.mp4) · [Files](examples/brookhaven-police-chase/) |
+| **Doors Hallway** | **Sword Duel** | **Exam Panic** | **Red Light Freeze** |
+| <a href="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.mp4"><img src="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.gif" width="170" alt="Doors Hallway 9:16 animated preview" /></a><br />[MP4](examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.mp4) · [Files](examples/doors-flashlight-hallway/) | <a href="examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4"><img src="examples/crossroads-sword-duel/assets/crossroads_sword_duel.gif" width="170" alt="Sword Duel 9:16 animated preview" /></a><br />[MP4](examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4) · [Files](examples/crossroads-sword-duel/) | <a href="examples/classroom-exam-panic/assets/classroom_exam_panic.mp4"><img src="examples/classroom-exam-panic/assets/classroom_exam_panic.gif" width="170" alt="Exam Panic 9:16 animated preview" /></a><br />[MP4](examples/classroom-exam-panic/assets/classroom_exam_panic.mp4) · [Files](examples/classroom-exam-panic/) | <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="170" alt="Red Light Freeze 9:16 animated preview" /></a><br />[MP4](examples/red-light-freeze/assets/red_light_freeze.mp4) · [Files](examples/red-light-freeze/) |
 
 ## Scene boards and shot pacing
 
@@ -83,7 +71,8 @@ Video models melt rigid blocky limbs whenever a single 4-5 second prompt chains 
 | :---: | :---: | :---: | :---: |
 | <img src="examples/monday-alarm-meltdown/assets/shot_01_hook.png" width="196" alt="Shot 01: alarm clock rings beside shocked R6 head" /> | <img src="examples/monday-alarm-meltdown/assets/shot_02_slam.png" width="196" alt="Shot 02: right block arm slams the red clock" /> | <img src="examples/monday-alarm-meltdown/assets/shot_03_tears.png" width="196" alt="Shot 03: waterfall tears before laptop screen" /> | <img src="examples/monday-alarm-meltdown/assets/shot_04_faceplant.png" width="196" alt="Shot 04: 90-degree rigid waist flop onto keyboard" /> |
 
-Four-shot contact sheets across six game genres, pairing camera angle shifts with overhead speech bubbles:
+<details>
+<summary>Browse 4-shot contact sheets across 6 game genres</summary>
 
 | 02 · Sky Obby (`Hailuo` · Speed Coil & Killbrick) | 08 · Brookhaven Police Chase (`Hailuo` · Street Pursuit) |
 | :---: | :---: |
@@ -92,6 +81,8 @@ Four-shot contact sheets across six game genres, pairing camera angle shifts wit
 | <a href="examples/disaster-tower-tornado/"><img src="examples/disaster-tower-tornado/assets/tornado_storyboard_sheet.en.png" width="410" alt="Natural Disaster Tornado Tower 4-shot storyboard sheet" /></a> | <a href="examples/doors-flashlight-hallway/"><img src="examples/doors-flashlight-hallway/assets/doors_storyboard_sheet.en.png" width="410" alt="Doors Hotel Hallway 4-shot storyboard sheet" /></a> |
 | **10 · Crossroads Sword Duel (`Seedance` · Linked Sword 1v1)** | **12 · Red Light Freeze (`Runway` · Arena Sprint & Freeze)** |
 | <a href="examples/crossroads-sword-duel/"><img src="examples/crossroads-sword-duel/assets/sword_storyboard_sheet.en.png" width="410" alt="Crossroads Sword Duel 4-shot storyboard sheet" /></a> | <a href="examples/red-light-freeze/"><img src="examples/red-light-freeze/assets/redlight_storyboard_sheet.en.png" width="410" alt="Red Light Freeze 4-shot storyboard sheet" /></a> |
+
+</details>
 
 ## Skill workflow and quick start
 
@@ -118,11 +109,14 @@ Generic video prompts routinely sprout five human fingers, Lego wide-set dot fac
   <img src="assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
-Built-in classic R6 archetypes and classic 2D face decals (`Smile`, `Chill`, `Man Face`, `Check It`, `The Winning Smile`, `Shocked`, `Crybaby`, `Meanie`), rendered with the local Blender 3D mesh backend:
+<details>
+<summary>Preview 6 classic R6 avatars & 8 classic 2D face decals (Blender 3D)</summary>
 
-| Classic Roblox Avatars Lineup (`Blender 3D`) | Classic Roblox Face Decals Atlas (`Blender 3D`) |
+| Classic Roblox Avatars Lineup | Classic Roblox Face Decals Atlas |
 | :---: | :---: |
 | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars including Noob, Guest, Bacon Hair, Builderman, Obby Speedrunner with Speed Coil, and Storytime Hoodie" /></a> | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals including Smile, Chill, Man Face, Check It, Winning Smile, Shocked, Crying, and Angry" /></a> |
+
+</details>
 
 | Skill component | Output |
 | --- | --- |

@@ -94,11 +94,10 @@ function sdTaperedCapsule(p, a, b, r1, r2) {
 }
 
 /**
- * Canonical Roblox SpecialMesh (MeshType=Head) sleek taller-than-wide rounded cylinder:
- * exact match to real Roblox R6 avatars (John Doe / Bacon Hair / Builderman):
- * height ~1.24 studs, width ~1.12 studs, crisp corner fillet rb=0.054 (not egg-round!).
+ * Canonical Roblox SpecialMesh (MeshType=Head, Scale=1.25) barrel-rounded cylinder:
+ * exact 1.25 x 1.20 stud Roblox R6 proportions (ra=0.214, h=0.204, rb=0.068, bulge=0.010).
  */
-function sdRobloxHead(p, ra = 0.184, rb = 0.054, h = 0.210, bulge = 0.006) {
+function sdRobloxHead(p, ra = 0.2125, rb = 0.10625, h = 0.2125, bulge = 0.0) {
   const yn = clamp(p.y / h, -1, 1);
   const rEff = ra + bulge * (1 - yn * yn);
   const dx = Math.hypot(p.x, p.z) - rEff + rb;
@@ -206,11 +205,11 @@ class SceneHit {
 function evalFaceDecal(u, v, skinCol, expression = "smile", faceMod = {}) {
   if (Math.abs(u) > 0.85 || Math.abs(v) > 0.85) return skinCol;
 
-  const ink = [10, 12, 16];
+  const ink = [4, 5, 7];
   const white = [255, 255, 255];
-  const silver = [196, 204, 214];
-  const tearMain = [46, 186, 255];
-  const tearGlow = [170, 236, 255];
+  const silver = [192, 200, 212];
+  const tearMain = [18, 158, 255];
+  const tearGlow = [165, 236, 255];
   const aa = 0.018;
   const cov = (sd) => clamp(0.5 - sd / aa, 0, 1);
 
@@ -226,282 +225,254 @@ function evalFaceDecal(u, v, skinCol, expression = "smile", faceMod = {}) {
   const seg = (ax, ay, bx, by, r) => paint(sdSeg2D(u, v, ax, ay, bx, by) - r, ink, 1.0);
   const ellipseSD = (px, py, rx, ry) => (Math.hypot(px / rx, py / ry) - 1.0) * Math.min(rx, ry);
 
-  // Optional custom acting brow override (e.g. subway acting beats)
-  const drawCustomBrows = (eyeX = 0.165, baseY = 0.37) => {
+  // Optional custom acting brow override (synced to exact official head.mesh planar UV space)
+  const drawCustomBrows = (eyeX = 0.22, baseY = 0.58) => {
     if (!browMode || browMode === "none") return false;
     if (browMode === "left-up-right-down" || browMode === "asymmetrical") {
-      seg(-eyeX - 0.09, baseY + 0.02, -eyeX + 0.08, baseY + 0.07, 0.018);
-      seg(eyeX - 0.08, baseY - 0.03, eyeX + 0.10, baseY + 0.01, 0.018);
+      seg(-eyeX - 0.11, baseY + 0.02, -eyeX + 0.095, baseY + 0.08, 0.022);
+      seg(eyeX - 0.095, baseY - 0.03, eyeX + 0.115, baseY + 0.015, 0.022);
     } else if (browMode === "right-up-left-down") {
-      seg(-eyeX - 0.10, baseY + 0.01, -eyeX + 0.08, baseY - 0.03, 0.018);
-      seg(eyeX - 0.08, baseY + 0.07, eyeX + 0.09, baseY + 0.02, 0.018);
+      seg(-eyeX - 0.115, baseY + 0.015, -eyeX + 0.095, baseY - 0.03, 0.022);
+      seg(eyeX - 0.095, baseY + 0.08, eyeX + 0.11, baseY + 0.02, 0.022);
     } else if (browMode === "furrowed") {
-      seg(-eyeX - 0.10, baseY + 0.04, -eyeX + 0.09, baseY - 0.05, 0.022);
-      seg(eyeX - 0.09, baseY - 0.05, eyeX + 0.10, baseY + 0.04, 0.022);
+      seg(-eyeX - 0.11, baseY + 0.045, -eyeX + 0.10, baseY - 0.055, 0.026);
+      seg(eyeX - 0.10, baseY - 0.055, eyeX + 0.11, baseY + 0.045, 0.026);
     } else if (browMode === "worried") {
-      seg(-eyeX - 0.10, baseY - 0.03, -eyeX + 0.08, baseY + 0.06, 0.018);
-      seg(eyeX - 0.08, baseY + 0.06, eyeX + 0.10, baseY - 0.03, 0.018);
+      seg(-eyeX - 0.11, baseY - 0.035, -eyeX + 0.095, baseY + 0.065, 0.022);
+      seg(eyeX - 0.095, baseY + 0.065, eyeX + 0.11, baseY - 0.035, 0.022);
     } else if (browMode === "raised") {
       for (const s of [-1, 1]) {
         const bx = u - s * eyeX;
-        const arch = baseY + 0.05 - bx * bx * 3.5;
-        paint(Math.max(Math.abs(v - arch) - 0.017, Math.abs(bx) - 0.09), ink, 1.0);
+        const arch = baseY + 0.05 - bx * bx * 3.0;
+        paint(Math.max(Math.abs(v - arch) - 0.020, Math.abs(bx) - 0.11), ink, 1.0);
       }
     } else if (browMode === "flat") {
-      seg(-eyeX - 0.09, baseY, -eyeX + 0.09, baseY, 0.018);
-      seg(eyeX - 0.09, baseY, eyeX + 0.09, baseY, 0.018);
+      seg(-eyeX - 0.11, baseY, -eyeX + 0.11, baseY, 0.022);
+      seg(eyeX - 0.11, baseY, eyeX + 0.11, baseY, 0.022);
     }
     return true;
   };
 
   if (expression === "man_face") {
-    // Classic Roblox Man Face: wide sculpted brows + eyelid creases + narrow almond-trapezoid white sclera eyes + flat smirk + long right cheek crease
     for (const s of [-1, 1]) {
-      // Sculpted thick dark eyebrow (inner corner lower, arched outer sweep)
-      seg(s * 0.09, 0.255, s * 0.34, 0.295, 0.026);
-      seg(s * 0.34, 0.295, s * 0.49, 0.240, 0.020);
-      // Fine parallel crease just below brow
-      seg(s * 0.12, 0.205, s * 0.36, 0.220, 0.008);
-      seg(s * 0.36, 0.220, s * 0.48, 0.180, 0.007);
-
-      // Narrow low-profile almond-trapezoid eye (wide, crisp black upper lash, white sclera, tucked dark iris)
-      const ex = (u - s * 0.275) * s; // +ex = outward toward temple
-      const ey = v - 0.105;
-      const topY = 0.052 - ex * ex * 1.4 - (ex > 0 ? ex * 0.08 : 0);
-      const botY = -0.046 + ex * ex * 0.8;
-      const dEye = Math.max(ey - topY, botY - ey, Math.abs(ex) - 0.145);
-      paint(dEye - 0.014, ink, 1.0);
+      seg(s * 0.11, 0.395, s * 0.42, 0.430, 0.030);
+      seg(s * 0.42, 0.430, s * 0.58, 0.370, 0.022);
+      seg(s * 0.13, 0.320, s * 0.44, 0.340, 0.010);
+      const ex = (u - s * 0.345) * s;
+      const ey = v - 0.215;
+      const topY = 0.062 - ex * ex * 0.95 - (ex > 0 ? ex * 0.07 : 0);
+      const botY = -0.056 + ex * ex * 0.55;
+      const dEye = Math.max(ey - topY, botY - ey, Math.abs(ex) - 0.175);
+      paint(dEye - 0.017, ink, 1.0);
       paint(dEye, white, 1.0);
-      // Heavy upper eyelid line
-      paint(Math.max(Math.abs(ey - topY) - 0.016, Math.abs(ex) - 0.155), ink, 1.0);
-      // Crisp dark iris tucked neatly under upper lid (tracks gazeX/gazeY)
-      const px = (u - s * 0.275) - gx * 0.045;
-      const py = ey - gy * 0.016 - 0.002;
-      paint(Math.max(dEye, ellipseSD(px, py, 0.048, 0.048)), ink, 1.0);
-      paint(Math.max(dEye, ellipseSD(px + 0.016, py - 0.015, 0.013, 0.013)), white, 0.90);
+      paint(Math.max(Math.abs(ey - topY) - 0.020, Math.abs(ex) - 0.188), ink, 1.0);
+      const px = (u - s * 0.345) - gx * 0.055;
+      const py = ey - gy * 0.018 - 0.002;
+      paint(Math.max(dEye, ellipseSD(px, py, 0.058, 0.056)), ink, 1.0);
+      paint(Math.max(dEye, ellipseSD(px + 0.018, py - 0.016, 0.016, 0.016)), white, 0.92);
     }
-    // Flat-to-upturned confident smirk + tiny vertical left stop-tick + iconic long curved right cheek crease!
-    const uM = clamp(u, -0.26, 0.29);
-    const mY = -0.345 + Math.max(0, uM + 0.10) * Math.max(0, uM + 0.10) * 0.62;
-    paint(Math.hypot(u - uM, v - mY) - 0.015, ink, 1.0);
-    seg(-0.265, -0.375, -0.260, -0.320, 0.012); // trademark left mouth corner tick
-    // Long curved right cheek dimple line
-    const dimT = clamp((v - (-0.42)) / 0.34, 0, 1);
-    const dimX = 0.33 + dimT * 0.115 + dimT * dimT * 0.02;
-    const dimY = -0.42 + dimT * 0.34;
-    paint(Math.hypot(u - dimX, v - dimY) - 0.011, ink, 0.92);
+    const uM = clamp(u, -0.34, 0.36);
+    const mY = -0.420 + Math.max(0, uM + 0.12) * Math.max(0, uM + 0.12) * 0.48;
+    paint(Math.hypot(u - uM, v - mY) - 0.022, ink, 1.0);
+    seg(-0.345, -0.460, -0.340, -0.380, 0.017);
+    const dimT = clamp((v - (-0.51)) / 0.36, 0, 1);
+    const dimX = 0.42 + dimT * 0.14 + dimT * dimT * 0.02;
+    const dimY = -0.51 + dimT * 0.36;
+    paint(Math.hypot(u - dimX, v - dimY) - 0.014, ink, 0.92);
     return col;
   }
 
   if (expression === "chill") {
     for (const s of [-1, 1]) {
-      const ex = u - (s * 0.165 + gx * 0.038);
-      const ey = v - (0.245 + gy * 0.022);
-      const dHalf = Math.max(ellipseSD(ex, ey, 0.070, 0.082), ey - 0.010);
-      const dLid = sdSeg2D(ex, ey, -0.082, 0.010, 0.082, 0.010) - 0.016;
+      const ex = u - (s * 0.175 + gx * 0.045);
+      const ey = v - (0.425 + gy * 0.025);
+      const dHalf = Math.max(ellipseSD(ex, ey, 0.072, 0.095), ey - 0.020);
+      const dLid = sdSeg2D(ex, ey, -0.082, 0.020, 0.082, 0.020) - 0.016;
       paint(Math.min(dHalf, dLid), ink, 1.0);
     }
-    drawCustomBrows(0.165, 0.38);
-    const uC = clamp(u, -0.36, 0.36);
-    const tC = uC / 0.36;
-    const topArc = -0.285 + tC * tC * 0.165;
-    const botArc = -0.395 + tC * tC * 0.275;
-    paint(Math.max(v - topArc, botArc - v, Math.abs(u) - 0.365), ink, 1.0);
+    drawCustomBrows(0.185, 0.56);
+    const uC = clamp(u, -0.38, 0.38);
+    const tC = uC / 0.38;
+    const topArc = -0.455 + tC * tC * 0.175;
+    const botArc = -0.570 + tC * tC * 0.290;
+    paint(Math.max(v - topArc, botArc - v, Math.abs(u) - 0.385), ink, 1.0);
     return col;
   }
 
   if (expression === "smirk") {
     for (const s of [-1, 1]) {
-      const ex = u - (s * 0.175 + gx * 0.040);
-      const ey = v - (0.225 + gy * 0.022);
-      const ang = s * 0.42;
+      const ex = u - (s * 0.165 + gx * 0.045);
+      const ey = v - (0.375 + gy * 0.025);
+      const ang = s * 0.44;
       const rx = Math.cos(ang) * ex - Math.sin(ang) * ey;
       const ry = Math.sin(ang) * ex + Math.cos(ang) * ey;
-      paint(ellipseSD(rx, ry, 0.056, 0.088), ink, 1.0);
+      paint(ellipseSD(rx, ry, 0.056, 0.092), ink, 1.0);
     }
-    if (!drawCustomBrows(0.175, 0.40)) {
-      const bl = u + 0.19;
-      paint(Math.max(Math.abs(v - (0.375 - bl * bl * 6.0)) - 0.020, Math.abs(bl) - 0.092), ink, 1.0);
-      const br = u - 0.19;
-      paint(Math.max(Math.abs(v - (0.425 + br * 0.18 - br * br * 3.6)) - 0.022, Math.abs(br) - 0.120), ink, 1.0);
+    if (!drawCustomBrows(0.18, 0.57)) {
+      const bl = u + 0.185;
+      paint(Math.max(Math.abs(v - (0.515 - bl * bl * 4.2)) - 0.022, Math.abs(bl) - 0.110), ink, 1.0);
+      const br = u - 0.185;
+      paint(Math.max(Math.abs(v - (0.575 + br * 0.20 - br * br * 3.0)) - 0.024, Math.abs(br) - 0.135), ink, 1.0);
     }
-    const uC = clamp(u, -0.34, 0.40);
-    const tC = (uC - 0.03) / 0.37;
-    const lift = uC * 0.24;
-    const topArc = -0.265 + lift + tC * tC * 0.165;
-    const botArc = -0.365 + lift + tC * tC * 0.265;
-    paint(Math.max(v - topArc, botArc - v, u < -0.345 ? -0.345 - u : u - 0.405), ink, 1.0);
+    const uC = clamp(u, -0.37, 0.39);
+    const tC = (uC - 0.02) / 0.38;
+    const lift = uC * 0.28;
+    const topArc = -0.385 + lift + tC * tC * 0.180;
+    const botArc = -0.485 + lift + tC * tC * 0.280;
+    paint(Math.max(v - topArc, botArc - v, u < -0.375 ? -0.375 - u : u - 0.395), ink, 1.0);
     return col;
   }
 
   if (expression === "grin") {
     for (const s of [-1, 1]) {
-      const ex = u - (s * 0.255 + gx * 0.044);
-      const ey = v - (0.205 + gy * 0.025);
-      paint(ellipseSD(ex, ey, 0.096, 0.160), ink, 1.0);
-      paint(ellipseSD(ex, ey, 0.086, 0.148), white, 1.0);
-      paint(ellipseSD(ex, ey - 0.005, 0.072, 0.128), ink, 1.0);
-      paint(ellipseSD(ex + 0.024, ey - 0.052, 0.018, 0.032), white, 0.94);
+      const ex = u - (s * 0.315 + gx * 0.048);
+      const ey = v - (0.285 + gy * 0.026);
+      paint(ellipseSD(ex, ey, 0.102, 0.182), ink, 1.0);
+      paint(ellipseSD(ex, ey, 0.090, 0.168), white, 1.0);
+      paint(ellipseSD(ex, ey - 0.008, 0.076, 0.148), ink, 1.0);
+      paint(ellipseSD(ex + 0.024, ey - 0.062, 0.020, 0.036), white, 0.96);
       if (!browMode || browMode === "none") {
-        const bx = u - s * 0.255;
-        paint(Math.max(Math.abs(v - (0.405 - bx * bx * 4.8)) - 0.018, Math.abs(bx) - 0.098), ink, 1.0);
+        const bx = u - s * 0.315;
+        paint(Math.max(Math.abs(v - (0.545 - bx * bx * 3.8)) - 0.020, Math.abs(bx) - 0.105), ink, 1.0);
       }
     }
-    drawCustomBrows(0.255, 0.43);
-    const uG = clamp(u, -0.39, 0.39);
-    const tG = uG / 0.39;
-    const topArc = -0.245 + tG * tG * 0.185;
-    const botArc = -0.405 + tG * tG * 0.345;
-    const dGrin = Math.max(v - topArc, botArc - v, Math.abs(u) - 0.395);
-    paint(dGrin - 0.020, ink, 1.0);
+    drawCustomBrows(0.315, 0.56);
+    const uG = clamp(u, -0.425, 0.425);
+    const tG = uG / 0.425;
+    const topArc = -0.395 + tG * tG * 0.175;
+    const botArc = -0.575 + tG * tG * 0.355;
+    const dGrin = Math.max(v - topArc, botArc - v, Math.abs(u) - 0.430);
+    paint(dGrin - 0.022, ink, 1.0);
     paint(dGrin, white, 1.0);
     paint(Math.max(dGrin, v - (botArc + 0.042)), silver, 0.72);
-    const uCh = clamp(u, -0.12, 0.12);
-    paint(Math.hypot(u - uCh, v - (-0.455 + uCh * uCh * 1.4)) - 0.010, ink, 0.75);
     return col;
   }
 
   if (expression === "deadpan") {
-    // Classic Roblox Stare / Suspicious Deadpan:
-    // Neutral -> iconic Stare (close-set narrow vertical black pills + slightly flared bold horizontal bar mouth!)
-    // Active side-eye gaze -> Suspicious half-lidded flat eyes with crisp gaze-tracking pupils!
-    const activeGaze = Math.hypot(gx, gy) > 0.15;
     for (const s of [-1, 1]) {
-      const ex = u - (s * 0.165 + gx * 0.042);
-      const ey = v - (0.235 + gy * 0.022);
-      if (activeGaze) {
-        // Suspicious half-lidded horizontal slit eyes with crisp shifting pupil
-        paint(sdSeg2D(ex, ey, -0.088, 0.018, 0.088, 0.018) - 0.018, ink, 1.0);
-        paint(Math.max(ellipseSD(ex - gx * 0.035, ey - 0.020, 0.048, 0.052), ey - 0.018), ink, 1.0);
-      } else {
-        paint(ellipseSD(ex, ey, 0.048, 0.106), ink, 1.0);
+      const ex = u - (s * 0.180 + gx * 0.065);
+      const ey = v - (0.415 + gy * 0.032);
+      paint(ellipseSD(ex, ey, 0.068, 0.135), ink, 1.0);
+      if (Math.hypot(gx, gy) > 0.15) {
+        paint(sdSeg2D(u - s * 0.180, v - 0.525, -0.105, 0.0, 0.105, 0.0) - 0.020, ink, 1.0);
       }
     }
-    drawCustomBrows(0.165, 0.38);
-    // Classic Roblox Stare slightly-flared horizontal bar mouth
-    const uS = clamp(u, -0.28, 0.28);
-    const barHalfH = 0.022 + (Math.abs(uS) / 0.28) * 0.012;
-    paint(Math.max(Math.abs(v + 0.285) - barHalfH, Math.abs(u) - 0.285), ink, 1.0);
+    drawCustomBrows(0.180, 0.58);
+    const uS = clamp(u, -0.385, 0.385);
+    const barHalfH = 0.044 + (Math.abs(uS) / 0.385) * 0.018;
+    paint(Math.max(Math.abs(v + 0.375) - barHalfH, Math.abs(u) - 0.390), ink, 1.0);
     return col;
   }
 
   if (expression === "sleepy") {
-    // Classic Roblox Err... / Suspicious tired commuter face: close-set heavy angled lids with dark pupils tucked beneath + tiny flat/downturned commuter mouth
     for (const s of [-1, 1]) {
-      const ex = u - (s * 0.165 + gx * 0.036);
-      const ey = v - (0.215 + gy * 0.020);
-      const lidSlope = s * ex * 0.18;
-      paint(Math.max(ellipseSD(ex - gx * 0.025, ey - 0.015, 0.056, 0.068), ey - (0.015 + lidSlope)), ink, 1.0);
-      paint(sdSeg2D(ex, ey, -0.092, 0.015 - s * 0.016, 0.092, 0.015 + s * 0.016) - 0.018, ink, 1.0);
+      const exC = u - s * 0.225;
+      const eyC = v - 0.255;
+      const dSclera = ellipseSD(exC, eyC, 0.115, 0.145);
+      const lidY = 0.090 - s * exC * 0.14;
+      const dOpen = Math.max(dSclera, eyC - lidY);
+      paint(dOpen - 0.022, ink, 1.0);
+      paint(dOpen, white, 1.0);
+      paint(sdSeg2D(exC, eyC, -0.125, lidY + s * 0.016, 0.125, lidY - s * 0.016) - 0.022, ink, 1.0);
+      const px = exC - gx * 0.058;
+      const py = eyC - gy * 0.042 + 0.010;
+      paint(Math.max(dOpen, ellipseSD(px, py, 0.054, 0.062)), ink, 1.0);
     }
-    drawCustomBrows(0.165, 0.35);
-    const uE = clamp(u, -0.095, 0.095);
-    paint(Math.hypot(u - uE, v - (-0.215 - uE * uE * 3.8)) - 0.019, ink, 1.0);
+    drawCustomBrows(0.225, 0.48);
+    const uE = clamp(u, -0.175, 0.175);
+    paint(Math.hypot(u - uE, v - (-0.310 - uE * uE * 1.1)) - 0.028, ink, 1.0);
     return col;
   }
 
   if (expression === "shocked") {
-    // Authentic Classic Roblox Shocked: close-set vertical black ovals with thin upper & lower stress brackets + bell-shaped open black mouth with white lower teeth bar!
     for (const s of [-1, 1]) {
-      const ex = u - (s * 0.160 + gx * 0.048);
-      const ey = v - (0.215 + gy * 0.032);
-      paint(ellipseSD(ex, ey, 0.052, 0.102), ink, 1.0);
-      // Subtle classic Roblox lower stress bracket under each eye
-      const lx = u - s * 0.160;
-      paint(Math.max(Math.abs(v - (0.078 + lx * lx * 4.5)) - 0.010, Math.abs(lx) - 0.055), ink, 0.85);
+      const ex = u - (s * 0.195 + gx * 0.052);
+      const ey = v - (0.345 + gy * 0.032);
+      paint(ellipseSD(ex, ey, 0.072, 0.142), ink, 1.0);
+      const lx = u - s * 0.195;
+      paint(Math.max(Math.abs(v - (0.160 + lx * lx * 3.8)) - 0.014, Math.abs(lx) - 0.070), ink, 0.85);
       if (!browMode || browMode === "none") {
-        paint(Math.max(Math.abs(v - (0.375 - lx * lx * 5.0)) - 0.016, Math.abs(lx) - 0.072), ink, 1.0);
+        paint(Math.max(Math.abs(v - (0.575 - lx * lx * 3.8)) - 0.024, Math.abs(lx) - 0.098), ink, 1.0);
       }
     }
-    drawCustomBrows(0.160, 0.39);
-    // Bell-shaped open black gasp mouth with crisp white lower teeth edge!
-    const my = v + 0.365;
-    const dBell = Math.max(ellipseSD(u, my, 0.210, 0.245), -my);
-    paint(dBell - 0.014, ink, 1.0);
-    // White bottom teeth sliver inside bell base
-    const dTeeth = Math.max(dBell + 0.022, my - 0.055, 0.012 - my);
+    drawCustomBrows(0.195, 0.58);
+    const my = v + 0.545;
+    const dBell = Math.max(ellipseSD(u, my, 0.255, 0.365), -my);
+    paint(dBell - 0.020, ink, 1.0);
+    const dTeeth = Math.max(dBell + 0.028, my - 0.080, 0.018 - my);
     paint(dTeeth, white, 1.0);
     return col;
   }
 
   if (expression === "tears") {
-    // Authentic Classic Roblox Crybaby: close-set vertical black ovals + worried thin brows + organic cyan tear rivulets from outer eye corners + thick trembling black frown!
     for (const s of [-1, 1]) {
-      // Streaming teardrop rivulets from outer lower eye corner
-      const tx = u - s * (0.205 + Math.sin(v * 22.0) * 0.015);
-      if (v < 0.14 && v > -0.22) {
-        const wTear = mix(0.016, 0.036, clamp((0.14 - v) / 0.34, 0, 1));
-        paint(Math.abs(tx) - wTear, tearMain, 0.95);
-        paint(Math.abs(tx + s * 0.008) - wTear * 0.35, tearGlow, 0.85);
+      const tx = u - s * (0.245 + Math.sin(v * 16.0) * 0.018);
+      if (v < 0.24 && v > -0.08) {
+        const wTear = mix(0.026, 0.048, clamp((0.24 - v) / 0.32, 0, 1));
+        paint(Math.abs(tx) - wTear, tearMain, 0.98);
+        paint(Math.abs(tx + s * 0.010) - wTear * 0.36, tearGlow, 0.88);
       }
-      // Small lower falling teardrop droplet
-      paint(ellipseSD(u - s * 0.22, v + 0.26, 0.022, 0.036), tearMain, 0.92);
-
-      const ex = u - (s * 0.155 + gx * 0.036);
-      const ey = v - (0.215 + gy * 0.020);
-      paint(ellipseSD(ex, ey, 0.052, 0.100), ink, 1.0);
+      paint(ellipseSD(u - s * 0.265, v + 0.14, 0.028, 0.045), tearMain, 0.96);
+      const ex = u - (s * 0.185 + gx * 0.040);
+      const ey = v - (0.370 + gy * 0.022);
+      const ang = -s * 0.16;
+      const rx = Math.cos(ang) * ex - Math.sin(ang) * ey;
+      const ry = Math.sin(ang) * ex + Math.cos(ang) * ey;
+      paint(ellipseSD(rx, ry, 0.072, 0.140), ink, 1.0);
     }
-    if (!drawCustomBrows(0.155, 0.36)) {
-      seg(-0.245, 0.320, -0.095, 0.395, 0.016);
-      seg(0.095, 0.395, 0.245, 0.320, 0.016);
+    if (!drawCustomBrows(0.185, 0.57)) {
+      seg(-0.310, 0.515, -0.105, 0.610, 0.024);
+      seg(0.105, 0.610, 0.310, 0.515, 0.024);
     }
-    // Thick trembling bean-shaped black frown mouth
-    const uF = clamp(u, -0.23, 0.23);
-    const fY = -0.275 - uF * uF * 1.45;
-    paint(Math.hypot(u - uF, v - fY) - 0.068, ink, 1.0);
+    const uF = clamp(u, -0.265, 0.265);
+    const fY = -0.325 - uF * uF * 1.45;
+    paint(Math.hypot(u - uF, v - fY) - 0.095, ink, 1.0);
     return col;
   }
 
   if (expression === "angry" || expression === "slam") {
-    // Authentic Classic Roblox Meanie / Angry: bold center V-chevron brow + close tilted eyes + sharp snarl mouth with single white triangular fang!
-    if (!drawCustomBrows(0.185, 0.35)) {
-      // Iconic bold center V-chevron between eyes
-      seg(-0.105, 0.375, 0.0, 0.185, 0.026);
-      seg(0.0, 0.185, 0.105, 0.375, 0.026);
+    if (!drawCustomBrows(0.24, 0.56)) {
+      seg(-0.145, 0.580, 0.0, 0.280, 0.044);
+      seg(0.0, 0.280, 0.145, 0.580, 0.044);
     }
     for (const s of [-1, 1]) {
-      const ex = u - (s * 0.195 + gx * 0.032);
-      const ey = v - (0.205 + gy * 0.018);
-      paint(ellipseSD(ex, ey, 0.056, 0.048), ink, 1.0);
+      const ex = u - (s * 0.255 + gx * 0.040);
+      const ey = v - (0.315 + gy * 0.022);
+      paint(ellipseSD(ex, ey, 0.090, 0.080), ink, 1.0);
     }
-    // Flat snarl line + sharp triangular white tooth poking up on right
-    const uA = clamp(u, -0.28, 0.28);
-    paint(Math.hypot(u - uA, v - (-0.340 + Math.cos(uA * 5.0) * 0.018)) - 0.020, ink, 1.0);
-    // Sharp white fang triangle on right side of snarl (u in [0.11, 0.26], v in [-0.34, -0.14])
-    const fangTop = -0.145 - Math.abs(u - 0.205) * 2.55;
-    const dFang = Math.max(v - fangTop, -0.345 - v, 0.115 - u, u - 0.265);
-    paint(dFang - 0.018, ink, 1.0);
+    const uA = clamp(u, -0.36, 0.36);
+    paint(Math.hypot(u - uA, v - (-0.420 + Math.cos(uA * 3.5) * 0.018)) - 0.034, ink, 1.0);
+    const fangTop = -0.145 - Math.abs(u - 0.255) * 2.25;
+    const dFang = Math.max(v - fangTop, -0.430 - v, 0.135 - u, u - 0.340);
+    paint(dFang - 0.026, ink, 1.0);
     paint(dFang, white, 1.0);
     return col;
   }
 
   if (expression === "dizzy") {
-    // Authentic Classic Roblox Dizzy Face: two asymmetrical touching big black circle eyes right in the center with offset white dots + wavy squiggle mouth!
-    const dLeft = ellipseSD(u + 0.115, v - 0.205, 0.115, 0.115);
-    const dRight = ellipseSD(u - 0.125, v - 0.205, 0.105, 0.105);
+    const dLeft = ellipseSD(u + 0.175, v - 0.420, 0.165, 0.165);
+    const dRight = ellipseSD(u - 0.155, v - 0.420, 0.155, 0.155);
     paint(Math.min(dLeft, dRight), ink, 1.0);
-    // Asymmetrical googly white dots (left eye lower-right, right eye upper-left!)
-    paint(ellipseSD(u + 0.085, v - 0.165, 0.028, 0.028), white, 1.0);
-    paint(ellipseSD(u - 0.105, v - 0.245, 0.026, 0.026), white, 1.0);
-    drawCustomBrows(0.15, 0.39);
-    // Wavy squiggle line mouth
-    const uD = clamp(u, -0.26, 0.26);
-    const wv = -0.260 + Math.sin(uD * 13.5) * 0.024;
-    paint(Math.hypot(u - uD, v - wv) - 0.020, ink, 1.0);
+    paint(ellipseSD(u + 0.125, v - 0.370, 0.046, 0.046), white, 1.0);
+    paint(ellipseSD(u - 0.120, v - 0.475, 0.042, 0.042), white, 1.0);
+    drawCustomBrows(0.22, 0.62);
+    const uD = clamp(u, -0.36, 0.34);
+    const wv = -0.225 + Math.sin(uD * 9.2) * 0.036;
+    paint(Math.hypot(u - uD, v - wv) - 0.032, ink, 1.0);
     return col;
   }
 
-  // Default: Authentic Classic Roblox Smile (`:)` — 144075659): bold close-set tall vertical black pill eyes + bold deep U-smile!
+  // Exact Classic Roblox Smile (`:)`): tall close-set vertical black ovals + deep narrow U-smile
   for (const s of [-1, 1]) {
-    const ex = u - (s * 0.165 + gx * 0.045);
-    const ey = v - (0.245 + gy * 0.025);
-    paint(ellipseSD(ex, ey, 0.058, 0.132), ink, 1.0);
+    const ex = u - (s * 0.175 + gx * 0.050);
+    const ey = v - (0.420 + gy * 0.026);
+    paint(ellipseSD(ex, ey, 0.064, 0.128), ink, 1.0);
   }
-  drawCustomBrows(0.165, 0.43);
-  const uS = clamp(u, -0.340, 0.340);
-  const tS = uS / 0.340;
-  const deepU = -0.405 + Math.pow(Math.abs(tS), 2.15) * 0.315;
-  paint(Math.hypot(u - uS, v - deepU) - 0.034, ink, 1.0);
+  drawCustomBrows(0.175, 0.58);
+  const uS = clamp(u, -0.375, 0.375);
+  const tS = uS / 0.375;
+  const deepU = -0.555 + Math.pow(Math.abs(tS), 2.15) * 0.345;
+  paint(Math.hypot(u - uS, v - deepU) - 0.042, ink, 1.0);
   return col;
 }
 
@@ -714,14 +685,14 @@ function getCastPreset(theme = "theo") {
   };
 }
 
-// ---------- Faceted Low-Poly Roblox Hair (Pal Hair / Swept UGC / Twin-Tails) ----------
+// ---------- Cohesive Chunky Roblox Hair (Pal Hair / Swept UGC / Twin-Tails) ----------
 function evalHairSDF(pHead, style, baseColor, driftMode) {
   if (!style || style === "bald" || driftMode !== "none") return { d: 1e9, color: baseColor };
-  const dBound = len3(pHead) - 0.44;
+  const dBound = len3(pHead) - 0.48;
   if (dBound > 0.08) return { d: dBound, color: baseColor };
 
-  const hiCol = scaleRGB(baseColor, 1.15);
-  const loCol = scaleRGB(baseColor, 0.78);
+  const hiCol = scaleRGB(baseColor, 1.12);
+  const loCol = scaleRGB(baseColor, 0.84);
   let bestD = 1e9;
   let bestCol = baseColor;
   const addPart = (d, col = baseColor) => {
@@ -730,74 +701,42 @@ function evalHairSDF(pHead, style, baseColor, driftMode) {
       bestCol = col;
     }
   };
+  const addChunk = (pos, halfSz, rx = 0, ry = 0, rz = 0, bev = 0.024, col = baseColor) => {
+    let q = sub3(pHead, pos);
+    if (ry) q = rotY(q, -ry);
+    if (rx) q = rotX(q, -rx);
+    if (rz) q = rotZ(q, -rz);
+    addPart(sdRoundBox(q, halfSz, bev), col);
+  };
 
-  // Snug sculpted scalp dome wrapping the crown & back of the barrel head (stops cleanly above brow & cheek line)
-  const dShell = sdRobloxHead(sub3(pHead, v3(0, 0.024, -0.012)), 0.214, 0.092, 0.208, 0.012);
-  // Cut away front face window cleanly above the eyebrows; keep side hair above ear level
-  const frontCut = -(pHead.y - 0.125 + pHead.z * 0.22);
-  const sideCut = Math.max(-(pHead.y - 0.035), pHead.z - (-0.04));
-  const dCrown = Math.max(dShell, Math.min(frontCut, sideCut));
-  const rib = Math.sin(pHead.x * 42 + pHead.z * 14) > 0.25 ? hiCol : baseColor;
-  addPart(dCrown, rib);
+  // Solid full-coverage Roblox hair cap & back (matches exact official ra=0.2125, h=0.2125, rb=0.10625 head!)
+  addChunk(v3(0, 0.184, -0.018), v3(0.224, 0.066, 0.221), 0, 0, 0, 0.048, baseColor);
+  addChunk(v3(0, 0.038, -0.145), v3(0.220, 0.150, 0.091), 0, 0, 0, 0.032, loCol);
 
   if (style === "bacon") {
-    // Authentic Roblox Pal Hair ("Bacon Hair", ref 63690008): center-parted arched wavy strips sweeping over crown & draping both sides!
-    const strips = [
-      // Center-parted front arches curving outward & down left/right temples
-      [v3(-0.008, 0.235, 0.13), v3(-0.125, 0.268, 0.195), 0.052, 0.056, 0.026, 0.032, v3(0, 0.3, 1), hiCol],
-      [v3(-0.125, 0.268, 0.195), v3(-0.225, 0.175, 0.165), 0.056, 0.044, 0.030, 0.022, v3(-0.4, 0.2, 1), baseColor],
-      [v3(-0.225, 0.175, 0.165), v3(-0.242, 0.025, 0.120), 0.044, 0.018, 0.022, 0.010, v3(-1, 0, 0.4), loCol],
-      [v3(0.008, 0.238, 0.13), v3(0.135, 0.272, 0.195), 0.054, 0.058, 0.026, 0.032, v3(0, 0.3, 1), hiCol],
-      [v3(0.135, 0.272, 0.195), v3(0.235, 0.175, 0.160), 0.058, 0.046, 0.030, 0.022, v3(0.4, 0.2, 1), baseColor],
-      [v3(0.235, 0.175, 0.160), v3(0.250, 0.020, 0.115), 0.046, 0.018, 0.022, 0.010, v3(1, 0, 0.4), loCol],
-      // Iconic voluminous crown waves & outer flaring side bacon strips
-      [v3(-0.12, 0.225, 0.06), v3(-0.24, 0.295, -0.10), 0.064, 0.036, 0.034, 0.018, v3(-0.3, 1, 0.2), loCol],
-      [v3(0.00, 0.238, 0.08), v3(0.00, 0.322, -0.14), 0.072, 0.040, 0.038, 0.020, v3(0, 1, 0.2), hiCol],
-      [v3(0.12, 0.225, 0.06), v3(0.24, 0.295, -0.10), 0.064, 0.036, 0.034, 0.018, v3(0.3, 1, 0.2), loCol],
-      [v3(-0.22, 0.195, 0.04), v3(-0.285, -0.02, 0.02), 0.056, 0.020, 0.028, 0.011, v3(-1, 0.1, 0.2), hiCol],
-      [v3(0.22, 0.195, 0.04), v3(0.285, -0.02, 0.02), 0.056, 0.020, 0.028, 0.011, v3(1, 0.1, 0.2), hiCol],
-      [v3(0.0, 0.16, -0.16), v3(0.0, -0.11, -0.23), 0.078, 0.028, 0.028, 0.012, v3(0, 0, -1), baseColor]
-    ];
-    for (const [a, b, w1, w2, t1, t2, ref, col] of strips) {
-      addPart(sdHairWedge(pHead, a, b, w1, w2, t1, t2, ref, 0.006), col);
-    }
+    addChunk(v3(-0.115, 0.178, 0.138), v3(0.110, 0.048, 0.072), 0.14, 0.16, 0, 0.025, hiCol);
+    addChunk(v3(0.015, 0.192, 0.146), v3(0.108, 0.050, 0.078), 0.12, -0.08, 0, 0.025, baseColor);
+    addChunk(v3(0.125, 0.172, 0.132), v3(0.105, 0.046, 0.071), 0.14, -0.18, 0, 0.025, hiCol);
+    addChunk(v3(-0.135, 0.250, -0.015), v3(0.082, 0.046, 0.178), -0.18, 0.12, 0.12, 0.024, loCol);
+    addChunk(v3(0.005, 0.264, -0.010), v3(0.088, 0.050, 0.188), -0.16, 0, 0, 0.026, hiCol);
+    addChunk(v3(0.140, 0.248, -0.015), v3(0.082, 0.046, 0.178), -0.18, -0.12, -0.12, 0.024, loCol);
+    addChunk(v3(-0.220, 0.085, 0.005), v3(0.046, 0.122, 0.115), 0, 0, -0.08, 0.024, baseColor);
+    addChunk(v3(0.220, 0.085, 0.005), v3(0.046, 0.122, 0.115), 0, 0, 0.08, 0.024, baseColor);
   } else if (style === "messy") {
-    // Modern Roblox UGC layered side-swept hair (sharp tapered locks, clean upper temples)
-    const locks = [
-      // Asymmetric diagonal swept bangs (parted left -> sweeping right cleanly above brows)
-      [v3(-0.15, 0.212, 0.10), v3(-0.02, 0.122, 0.228), 0.054, 0.012, 0.024, 0.007, v3(0, 0.25, 1), hiCol],
-      [v3(-0.04, 0.224, 0.11), v3(0.09, 0.118, 0.232), 0.058, 0.012, 0.026, 0.008, v3(0, 0.25, 1), baseColor],
-      [v3(0.07, 0.218, 0.10), v3(0.19, 0.130, 0.210), 0.048, 0.012, 0.022, 0.007, v3(0.2, 0.2, 1), hiCol],
-      [v3(-0.18, 0.200, 0.08), v3(-0.16, 0.118, 0.212), 0.038, 0.010, 0.020, 0.007, v3(-0.3, 0.1, 1), loCol],
-      // Sculpted crown volume spikes
-      [v3(-0.09, 0.215, 0.02), v3(0.03, 0.278, -0.05), 0.068, 0.020, 0.028, 0.011, v3(0, 1, 0.1), hiCol],
-      [v3(0.06, 0.215, 0.01), v3(0.16, 0.264, -0.09), 0.056, 0.018, 0.025, 0.010, v3(0.2, 1, 0), baseColor],
-      // Clean short tapered temple tufts (stop at mid-cheek so Front 0 deg stays clean)
-      [v3(-0.205, 0.145, 0.02), v3(-0.218, 0.025, 0.055), 0.032, 0.008, 0.016, 0.006, v3(-1, 0, 0.2), loCol],
-      [v3(0.205, 0.145, 0.02), v3(0.218, 0.025, 0.055), 0.032, 0.008, 0.016, 0.006, v3(1, 0, 0.2), loCol],
-      // Layered back nape tufts
-      [v3(-0.12, 0.08, -0.17), v3(-0.15, -0.08, -0.20), 0.050, 0.015, 0.022, 0.008, v3(-0.3, 0, -1), loCol],
-      [v3(0.12, 0.08, -0.17), v3(0.15, -0.08, -0.20), 0.050, 0.015, 0.022, 0.008, v3(0.3, 0, -1), loCol]
-    ];
-    for (const [a, b, w1, w2, t1, t2, ref, col] of locks) {
-      addPart(sdHairWedge(pHead, a, b, w1, w2, t1, t2, ref, 0.006), col);
-    }
+    addChunk(v3(-0.115, 0.184, 0.142), v3(0.112, 0.045, 0.071), 0.12, 0.14, 0, 0.024, hiCol);
+    addChunk(v3(0.035, 0.190, 0.150), v3(0.115, 0.048, 0.074), 0.14, -0.10, 0, 0.024, baseColor);
+    addChunk(v3(0.145, 0.174, 0.128), v3(0.090, 0.043, 0.067), 0.10, -0.20, 0, 0.023, hiCol);
+    addChunk(v3(-0.045, 0.252, 0.022), v3(0.125, 0.043, 0.145), -0.12, 0.10, 0.08, 0.026, hiCol);
+    addChunk(v3(0.105, 0.244, -0.020), v3(0.108, 0.040, 0.135), -0.14, -0.12, -0.10, 0.024, baseColor);
+    addChunk(v3(-0.216, 0.084, 0.012), v3(0.040, 0.098, 0.100), 0, 0, -0.04, 0.022, loCol);
+    addChunk(v3(0.216, 0.084, 0.012), v3(0.040, 0.098, 0.100), 0, 0, 0.04, 0.022, loCol);
   } else if (style === "pigtails") {
-    // Parted UGC bangs + sculpted faceted twin-tails with tapered tips
-    const locks = [
-      [v3(-0.02, 0.212, 0.12), v3(-0.16, 0.105, 0.218), 0.052, 0.012, 0.022, 0.007, v3(-0.2, 0.2, 1), hiCol],
-      [v3(0.02, 0.212, 0.12), v3(0.16, 0.105, 0.218), 0.052, 0.012, 0.022, 0.007, v3(0.2, 0.2, 1), hiCol],
-      [v3(-0.20, 0.13, 0.06), v3(-0.215, -0.06, 0.095), 0.032, 0.008, 0.016, 0.006, v3(-1, 0, 0.2), baseColor],
-      [v3(0.20, 0.13, 0.06), v3(0.215, -0.06, 0.095), 0.032, 0.008, 0.016, 0.006, v3(1, 0, 0.2), baseColor],
-      // Left & right flared multi-blade twin-tails
-      [v3(-0.22, 0.12, -0.02), v3(-0.33, -0.17, -0.02), 0.056, 0.014, 0.034, 0.010, v3(-0.8, 0, 0.6), baseColor],
-      [v3(-0.22, 0.11, -0.04), v3(-0.37, -0.13, -0.08), 0.046, 0.012, 0.028, 0.009, v3(-0.8, 0, -0.6), loCol],
-      [v3(0.22, 0.12, -0.02), v3(0.33, -0.17, -0.02), 0.056, 0.014, 0.034, 0.010, v3(0.8, 0, 0.6), baseColor],
-      [v3(0.22, 0.11, -0.04), v3(0.37, -0.13, -0.08), 0.046, 0.012, 0.028, 0.009, v3(0.8, 0, -0.6), loCol]
-    ];
-    for (const [a, b, w1, w2, t1, t2, ref, col] of locks) {
-      addPart(sdHairWedge(pHead, a, b, w1, w2, t1, t2, ref, 0.007), col);
-    }
+    addChunk(v3(-0.105, 0.176, 0.140), v3(0.115, 0.045, 0.070), 0.12, 0.14, 0, 0.024, hiCol);
+    addChunk(v3(0.105, 0.176, 0.140), v3(0.115, 0.045, 0.070), 0.12, -0.14, 0, 0.024, hiCol);
+    addChunk(v3(-0.214, 0.062, 0.020), v3(0.039, 0.108, 0.091), 0, 0, -0.05, 0.020, baseColor);
+    addChunk(v3(0.214, 0.062, 0.020), v3(0.039, 0.108, 0.091), 0, 0, 0.05, 0.020, baseColor);
+    addChunk(v3(-0.295, -0.010, -0.025), v3(0.058, 0.155, 0.062), 0.05, 0, 0.26, 0.032, baseColor);
+    addChunk(v3(0.295, -0.010, -0.025), v3(0.058, 0.155, 0.062), 0.05, 0, -0.26, 0.032, baseColor);
   }
   return { d: bestD, color: bestCol };
 }
@@ -1140,8 +1079,8 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
   }
 
   const hit = new SceneHit();
-  // Crisp Roblox Studio SmoothPlastic micro-bevel (~1.6% of stud, sharp planar R6/R15 silhouette!)
-  const bevel = driftMode === "minecraft-voxel" ? 0.002 : 0.006;
+  // Official Roblox R6 limb chamfer: 0.065 studs (=0.022 world units) crisp plastic catchlight
+  const bevel = driftMode === "minecraft-voxel" ? 0.002 : 0.020;
 
   const pWaist = rotX(sub3(p, v3(0, -0.16, 0)), -waistPitch);
   const pUpper = add3(pWaist, v3(0, -0.16, 0));
@@ -1184,12 +1123,13 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
   // 2. Internal hidden neck socket (keeps head flush on torso with zero thin Lego peg gap!)
   hit.add(sdRoundedCylinder(sub3(pUpper, v3(0, 0.522, 0)), 0.105, 0.012, 0.026), pal.skin, 0.30, 4);
 
-  // 3. Head: Canonical Roblox SpecialMesh sleek slightly-tall cylinder seated flush on torso
-  const pHeadLocal = rotY(rotX(sub3(pUpper, v3(0, 0.726, 0)), -headPitch), -headYaw);
+  // 3. Head: Exact official Roblox head.mesh (Scale=1.25 -> 2R=1.25 studs, rb=R/2=0.10625, bulge=0.0)
+  //    seated via Neck Motor6D at torso_top + 0.50 studs (= pUpper + 0.690), sinking 0.125 studs flush into torso!
+  const pHeadLocal = rotY(rotX(sub3(pUpper, v3(0, 0.690, 0)), -headPitch), -headYaw);
   const dHead =
     driftMode === "minecraft-voxel"
       ? sdRoundBox(pHeadLocal, v3(0.22, 0.22, 0.22), 0.002)
-      : sdRobloxHead(pHeadLocal, 0.184, 0.054, 0.210, 0.006);
+      : sdRobloxHead(pHeadLocal, 0.2125, 0.10625, 0.2125, 0.0);
 
   if (dHead < hit.d) {
     let hCol = pal.skin;
@@ -1201,20 +1141,17 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
         hCol = [hCol[0] - 32, hCol[1] - 32, hCol[2] - 24];
       }
     }
-    if (dHead < 0.015 && pHeadLocal.z > 0.02) {
-      // Authentic Roblox Head SpecialMesh front decal UV span (~+-46 deg azimuth, ~94% height)
-      const az = Math.atan2(pHeadLocal.x, pHeadLocal.z);
-      if (Math.abs(az) < 1.02) {
-        const u = az / 0.84;
-        const v = pHeadLocal.y / 0.198;
-        hCol = evalFaceDecal(u, v, hCol, expression, { gazeX, gazeY, brows });
-      }
+    if (dHead < 0.015 && pHeadLocal.z > 0.02 && Math.abs(pHeadLocal.x) <= pHeadLocal.z * 1.05) {
+      // Exact official head.mesh front-quadrant (|azimuth| <= 45 deg) orthographic planar face-decal UV!
+      const u = pHeadLocal.x / 0.2125;
+      const v = pHeadLocal.y / 0.2125;
+      hCol = evalFaceDecal(u, v, hCol, expression, { gazeX, gazeY, brows });
     }
     hit.add(dHead, hCol, 0.26, 4);
   }
 
   if (driftMode === "human-fingers") {
-    hit.add(sdRoundBox(sub3(pHeadLocal, v3(0, 0.0, 0.23)), v3(0.036, 0.056, 0.072), 0.02), [235, 165, 130], 0.35, 4);
+    hit.add(sdRoundBox(sub3(pHeadLocal, v3(0, 0.0, 0.24)), v3(0.036, 0.056, 0.072), 0.02), [235, 165, 130], 0.35, 4);
   }
   if (driftMode === "lego-studs") {
     const dStud = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.238, 0)), 0.110, 0.012, 0.062);
@@ -1226,51 +1163,52 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
   if (driftMode === "none") {
     if (pal.hairColor) {
       const hairRes = evalHairSDF(pHeadLocal, pal.hairStyle, pal.hairColor, driftMode);
-      hit.add(hairRes.d, hairRes.color, 0.32, 5);
+      hit.add(hairRes.d, hairRes.color, 0.36, 5);
       if (pal.hairStyle === "pigtails") {
-        const dTieL = sdRoundedCylinder(rotZ(sub3(pHeadLocal, v3(-0.22, 0.12, -0.02)), Math.PI / 2), 0.042, 0.008, 0.016);
-        const dTieR = sdRoundedCylinder(rotZ(sub3(pHeadLocal, v3(0.22, 0.12, -0.02)), Math.PI / 2), 0.042, 0.008, 0.016);
+        const dTieL = sdRoundedCylinder(rotZ(sub3(pHeadLocal, v3(-0.245, 0.115, -0.02)), Math.PI / 2), 0.046, 0.008, 0.018);
+        const dTieR = sdRoundedCylinder(rotZ(sub3(pHeadLocal, v3(0.245, 0.115, -0.02)), Math.PI / 2), 0.046, 0.008, 0.018);
         hit.add(Math.min(dTieL, dTieR), [244, 114, 182], 0.22, 5);
       }
     }
     if (pal.hat === "cap_red") {
-      const dDome = sdRobloxHead(sub3(pHeadLocal, v3(0, 0.144, -0.005)), 0.214, 0.078, 0.105, 0.010);
-      const dCut = Math.max(dDome, -(pHeadLocal.y - 0.110));
-      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.118, 0.195)), 0.10), v3(0.172, 0.014, 0.115), 0.008);
-      const dBtn = sdSphere(sub3(pHeadLocal, v3(0, 0.252, -0.005)), 0.018);
+      const dDome = sdRobloxHead(sub3(pHeadLocal, v3(0, 0.150, -0.005)), 0.236, 0.082, 0.105, 0.008);
+      const dCut = Math.max(dDome, -(pHeadLocal.y - 0.122));
+      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.128, 0.215)), 0.10), v3(0.186, 0.014, 0.125), 0.008);
+      const dBtn = sdSphere(sub3(pHeadLocal, v3(0, 0.260, -0.005)), 0.018);
       hit.add(Math.min(dCut, dBrim, dBtn), [220, 38, 38], 0.28, 5);
     } else if (pal.hat === "hardhat_yellow") {
       const dDome = Math.max(
-        sdRobloxHead(sub3(pHeadLocal, v3(0, 0.152, 0)), 0.222, 0.084, 0.108, 0.010),
-        -(pHeadLocal.y - 0.112)
+        sdRobloxHead(sub3(pHeadLocal, v3(0, 0.156, 0)), 0.234, 0.084, 0.106, 0.008),
+        -(pHeadLocal.y - 0.120)
       );
-      const dRidge = sdRoundBox(sub3(pHeadLocal, v3(0, 0.258, 0)), v3(0.032, 0.022, 0.190), 0.008);
-      const dBrim = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.115, 0.034)), 0.254, 0.012, 0.013);
-      hit.add(Math.min(dDome, dRidge, dBrim), [244, 192, 24], 0.18, 5);
+      const dRidge = sdRoundBox(sub3(pHeadLocal, v3(0, 0.262, 0)), v3(0.030, 0.022, 0.195), 0.008);
+      const dBrim = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.128, 0.024)), 0.254, 0.012, 0.016);
+      hit.add(dDome, [246, 198, 36], 0.20, 5);
+      hit.add(Math.min(dRidge, dBrim), [42, 178, 240], 0.18, 5);
     } else if (pal.hat === "crown") {
       const dBase = Math.max(
-        sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.230, 0.005)), 0.140, 0.010, 0.030),
-        -sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.240, 0.005)), 0.110, 0.006, 0.048)
+        sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.245, 0.005)), 0.150, 0.010, 0.030),
+        -sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.255, 0.005)), 0.120, 0.006, 0.048)
       );
       let dSpikes = dBase;
       for (let k = 0; k < 5; k++) {
         const a = (k * Math.PI * 2) / 5 + Math.PI / 2;
-        const bx = Math.cos(a) * 0.124;
-        const bz = Math.sin(a) * 0.124 + 0.005;
-        dSpikes = Math.min(dSpikes, sdHairWedge(pHeadLocal, v3(bx, 0.235, bz), v3(bx * 1.05, 0.315, bz * 1.05), 0.030, 0.006, 0.014, 0.006, v3(bx, 0, bz), 0.004));
+        const bx = Math.cos(a) * 0.134;
+        const bz = Math.sin(a) * 0.134 + 0.005;
+        dSpikes = Math.min(dSpikes, sdHairWedge(pHeadLocal, v3(bx, 0.250, bz), v3(bx * 1.05, 0.330, bz * 1.05), 0.032, 0.006, 0.014, 0.006, v3(bx, 0, bz), 0.004));
       }
       hit.add(dSpikes, [250, 204, 21], 0.14, 5);
     } else if (pal.hat === "toque_white") {
-      const dBand = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.180, 0)), 0.210, 0.014, 0.056);
-      const dPuff = sdRobloxHead(sub3(pHeadLocal, v3(0, 0.290, 0)), 0.240, 0.085, 0.105, 0.016);
+      const dBand = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.185, 0)), 0.228, 0.014, 0.056);
+      const dPuff = sdRobloxHead(sub3(pHeadLocal, v3(0, 0.295, 0)), 0.260, 0.085, 0.105, 0.016);
       hit.add(Math.min(dBand, dPuff), [254, 254, 254], 0.26, 5);
     } else if (pal.hat === "cap_navy") {
       const dDome = Math.max(
-        sdRobloxHead(sub3(pHeadLocal, v3(0, 0.145, -0.005)), 0.216, 0.076, 0.104, 0.010),
-        -(pHeadLocal.y - 0.110)
+        sdRobloxHead(sub3(pHeadLocal, v3(0, 0.150, -0.005)), 0.238, 0.078, 0.104, 0.008),
+        -(pHeadLocal.y - 0.122)
       );
-      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.116, 0.195)), 0.12), v3(0.172, 0.014, 0.115), 0.008);
-      const dBadge = sdRoundBox(sub3(pHeadLocal, v3(0, 0.174, 0.216)), v3(0.026, 0.028, 0.010), 0.006);
+      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.128, 0.215)), 0.12), v3(0.186, 0.014, 0.125), 0.008);
+      const dBadge = sdRoundBox(sub3(pHeadLocal, v3(0, 0.184, 0.236)), v3(0.026, 0.028, 0.010), 0.006);
       hit.add(dDome, [28, 54, 126], 0.30, 5);
       hit.add(dBrim, [15, 23, 42], 0.20, 5);
       hit.add(dBadge, [250, 204, 21], 0.14, 5);
@@ -1995,11 +1933,11 @@ export function buildDuoComedyScene(shotIndex, phase = 0.5) {
           pos: v3(leftX - 0.04, 0, 0.05),
           yaw: spinY,
           rig: "r15",
-          armLPitch: -0.28,
-          armRPitch: -0.64,
-          armLRoll: 0.08,
-          armRRoll: 0.08,
-          elbowRPitch: 0.45,
+          armLPitch: 0.04,
+          armRPitch: 0.36,
+          armLRoll: 0.03,
+          armRRoll: 0.04,
+          elbowRPitch: 0.25,
           expression: shotIndex === 2 ? "shocked" : shotIndex === 3 ? "deadpan" : "smirk",
           theme: "y2k",
           handPropR: "boba",
@@ -2148,9 +2086,9 @@ export function buildRunwayDropScene(shotIndex, phase = 0.5) {
         evalAvatarSDF(p, {
           pos: v3(0, jumpY, 0.05),
           yaw: shotIndex === 1 ? phase * Math.PI * 2 : shotIndex === 3 ? 0.32 : 0,
-          headPitch: shotIndex === 0 ? 0.16 : 0,
-          armLPitch: isTransformed ? -0.45 : 0,
-          armRPitch: isTransformed ? -0.82 : 0,
+          headPitch: shotIndex === 0 ? 0.14 : 0,
+          armLPitch: isTransformed ? 0.06 : 0,
+          armRPitch: isTransformed ? 0.38 : 0,
           expression: shotIndex === 0 ? "deadpan" : shotIndex === 1 ? "shocked" : "smirk",
           theme: isTransformed ? "y2k" : "base-gray",
           handPropR: isTransformed ? "boba" : null
@@ -2739,20 +2677,20 @@ export function renderRawPanelSet(tmpDir, force = false, shardIdx = 0, shardCoun
   }
 
   const classicAvatars = [
-    ["avatar_noob.png", "noob", "smile", false],
-    ["avatar_guest.png", "guest", "grin", false],
-    ["avatar_bacon.png", "bacon", "smile", false],
-    ["avatar_builderman.png", "builderman", "smirk", false],
-    ["avatar_obby.png", "obby", "grin", false],
-    ["avatar_theo.png", "theo", "smile", true]
+    ["avatar_noob.png", "noob", "smile", false, 0.0, 0.06],
+    ["avatar_guest.png", "guest", "grin", false, 0.04, 0.14],
+    ["avatar_bacon.png", "bacon", "smile", false, 0.0, 0.08],
+    ["avatar_builderman.png", "builderman", "smirk", false, 0.04, 0.14],
+    ["avatar_obby.png", "obby", "grin", false, -0.06, 0.24],
+    ["avatar_theo.png", "theo", "smile", true, 0.0, 0.26]
   ];
-  for (const [fname, thm, expr, mug] of classicAvatars) {
+  for (const [fname, thm, expr, mug, al, ar] of classicAvatars) {
     writePng(fname, 260, 340, () =>
       render3DViewport(
         260,
         340,
-        (p) => evalAvatarSDF(p, { yaw: 0.32, armLPitch: -0.22, armRPitch: -0.42, theme: thm, expression: expr, hasMug: mug }),
-        { ...studioCam, ro: v3(0, 0.24, 2.72), ta: v3(0, 0.05, 0) }
+        (p) => evalAvatarSDF(p, { yaw: 0.30, armLPitch: al, armRPitch: ar, theme: thm, expression: expr, hasMug: mug }),
+        { ...studioCam, ro: v3(0, 0.24, 2.82), ta: v3(0, 0.04, 0) }
       )
     );
   }
@@ -3399,13 +3337,13 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
     armLPitch = 0.55;
   } else if (pose === "recoil") {
     const t = smoothstep(0.05, 0.6, phase);
-    waistPitch = -0.28 * t;
-    armLPitch = 1.45 * t;
-    armRPitch = 1.35 * t;
-    armLRoll = 0.18 * t;
-    armRRoll = 0.18 * t;
-    elbowLPitch = 0.42 * t;
-    elbowRPitch = 0.42 * t;
+    waistPitch = -0.22 * t;
+    armLPitch = 0.58 * t;
+    armRPitch = 0.55 * t;
+    armLRoll = 0.04 * t;
+    armRRoll = 0.04 * t;
+    elbowLPitch = 0.25 * t;
+    elbowRPitch = 0.25 * t;
   } else if (pose === "sit") {
     pos.y -= 0.18;
     legLPitch = 1.48;
@@ -3514,8 +3452,8 @@ function resolveDeclarativeCamera(shot = {}, backdrop = "studio", phase = 0.5) {
     ro = v3(0, 0.46, 2.32);
     ta = v3(0, 0.28, 0.08);
   } else if (preset === "push_in") {
-    ro = lerpVec(v3(0, 0.42, 3.25), v3(0, 0.38, 2.52), phase);
-    ta = v3(0, 0.16, 0.05);
+    ro = lerpVec(v3(-0.08, 0.42, 3.92), v3(-0.08, 0.40, 3.42), phase);
+    ta = v3(-0.06, 0.16, 0.05);
   } else if (preset === "pull_out") {
     ro = lerpVec(v3(0, 0.38, 2.55), v3(0, 0.44, 3.48), phase);
     ta = v3(0, 0.12, 0);

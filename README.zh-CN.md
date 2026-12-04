@@ -21,13 +21,9 @@
 
 ## 同一个地铁场景，两种表演
 
-两段本地预演沿用完全相同的角色、布景、机位和时长（由本地 Blender 3D 多边形网格后端渲染）。表演版里，Mo 先瞄一眼空座再转向 Noob，挑起一侧眉毛，抬手指了指座位。
+两段本地预演沿用完全相同的角色、布景、机位和时长。表演版里，Mo 先瞄一眼空座再转向 Noob，挑起一侧眉毛，抬手指了指座位。
 
 [只锁定几何比例的基线（MP4）](examples/subway-acting-versus-baseline/assets/baseline/subway_baseline.mp4) · [加入表演的版本（MP4）](examples/subway-acting-versus-baseline/assets/acting_rich/subway_acting_rich.mp4) · [中文对比图](examples/subway-acting-versus-baseline/assets/baseline_vs_acting_comparison.zh.png) · [示例输入](examples/subway-acting-versus-baseline/README.md)
-
-<p align="center">
-  <a href="examples/subway-acting-versus-baseline/README.md"><img src="examples/subway-acting-versus-baseline/assets/baseline_vs_acting_comparison.zh.png" width="760" alt="地铁抢座场景基线版与表演升级版对比图（Blender 3D 网格渲染）" /></a>
-</p>
 
 ## 作为 Agent Skill 安装调用
 
@@ -59,21 +55,13 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 
 装进 AI 编程助手后，本 Skill 会把剧情拆成 15 秒、4 镜头（`9:16` 竖屏）的完整短片包，内置 12 套高频方块人短剧模板。下面展示的 **4 秒 MP4** 与 GIF 全由 `scripts/render_preview.mjs` 离线渲染，方便你在花外部视频模型额度前，先核对 R6 比例、多部件道具、运镜切换和头顶 `BillboardGui` 聊天气泡。
 
-<p align="center">
-  <a href="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4"><img src="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.gif" width="134" alt="Monday Alarm 9:16 animated preview" /></a>
-  <a href="examples/obby-sky-run/assets/obby_sky_run.mp4"><img src="examples/obby-sky-run/assets/obby_sky_run.gif" width="134" alt="Sky Obby 9:16 animated preview" /></a>
-  <a href="examples/duo-bestie-contrast/assets/duo_bestie_contrast.mp4"><img src="examples/duo-bestie-contrast/assets/duo_bestie_contrast.gif" width="134" alt="Y2K vs. Noob 9:16 animated preview" /></a>
-  <a href="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.mp4"><img src="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.gif" width="134" alt="Cozy Cafe 9:16 animated preview" /></a>
-  <a href="examples/runway-outfit-drop/assets/runway_outfit_drop.mp4"><img src="examples/runway-outfit-drop/assets/runway_outfit_drop.gif" width="134" alt="Runway Drop 9:16 animated preview" /></a>
-  <a href="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.mp4"><img src="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.gif" width="134" alt="Burnt Pizza 9:16 animated preview" /></a>
-  <br />
-  <a href="examples/disaster-tower-tornado/assets/disaster_tower_tornado.mp4"><img src="examples/disaster-tower-tornado/assets/disaster_tower_tornado.gif" width="134" alt="Tornado Tower 9:16 animated preview" /></a>
-  <a href="examples/brookhaven-police-chase/assets/brookhaven_police_chase.mp4"><img src="examples/brookhaven-police-chase/assets/brookhaven_police_chase.gif" width="134" alt="Police Chase 9:16 animated preview" /></a>
-  <a href="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.mp4"><img src="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.gif" width="134" alt="Doors Hallway 9:16 animated preview" /></a>
-  <a href="examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4"><img src="examples/crossroads-sword-duel/assets/crossroads_sword_duel.gif" width="134" alt="Sword Duel 9:16 animated preview" /></a>
-  <a href="examples/classroom-exam-panic/assets/classroom_exam_panic.mp4"><img src="examples/classroom-exam-panic/assets/classroom_exam_panic.gif" width="134" alt="Exam Panic 9:16 animated preview" /></a>
-  <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="134" alt="Red Light Freeze 9:16 animated preview" /></a>
-</p>
+| 早八闹钟破防 | 天空跑酷闯关 | 潮人 vs. 新手 | 治愈甜点咖啡馆 |
+| :---: | :---: | :---: | :---: |
+| <a href="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4"><img src="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.gif" width="170" alt="Monday Alarm 9:16 animated preview" /></a><br />[MP4](examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4) · [源码](examples/monday-alarm-meltdown/) | <a href="examples/obby-sky-run/assets/obby_sky_run.mp4"><img src="examples/obby-sky-run/assets/obby_sky_run.gif" width="170" alt="Sky Obby 9:16 animated preview" /></a><br />[MP4](examples/obby-sky-run/assets/obby_sky_run.mp4) · [源码](examples/obby-sky-run/) | <a href="examples/duo-bestie-contrast/assets/duo_bestie_contrast.mp4"><img src="examples/duo-bestie-contrast/assets/duo_bestie_contrast.gif" width="170" alt="Y2K vs. Noob 9:16 animated preview" /></a><br />[MP4](examples/duo-bestie-contrast/assets/duo_bestie_contrast.mp4) · [源码](examples/duo-bestie-contrast/) | <a href="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.mp4"><img src="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.gif" width="170" alt="Cozy Cafe 9:16 animated preview" /></a><br />[MP4](examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.mp4) · [源码](examples/cozy-cafe-tycoon/) |
+| **秀场卡点变装** | **黑暗料理糊披萨** | **高塔龙卷风** | **小镇警匪追逐** |
+| <a href="examples/runway-outfit-drop/assets/runway_outfit_drop.mp4"><img src="examples/runway-outfit-drop/assets/runway_outfit_drop.gif" width="170" alt="Runway Drop 9:16 animated preview" /></a><br />[MP4](examples/runway-outfit-drop/assets/runway_outfit_drop.mp4) · [源码](examples/runway-outfit-drop/) | <a href="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.mp4"><img src="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.gif" width="170" alt="Burnt Pizza 9:16 animated preview" /></a><br />[MP4](examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.mp4) · [源码](examples/burnt-pizza-slapstick/) | <a href="examples/disaster-tower-tornado/assets/disaster_tower_tornado.mp4"><img src="examples/disaster-tower-tornado/assets/disaster_tower_tornado.gif" width="170" alt="Tornado Tower 9:16 animated preview" /></a><br />[MP4](examples/disaster-tower-tornado/assets/disaster_tower_tornado.mp4) · [源码](examples/disaster-tower-tornado/) | <a href="examples/brookhaven-police-chase/assets/brookhaven_police_chase.mp4"><img src="examples/brookhaven-police-chase/assets/brookhaven_police_chase.gif" width="170" alt="Police Chase 9:16 animated preview" /></a><br />[MP4](examples/brookhaven-police-chase/assets/brookhaven_police_chase.mp4) · [源码](examples/brookhaven-police-chase/) |
+| **惊悚酒店走廊** | **十字路口剑斗** | **考场大脑宕机** | **木头人急停** |
+| <a href="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.mp4"><img src="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.gif" width="170" alt="Doors Hallway 9:16 animated preview" /></a><br />[MP4](examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.mp4) · [源码](examples/doors-flashlight-hallway/) | <a href="examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4"><img src="examples/crossroads-sword-duel/assets/crossroads_sword_duel.gif" width="170" alt="Sword Duel 9:16 animated preview" /></a><br />[MP4](examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4) · [源码](examples/crossroads-sword-duel/) | <a href="examples/classroom-exam-panic/assets/classroom_exam_panic.mp4"><img src="examples/classroom-exam-panic/assets/classroom_exam_panic.gif" width="170" alt="Exam Panic 9:16 animated preview" /></a><br />[MP4](examples/classroom-exam-panic/assets/classroom_exam_panic.mp4) · [源码](examples/classroom-exam-panic/) | <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="170" alt="Red Light Freeze 9:16 animated preview" /></a><br />[MP4](examples/red-light-freeze/assets/red_light_freeze.mp4) · [源码](examples/red-light-freeze/) |
 
 ## 分镜拆解与多题材场景表
 
@@ -83,7 +71,8 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 | :---: | :---: | :---: | :---: |
 | <img src="examples/monday-alarm-meltdown/assets/shot_01_hook.png" width="196" alt="镜头 01：红闹钟狂响与惊醒特写" /> | <img src="examples/monday-alarm-meltdown/assets/shot_02_slam.png" width="196" alt="镜头 02：右侧实心方臂挥落拍停闹钟" /> | <img src="examples/monday-alarm-meltdown/assets/shot_03_tears.png" width="196" alt="镜头 03：电脑前瀑布流泪贴图" /> | <img src="examples/monday-alarm-meltdown/assets/shot_04_faceplant.png" width="196" alt="镜头 04：90度腰部刚体折弯扑倒键盘" /> |
 
-六种常见 Roblox 短剧题材的四格分镜联系表：
+<details>
+<summary>展开 6 种常见 Roblox 短剧题材的四格分镜联系表</summary>
 
 | 02 · 天空跑酷闯关 (`海螺` · 加速弹簧与红砖急停) | 08 · 小镇警匪追逐 (`海螺` · 警灯追击与消防栓平地摔) |
 | :---: | :---: |
@@ -92,6 +81,8 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 | <a href="examples/disaster-tower-tornado/"><img src="examples/disaster-tower-tornado/assets/tornado_storyboard_sheet.zh.png" width="410" alt="高塔龙卷风四镜头分镜表" /></a> | <a href="examples/doors-flashlight-hallway/"><img src="examples/doors-flashlight-hallway/assets/doors_storyboard_sheet.zh.png" width="410" alt="惊悚酒店闪灯走廊四镜头分镜表" /></a> |
 | **10 · 十字路口长剑对决 (`即梦` · 岩浆石桥拼刀与可乐言和)** | **12 · 木头人极限急停 (`Runway` · 红绿灯单腿定格)** |
 | <a href="examples/crossroads-sword-duel/"><img src="examples/crossroads-sword-duel/assets/sword_storyboard_sheet.zh.png" width="410" alt="十字剑石桥对决四镜头分镜表" /></a> | <a href="examples/red-light-freeze/"><img src="examples/red-light-freeze/assets/redlight_storyboard_sheet.zh.png" width="410" alt="木头人极限急停四镜头分镜表" /></a> |
+
+</details>
 
 ## Skill 工作流与安装使用
 
@@ -118,11 +109,14 @@ node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --
   <img src="assets/showcase/drift_rescue_comparison.zh.png" width="760" alt="真人五指、乐高圆粒与C型爪、MC像素方头与标准 R6 方块比例几何对比图" />
 </p>
 
-对照真实 Roblox 官方经典原图校准后的 6 位经典 R6 角色与 8 款经典 2D 表情（由本地 Blender 3D 网格后端渲染）：
+<details>
+<summary>展开内置 6 位经典 R6 角色与 8 款经典 2D 表情预览（Blender 3D）</summary>
 
-| 经典 Roblox R6 角色阵容（`Blender 3D`） | 经典 Roblox 2D 表情图集（`Blender 3D`） |
+| 经典 Roblox R6 角色阵容 | 经典 Roblox 2D 表情图集 |
 | :---: | :---: |
 | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_avatars_lineup.zh.png" width="410" alt="六位经典 Roblox R6 角色：Classic Noob、Classic Guest、Bacon Hair 培根头、Builder 安全帽、加速弹簧跑酷手与故事主角连帽卫衣" /></a> | <a href="references/classic-roblox-catalog.md"><img src="assets/showcase/classic_faces_atlas.zh.png" width="410" alt="八款正宗经典 Roblox 2D 表情：Normal Smile、Chill、Man Face、Check It、Winning Smile、Shocked、Crying 与 Angry" /></a> |
+
+</details>
 
 | Skill 组件 | 输出 |
 | --- | --- |

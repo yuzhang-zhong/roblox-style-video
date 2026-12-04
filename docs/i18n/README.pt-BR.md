@@ -92,9 +92,14 @@ Prompts genéricos costumam gerar dedos humanos, garras em C ou pinos circulares
   <img src="../../assets/showcase/drift_rescue_comparison.en.png" width="760" alt="Geometry check comparing human fingers, Lego C-claws, and voxel heads against locked blocky R6 proportions" />
 </p>
 
+<details>
+<summary>Visualizar 6 avatares clássicos R6 e 8 rostos 2D (Blender 3D)</summary>
+
 | Avatares clássicos R6 (`Blender 3D`) | Atlas de rostos clássicos 2D (`Blender 3D`) |
 | :---: | :---: |
 | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_avatars_lineup.en.png" width="410" alt="Six classic Roblox R6 avatars rendered in Blender 3D" /></a> | <a href="../../references/classic-roblox-catalog.md"><img src="../../assets/showcase/classic_faces_atlas.en.png" width="410" alt="Eight authentic classic Roblox 2D face decals rendered in Blender 3D" /></a> |
+
+</details>
 
 | Componente do Skill | Saída |
 | --- | --- |
