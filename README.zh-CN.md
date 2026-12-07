@@ -51,6 +51,13 @@
   <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="134" alt="Red Light Freeze 9:16 animated preview" /></a>
 </p>
 
+**1–2 分钟导演短片**（`scripts/director.mjs` 读纯文本剧本自动导演，逐帧动画）：[地铁最后一个座位](examples/director-subway-seat-war/)（80 秒、33 镜）与[最后一块蛋糕](examples/director-last-cake/)（45 秒，场景、道具、造型全部自由搭建）。
+
+<p align="center">
+  <a href="examples/director-subway-seat-war/assets/the_last_subway_seat.mp4"><img src="examples/director-subway-seat-war/assets/the_last_subway_seat.gif" width="180" alt="地铁最后一个座位 80 秒导演短片" /></a>
+  <a href="examples/director-last-cake/assets/the_last_cake.mp4"><img src="examples/director-last-cake/assets/the_last_cake.gif" width="180" alt="最后一块蛋糕 45 秒自由道具导演短片" /></a>
+</p>
+
 ## 作为 Agent Skill 安装调用
 
 固定安装 [v1.7.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0)即可获得上面的表演工作流：
@@ -98,6 +105,31 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 
 </details>
 
+### 1–2 分钟短剧：剧本 → 导演 → 渲染
+
+把故事写成节拍（台词、反应、笑点、反转），由 `director.mjs` 自动决定镜头覆盖、景别、运镜、走位、节奏、转场与音效；先出草稿检查节奏，再出交付画质，或把分镜交给外部模型生成后自动组装：
+
+```bash
+node scripts/director.mjs --script templates/screenplay_template.txt --out out/seat-war/episode.json   # 同时输出 shotlist.md 导演分镜表
+node scripts/render_preview.mjs --spec out/seat-war/episode.json --out-dir out/seat-war/draft --quality draft
+node scripts/render_preview.mjs --spec out/seat-war/episode.json --out-dir out/seat-war/final --quality high
+node scripts/shot_compiler.mjs --spec out/seat-war/episode.json --engine kling --lang zh-en --out out/seat-war/kling.md
+node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/seat-war/clips --out out/seat-war/final.mp4
+```
+
+画质档位：`draft`（720p 草稿）、`standard` / `high` / `ultra`（1080×1920、24fps，`high` 起边缘抗锯齿），并可选 `--style clear` 清晰版或 `--style fuzzy` 模糊版（更柔和、更像游戏实录）。所有档位的角色和镜头都逐帧运动，不再“一帧一帧”，角色也不再有黑边。详见[镜头与剪辑指南](references/cinematography-and-editing.md)与 [80 秒示例](examples/director-subway-seat-war/)。
+
+**自由道具、场景与造型。** 不必套用预设模板：道具用基础形状拼（尺寸、颜色、材质、花纹随意），场景自己搭（天空、地板、墙面，以及角色能走过去、能坐、能往上放东西的布景），角色衣服颜色、穿戴物和手持物随意设置，还能用 `[give]` / `[drop]` 拿起、放下道具，全部写在剧本里：
+
+```text
+PROP cake "草莓蛋糕 / strawberry cake": cylinder 0.34x0.2 cream | cylinder 0.36x0.04 pink @0,0.21,0 | sphere 0.07 red glossy @0,0.27,0
+SET cafe: base=none sky=#fde68a,#fff7ed floor=wood_planks:#c69260,#b6824f wall=#fef3c7,#fde68a
+PLACE counter @0,0,-0.7 id=counter set=cafe
+CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown
+```
+
+详见[自由道具示例](examples/director-last-cake/)与[指南第 8 节](references/cinematography-and-editing.md#8-free-form-props-sets-and-looks--自由道具场景与造型)。
+
 ### 提前拦住画风跑偏
 
 在把提示词送去外部模型之前，内置检查脚本会自动排查真人五指、乐高圆粒与 C 型爪、像素体素混入、单镜动作超载，以及手机小屏上看不清表情和道具的问题。
@@ -127,7 +159,7 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 
 本地输出的预演自带合成音效，方便你在花钱调用外部模型之前确认构图、角色比例和剧情节奏。需要最终 AI 视频成片时，把编译好的提示词放进可灵、即梦、海螺、通义万相、Sora 或 Runway 即可。
 
-如果本机装有 Blender 4.2+，加上 `--backend auto` 就能切到真实多边形网格和经典贴图。你也可以把任意分镜 JSON 导出成可在 Roblox Studio 直接运行的 `.luau` 脚本。
+如果本机装有 Blender 4.2+，加上 `--backend auto` 就能切到真实多边形网格和经典贴图。导演短剧用 Blender 时输出逐镜关键帧静帧（`--backend blender --shots-only`），动画成片始终由内置渲染器完成。你也可以把任意分镜 JSON 导出成可在 Roblox Studio 直接运行的 `.luau` 脚本。
 
 <a name="skill-工作流与安装使用"></a>
 <a name="深入使用与脚本工具"></a>
@@ -148,15 +180,18 @@ node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --
 
 | 组件 | 作用 |
 | --- | --- |
-| [`skills/roblox-style-video/SKILL.md`](skills/roblox-style-video/SKILL.md) | Skill 主说明，定义 6 种制作模式与角色造型规则。 |
+| [`skills/roblox-style-video/SKILL.md`](skills/roblox-style-video/SKILL.md) | Skill 主说明，定义制作模式（含 1–2 分钟短剧的导演模式 `Direct`）与角色造型规则。 |
+| [`scripts/director.mjs`](scripts/director.mjs) | 1–2 分钟短剧的剧本→分镜导演：镜头覆盖、景别运镜、走位、防跳切、黄金三秒钩子、按目标时长分配节奏、配乐与音效提示，并输出导演分镜表；支持自由 `PROP` / `SET` / `PLACE` 语句、自定义角色造型与 `[give]` / `[drop]` 道具动作。 |
+| [`scripts/scene_kit.mjs`](scripts/scene_kit.mjs) | 用基础形状自由搭建道具、场景、穿戴物/手持物与角色配色，并为外部模型生成对应的提示词描述。 |
+| [`scripts/assemble_clips.mjs`](scripts/assemble_clips.mjs) | 把外部模型生成的片段统一画幅帧率，并套用与本地渲染相同的转场、字幕和配乐成片。 |
 | [`scripts/avatar_spec.mjs`](scripts/avatar_spec.mjs) | 生成角色外观与表演设定、经典表情、群像表演卡和三视图提示词。 |
-| [`scripts/shot_compiler.mjs`](scripts/shot_compiler.mjs) | 把自定义剧情 JSON 或 12 套模板编译成按表演优先排序的分镜提示词。 |
-| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | 10 项中英防跑偏检查，覆盖几何串味、动作过载、视线可读性与缩略图对比度。 |
-| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | 本地 3D 预演渲染器（`--backend sdf\|blender\|auto`），输出 9:16 MP4/GIF 与合成音效。 |
-| [`scripts/render_blender.py`](scripts/render_blender.py) | 可选 Blender 4.2+/5.x 渲染后端，生成微倒角网格和经典贴图。 |
+| [`scripts/shot_compiler.mjs`](scripts/shot_compiler.mjs) | 把自定义剧情 JSON、导演分镜或 12 套模板编译成按表演优先排序的分镜提示词。 |
+| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | 11 项中英防跑偏检查，覆盖几何串味、动作过载、视线可读性、缩略图对比度与镜头语法（钩子、建立镜头、跳切、景别变化、台词阅读时长、总时长）。 |
+| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | 本地 3D 预演渲染器（`--backend sdf|blender|auto`），输出 9:16 MP4/GIF 与合成音效；导演分镜逐帧动画，可选 `--quality draft|standard|high|ultra` 画质与 `--style clear|fuzzy` 清晰版/模糊版。 |
+| [`scripts/render_blender.py`](scripts/render_blender.py) | 可选 Blender 4.2+/5.x 渲染后端，生成微倒角网格和经典贴图（展示图与逐镜关键帧静帧）。 |
 | [`scripts/export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | 把分镜 JSON 转成可在 Roblox Studio 直接运行的 `.luau` 场景脚本。 |
 
-参考手册：[角色比例与材质](references/avatar-geometry-and-materials.md) · [经典道具词库](references/classic-roblox-catalog.md) · [各模型提示词](references/model-prompt-playbook.md) · [跑偏修复](references/rescue-and-anti-drift.md) · [镜头节奏与音效](references/short-video-beats-and-audio.md) · [12 套分镜模板](references/viral-archetypes-catalog.md)
+参考手册：[角色比例与材质](references/avatar-geometry-and-materials.md) · [经典道具词库](references/classic-roblox-catalog.md) · [各模型提示词](references/model-prompt-playbook.md) · [跑偏修复](references/rescue-and-anti-drift.md) · [镜头节奏与音效](references/short-video-beats-and-audio.md) · [12 套分镜模板](references/viral-archetypes-catalog.md) · [镜头与剪辑](references/cinematography-and-editing.md)
 
 本地验证：
 

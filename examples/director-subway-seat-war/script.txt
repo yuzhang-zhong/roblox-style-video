@@ -1,0 +1,38 @@
+# Screenplay for scripts/director.mjs  (one statement per line; "zh / en" = bilingual)
+TITLE: 地铁最后一个座位 / The Last Subway Seat
+TONE: comedy  TARGET: 80  HOOK: cold_open  QUALITY: standard
+HOOKTEXT: 最后一个座位，谁能抢到？ / One seat left. Who gets it?
+CAST: mo=commuter:Mo:sleepy, noob=noob:Noob:deadpan, bacon=bacon:Bacon:grin
+
+## SCENE subway_car | 早高峰 8:02 / 8:02 AM rush hour | mo:left noob:right
+[establish]
+mo: 终于……下一站就到了 / Finally... one more stop (sleepy)
+[insert empty_seat]
+[realize mo shocked]
+mo: 那里有个空座！ / There's an empty seat! (excited)
+[reaction noob deadpan]
+noob: 嗯。 / Mm. (deadpan)
+mo: 你可别想跟我抢，我站了四十分钟了！ / Don't even think about it, I've been standing for forty minutes! (angry)
+[standoff mo noob]
+[action mo run -> empty_seat]
+[gag mo faceplant]
+[reveal noob sit smirk]
+noob: 太慢了。 / Too slow. (smug)
+[reaction mo tears]
+
+## SCENE subway_car | 两站之后 / Two stops later | mo:left noob:empty_seat:sit bacon:offscreen
+[time_skip 两站之后 / Two stops later]
+[establish]
+[enter bacon offscreen_right->far_right walk]
+bacon: 这里有人坐吗？我腿好酸啊 / Is anyone sitting here? My legs are killing me (sad)
+[reaction noob deadpan]
+mo: 哈！这下你得让座了吧 / Ha! Now you have to give it up (smug)
+noob (calm->bacon): 坐吧。 / Take it.
+[move noob center]
+[action bacon sit -> empty_seat]
+bacon: 谢谢你！你人真好 / Thank you! You're so kind (happy)
+[reaction mo shocked]
+mo: 等等……我站了一路，那我呢？！ / Wait... I stood the whole way, what about me?! (panic)
+noob: 你不是跑得很快吗？ / Weren't you the fast one? (smug)
+[button mo tears]
+[cta 你会让座吗？评论区告诉我 / Would you give up your seat? Tell me below]

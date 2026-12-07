@@ -1,0 +1,50 @@
+# Free-form example: every prop, the set and the outfits are built in the script (no presets needed).
+TITLE: 最后一块蛋糕 / The Last Cake
+TONE: comedy  TARGET: 45  HOOK: cold_open  QUALITY: standard
+HOOKTEXT: 最后一块蛋糕，谁先抢到？ / One cake left. Who grabs it?
+
+# Props: shape size [@x,y,z] colour material ... | next part   (no @ = rests on the ground)
+PROP counter "木质柜台 / wooden counter": box 1.6x0.9x0.5 wood #b07a4a | box 1.7x0.06x0.6 @0,0.93,0 cream | box 1.5x0.08x0.02 @0,0.6,0.26 #8b5a2b
+PROP cake "草莓蛋糕 / strawberry cake": cylinder 0.34x0.2 cream | cylinder 0.36x0.04 pink @0,0.21,0 | sphere 0.07 red glossy @0,0.27,0
+PROP big_cake "三层大蛋糕 / three-tier cake": cylinder 0.5x0.18 cream | cylinder 0.38x0.16 pink @0,0.26,0 | cylinder 0.26x0.14 cream @0,0.41,0 | sphere 0.08 red glossy @0,0.52,0
+PROP stool "红色高脚凳 / red bar stool": cylinder 0.4x0.06 @0,0.46,0 red | cylinder 0.06x0.44 metal silver | cylinder 0.3x0.02 metal silver
+PROP neon_sign "霓虹招牌 / neon sign": box 1.2x0.28x0.04 neon hotpink | box 1.3x0.36x0.02 @0,0.14,-0.03 #3b0764
+PROP menu_board "菜单黑板 / menu chalkboard": box 0.9x0.6x0.04 black matte | box 0.7x0.04x0.01 @0,0.42,0.025 cream | box 0.5x0.04x0.01 @0,0.3,0.025 cream | box 0.6x0.04x0.01 @0,0.18,0.025 cream
+PROP plant "盆栽 / potted plant": cylinder 0.3x0.32 #c2410c matte | sphere 0.46 green @0,0.55,0 | sphere 0.3 darkgreen @0.12,0.78,0.05
+PROP shades "墨镜 / sunglasses": box 0.36x0.08x0.03 black glossy
+PROP apron "橙色围裙 / orange apron": box 0.42x0.5x0.02 #f97316 fabric
+
+# The set: sky gradient, floor style + colours, striped wall, and set pieces (ids are blocking marks)
+SET cafe: base=none sky=#fde68a,#fff7ed floor=wood_planks:#c69260,#b6824f wall=#fef3c7,#fde68a
+PLACE counter @0,0,-0.7 id=counter set=cafe
+PLACE neon_sign @0,1.95,-1.1 set=cafe
+PLACE menu_board @-0.95,1.1,-1.1 set=cafe
+PLACE plant @-1.35,0,-0.85 set=cafe
+PLACE stool @1.15,0,-0.15 id=stool1 seat=true set=cafe
+
+# Custom looks: colours, worn props and held props on top of any preset
+CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown, noob=noob:Noob:deadpan:wear=shades@face, bacon=bacon:Bacon:smile:shirt=white:wear=apron@chest
+
+## SCENE cafe | 下午三点 / 3 PM | mo:left noob:right bacon:offscreen
+PLACE cake counter
+[establish]
+[insert counter]
+mo: 最后一块草莓蛋糕！ / The last strawberry cake! (excited)
+[realize noob shocked]
+noob: 那是我的。 / That's mine. (deadpan)
+[standoff mo noob]
+[action mo run -> counter]
+[give mo cake]
+mo: 先到先得！ / First come, first served! (smug)
+[reaction noob tears]
+[action noob sit -> stool1]
+noob: 我等了一下午…… / I waited all afternoon... (sad)
+[enter bacon offscreen_left->far_left walk]
+bacon: 新鲜出炉的三层大蛋糕！谁要？ / Fresh three-tier cake! Anyone? (happy)
+[give bacon big_cake]
+[reaction mo shocked]
+noob: 我要！ / Me! (excited)
+[celebrate noob]
+[drop mo]
+[button mo tears]
+[cta 你会抢最后一块吗？/ Would you grab the last one?]

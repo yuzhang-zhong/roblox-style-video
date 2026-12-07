@@ -19,6 +19,8 @@ All visual assets in this catalog are pre-rendered in [`assets/library/`](../ass
 
 ![Classic Roblox Face Decal Atlas](../assets/showcase/classic_faces_atlas.en.png)
 
+Classic Roblox eyes are close-set tall black pills near the bridge with wide clean cheeks (wide-spaced round dots read as Lego); mouths are filled crescents or a deep narrow U, never a thin uniform tube. The renderer animates them the Roblox way, by swapping decals: blinks swap in a closed lid, talking swaps in a half-open / open mouth per syllable.
+
 | Face ID | Classic Decal Name | Authentic Visual Geometry on `SpecialMesh` Barrel Head | Individual Asset |
 | --- | --- | --- | --- |
 | `smile` | **Classic Smile `:)`** | Close-set narrow solid black vertical pill eyes sitting high near center (zero white anime dots, zero wide Lego spacing) + deep U-shaped smile | [`face_smile.png`](../assets/library/faces/face_smile.png) |
@@ -30,6 +32,7 @@ All visual assets in this catalog are pre-rendered in [`assets/library/`](../ass
 | `tears` | **Crybaby** | Close-set vertical black ovals + sad angled brows + cyan teardrop rivulets from outer corners + thick trembling black frown | [`face_tears.png`](../assets/library/faces/face_tears.png) |
 | `angry` | **Meanie / Angry** | Bold center V-chevron brow + close black eyes + flat snarl mouth with sharp white triangular fang on right | [`face_angry.png`](../assets/library/faces/face_angry.png) |
 | `deadpan` | **Stare / Deadpan** | Close-set vertical black ovals + slightly-flared straight horizontal bar mouth | [`face_deadpan.png`](../assets/library/faces/face_deadpan.png) |
+| `sleepy` | **Sleepy** | Heavy-lidded white eyes with low pupils + small yawn curve | (in-scene) |
 | `dizzy` | **Dizzy Face** | Two asymmetrical touching big solid black circle eyes in center (offset white glints) + wavy squiggle mouth | [`face_dizzy.png`](../assets/library/faces/face_dizzy.png) |
 
 ## 3. Classic Roblox Gear & Outfit Prompt Tokens
@@ -39,4 +42,4 @@ All visual assets in this catalog are pre-rendered in [`assets/library/`](../ass
 - **Classic Linked Sword (`经典十字剑`)**: `classic metallic grey Roblox Linked Sword with blue hilt and yellow crossguard`
 - **Plain Red Baseball Cap (`纯色红棒球帽`)**: `plain bright-red unbranded sport baseball cap with curved front brim sitting cleanly on the 1:1 barrel head (zero trademark logos)`
 - **Builder's Club Hard Hat (`建造者安全帽`)**: `classic bright-yellow ribbed Builder's Club construction hard hat`
-- **Classic 3D Hoodie (`3D抽绳卫衣`)**: `2x2x1 Roblox torso hoodie with 3D raised hood collar, two white cylindrical drawstrings on chest, kangaroo pocket, and wrist cuffs`
+- **Classic Hoodie Shirt (`经典卫衣贴图`)**: `classic Roblox Shirt texture printed flush on the 2x2x1 torso and 1x2x1 arm blocks: low hood collar behind the neck, two printed white drawstrings, printed kangaroo pocket and ribbed hem, painted wrist cuffs (no extra bricks on the chest)`

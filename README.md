@@ -51,6 +51,13 @@ Twelve classic blocky story formats are built in, from Obby runs and Brookhaven 
   <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="134" alt="Red Light Freeze 9:16 animated preview" /></a>
 </p>
 
+**1–2 minute director shorts** (`scripts/director.mjs` from a plain-text script; every frame animated): [The Last Subway Seat](examples/director-subway-seat-war/) (80 s, 33 shots) and [The Last Cake](examples/director-last-cake/) (45 s, free-form set, props and outfits).
+
+<p align="center">
+  <a href="examples/director-subway-seat-war/assets/the_last_subway_seat.mp4"><img src="examples/director-subway-seat-war/assets/the_last_subway_seat.gif" width="180" alt="The Last Subway Seat 80-second director short" /></a>
+  <a href="examples/director-last-cake/assets/the_last_cake.mp4"><img src="examples/director-last-cake/assets/the_last_cake.gif" width="180" alt="The Last Cake 45-second free-form director short" /></a>
+</p>
+
 ## Install as an Agent Skill
 
 Pin the [v1.7.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0) to get the acting workflow shown above:
@@ -98,6 +105,31 @@ Chaining three or four actions inside a 4-5 second clip causes video models to m
 
 </details>
 
+### 1–2 minute shorts: script → director → render
+
+Write the story as beats (dialogue, reactions, gags, reveals) and let `director.mjs` choose coverage, shot sizes, camera moves, blocking, pacing, transitions and sound. Render a fast draft, then the delivery quality, or send the shots to an external engine and assemble the clips:
+
+```bash
+node scripts/director.mjs --script templates/screenplay_template.txt --out out/seat-war/episode.json   # + shotlist.md
+node scripts/render_preview.mjs --spec out/seat-war/episode.json --out-dir out/seat-war/draft --quality draft
+node scripts/render_preview.mjs --spec out/seat-war/episode.json --out-dir out/seat-war/final --quality high
+node scripts/shot_compiler.mjs --spec out/seat-war/episode.json --engine kling --lang zh-en --out out/seat-war/kling.md
+node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/seat-war/clips --out out/seat-war/final.mp4
+```
+
+Quality profiles: `draft` (720p), `standard`, `high` and `ultra` (1080×1920, 24 fps; edge anti-aliasing from `high`), each in a `--style clear` (sharp) or `--style fuzzy` (soft, closer to captured gameplay) finish; characters and camera animate on every delivered frame, with no black outlines around the avatars. See [cinematography and editing](references/cinematography-and-editing.md) and the [80-second example](examples/director-subway-seat-war/).
+
+**Free-form props, sets and looks.** Nothing has to come from a preset: build props from primitive parts (any size, colour, material, pattern), make your own set (sky, floor, wall, set pieces that actors walk to, sit on or put things on), dress the cast in any colours and worn or held items, and hand objects over with `[give]` / `[drop]` beats — all in the script:
+
+```text
+PROP cake "草莓蛋糕 / strawberry cake": cylinder 0.34x0.2 cream | cylinder 0.36x0.04 pink @0,0.21,0 | sphere 0.07 red glossy @0,0.27,0
+SET cafe: base=none sky=#fde68a,#fff7ed floor=wood_planks:#c69260,#b6824f wall=#fef3c7,#fde68a
+PLACE counter @0,0,-0.7 id=counter set=cafe
+CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown
+```
+
+See the [free-form example](examples/director-last-cake/) and [§8 of the guide](references/cinematography-and-editing.md#8-free-form-props-sets-and-looks--自由道具场景与造型).
+
 ### Keeping the blocky look consistent
 
 Before you spend paid video credits, the skill checks each prompt for common style leaks (human fingers, Lego claws and floor studs, voxel cubes, or action overload) and verifies that expressions and props remain readable on a small phone screen.
@@ -127,7 +159,7 @@ The default local renderer runs on Node.js 18+ with zero npm dependencies, and n
 
 Local previews come with synthesized sound so you can judge pacing, staging, and proportions before paying for video generation. When you want finished AI video clips, paste the generated prompts into Kling, Seedance, Hailuo, Wan, Sora, or Runway.
 
-If Blender 4.2+ is installed locally, passing `--backend auto` switches the previewer to beveled polygon meshes and classic clothing textures. You can also export any story spec into a runnable Roblox Studio `.luau` script.
+If Blender 4.2+ is installed locally, passing `--backend auto` switches the previewer to beveled polygon meshes and classic clothing textures. For director episodes, Blender renders per-shot keyframe stills (`--backend blender --shots-only`); the animated cut always comes from the built-in renderer. You can also export any story spec into a runnable Roblox Studio `.luau` script.
 
 <a name="skill-workflow-and-quick-start"></a>
 <a name="under-the-hood"></a>
@@ -148,15 +180,18 @@ Use `--style fuzzy` for a softer, more faithful/restorative look with the same c
 
 | Component | Role |
 | --- | --- |
-| [`skills/roblox-style-video/SKILL.md`](skills/roblox-style-video/SKILL.md) | Skill instructions, production modes, and geometry rules. |
+| [`skills/roblox-style-video/SKILL.md`](skills/roblox-style-video/SKILL.md) | Skill instructions, production modes (including `Direct` for 1–2 minute shorts), and geometry rules. |
+| [`scripts/director.mjs`](scripts/director.mjs) | Script → shot list for 1–2 minute shorts: coverage, film-grammar cameras, blocking, anti jump-cut, hooks, pacing to a target duration, music and SFX cues, plus a director's shot list. Reads free-form `PROP` / `SET` / `PLACE` lines, custom cast looks and `[give]` / `[drop]` beats. |
+| [`scripts/scene_kit.mjs`](scripts/scene_kit.mjs) | Free-form props, sets, worn / held items and character colours built from primitive parts, plus their prompt descriptions for external engines. |
+| [`scripts/assemble_clips.mjs`](scripts/assemble_clips.mjs) | Conforms and edits external AI clips with the same transitions, captions and soundtrack as the local renderer. |
 | [`scripts/avatar_spec.mjs`](scripts/avatar_spec.mjs) | Builds character specs, face presets, multi-character casts, and turnaround/acting sheet prompts. |
-| [`scripts/shot_compiler.mjs`](scripts/shot_compiler.mjs) | Compiles custom JSON specs or 12 built-in templates into acting-first shot prompts across supported models. |
-| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | Checks prompts and rendered assets for geometry leaks, action overload, gaze/prop readability, and `64x64` thumbnail contrast. |
-| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | Renders local 3D MP4/GIF animatics (`--backend sdf\|blender\|auto`) with exact shot timing and synthesized audio. |
-| [`scripts/render_blender.py`](scripts/render_blender.py) | Optional Blender 4.2+/5.x backend for beveled R6/R15 meshes and PBR clothing/face decals. |
+| [`scripts/shot_compiler.mjs`](scripts/shot_compiler.mjs) | Compiles custom JSON specs, director episodes, or 12 built-in templates into acting-first shot prompts across supported models. |
+| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | Checks prompts and rendered assets for geometry leaks, action overload, gaze/prop readability, `64x64` thumbnail contrast, and cinematic grammar (hook, establishing shots, jump cuts, shot variety, reading time, timing). |
+| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | Renders local 3D MP4/GIF animatics (`--backend sdf|blender|auto`) with exact shot timing and synthesized audio; director episodes animate every frame at `--quality draft|standard|high|ultra` in a `--style clear|fuzzy` finish. |
+| [`scripts/render_blender.py`](scripts/render_blender.py) | Optional Blender 4.2+/5.x backend for beveled R6/R15 meshes and PBR clothing/face decals (showcase renders and per-shot keyframe stills). |
 | [`scripts/export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | Exports an episode spec to a runnable Roblox Studio `.luau` scene. |
 
-Reference guides: [Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md)
+Reference guides: [Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md) · [Cinematography and editing](references/cinematography-and-editing.md)
 
 Local verification:
 

@@ -1,0 +1,2536 @@
+{
+  "slug": "the_last_subway_seat",
+  "titleZh": "地铁最后一个座位",
+  "titleEn": "The Last Subway Seat",
+  "tone": "comedy",
+  "quality": "standard",
+  "fps": 24,
+  "captions": "zh+en",
+  "hookText": {
+    "zh": "最后一个座位，谁能抢到？",
+    "en": "One seat left. Who gets it?"
+  },
+  "look": {
+    "grade": "pop",
+    "vignette": 0.16
+  },
+  "audio": {
+    "mood": "comedy"
+  },
+  "durationSeconds": 80.03,
+  "rig": "r6",
+  "backdrop": "subway_car",
+  "cast": [
+    {
+      "id": "mo",
+      "theme3d": "commuter",
+      "name": "Mo",
+      "face": "sleepy"
+    },
+    {
+      "id": "noob",
+      "theme3d": "noob",
+      "name": "Noob",
+      "face": "deadpan"
+    },
+    {
+      "id": "bacon",
+      "theme3d": "bacon",
+      "name": "Bacon",
+      "face": "grin"
+    }
+  ],
+  "stageTargets": [],
+  "shots": [
+    {
+      "id": "shot_01",
+      "scene": 1,
+      "beat": "gag",
+      "role": "Cold open teaser / 冷开场预告",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.29,
+      "camera": {
+        "size": "fs",
+        "subject": [
+          "mo",
+          "noob"
+        ],
+        "move": "static",
+        "lens": 28,
+        "shake": 0.55,
+        "shakeAt": 0.55
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "faceplant",
+          "expression": "dizzy",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Flash-forward teaser: Mo performs faceplant",
+      "actionZh": "冷开场预告：Mo做出faceplant",
+      "sfx": [
+        {
+          "cue": "impact",
+          "at": 1.045
+        }
+      ],
+      "music": {
+        "energy": 0.9,
+        "cue": "hit"
+      },
+      "cameraEn": "full shot, eye-level, 28mm lens, locked-off static camera, impact camera shake",
+      "cameraZh": "全身景，平视，28mm，固定机位，冲击震屏",
+      "beatIntent": "Promise the payoff: Mo performs faceplant",
+      "beatIntentZh": "Mo做出faceplant",
+      "audienceRead": "Mo fails, hard",
+      "audienceReadZh": "Mo出糗了",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo performs run toward empty seat",
+        "reactionCauseZh": "Mo做出run（对empty seat）"
+      }
+    },
+    {
+      "id": "shot_02",
+      "scene": 1,
+      "beat": "establish",
+      "role": "Establish / 建立镜头",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 3.3,
+      "camera": {
+        "size": "ws",
+        "move": "crane_down",
+        "lens": 24,
+        "intensity": 0.8
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "sleepy",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "subway car (8:02 AM rush hour) is introduced with Mo, Noob in place",
+      "actionZh": "交代「早高峰 8:02」与Mo、Noob的站位",
+      "music": {
+        "energy": 0.55
+      },
+      "titleCard": {
+        "zh": "早高峰 8:02",
+        "en": "8:02 AM rush hour"
+      },
+      "cameraEn": "wide shot, eye-level, 24mm lens, crane down into the scene",
+      "cameraZh": "远景/全景，平视，24mm，升降机下降入场",
+      "beatIntent": "subway car (8:02 AM rush hour) is introduced with Mo, Noob in place",
+      "beatIntentZh": "交代「早高峰 8:02」与Mo、Noob的站位",
+      "audienceRead": "Where we are and who is here",
+      "audienceReadZh": "交代地点与在场人物",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "the scene opens",
+        "reactionCauseZh": "场景开场"
+      },
+      "transitionIn": "dip_white"
+    },
+    {
+      "id": "shot_03",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.96,
+      "camera": {
+        "size": "ms",
+        "subject": [
+          "mo",
+          "noob"
+        ],
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.08
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "sleepy",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mo",
+          "zh": "终于……下一站就到了",
+          "en": "Finally... one more stop",
+          "emotion": "sleepy"
+        }
+      ],
+      "actionEn": "Mo sways drowsily, half-facing Noob, delivering \"Finally... one more stop\"",
+      "actionZh": "Mo迷迷糊糊地晃着，半侧向Noob，说出「终于……下一站就到了」",
+      "beatIntent": "Mo says \"Finally... one more stop\" (sleepy)",
+      "audienceRead": "Mo is sleepy",
+      "cameraEn": "medium shot, eye-level, 35mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Mo说「终于……下一站就到了」",
+      "audienceReadZh": "Mo（sleepy）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "subway car (8:02 AM rush hour) is introduced with Mo, Noob in place",
+        "reactionCauseZh": "交代「早高峰 8:02」与Mo、Noob的站位"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_04",
+      "scene": 1,
+      "beat": "insert",
+      "role": "Insert / 道具特写",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.72,
+      "camera": {
+        "size": "insert",
+        "subject": "empty_seat",
+        "move": "push_in",
+        "intensity": 0.4,
+        "lens": 55
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "sleepy",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "detail of empty seat",
+      "actionZh": "empty seat细节特写",
+      "cameraEn": "insert detail shot, eye-level, 55mm lens, slow dolly push-in",
+      "cameraZh": "道具插入特写，平视，55mm，缓慢推近",
+      "beatIntent": "detail of empty seat",
+      "beatIntentZh": "empty seat细节特写",
+      "audienceRead": "This object matters next",
+      "audienceReadZh": "这个东西接下来很关键",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo says \"Finally... one more stop\" (sleepy)",
+        "reactionCauseZh": "Mo说「终于……下一站就到了」"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_05",
+      "scene": 1,
+      "beat": "realize",
+      "role": "Realization / 意识到",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.73,
+      "camera": {
+        "size": "cu",
+        "subject": "mo",
+        "move": "push_in",
+        "intensity": 0.7,
+        "side": "left"
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "sleepy",
+          "expressionTo": "shocked",
+          "expressionAt": 0.45,
+          "brows": "raised",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Mo freezes, realizing what detail of empty seat means",
+      "actionZh": "Mo愣住，意识到「empty seat细节特写」意味着什么",
+      "music": {
+        "cue": "stop",
+        "energy": 0.45
+      },
+      "cameraEn": "close-up, eye-level, 60mm lens, slow dolly push-in",
+      "cameraZh": "近景特写，平视，60mm，缓慢推近",
+      "beatIntent": "Mo freezes, realizing what detail of empty seat means",
+      "beatIntentZh": "Mo愣住，意识到「empty seat细节特写」意味着什么",
+      "audienceRead": "Mo just figured it out",
+      "audienceReadZh": "Mo突然明白了",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "detail of empty seat",
+        "reactionCauseZh": "empty seat细节特写"
+      }
+    },
+    {
+      "id": "shot_06",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.47,
+      "camera": {
+        "size": "ms",
+        "subject": "mo",
+        "side": "right",
+        "move": "zoom_punch",
+        "intensity": 0.7,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mo",
+          "zh": "那里有个空座！",
+          "en": "There's an empty seat!",
+          "emotion": "excited"
+        }
+      ],
+      "actionEn": "Mo bounces on the spot, arms lifting, eyes locked on Noob, delivering \"There's an empty seat!\"",
+      "actionZh": "Mo原地小跳、双臂抬起，紧盯Noob，说出「那里有个空座！」",
+      "beatIntent": "Mo says \"There's an empty seat!\" (excited)",
+      "audienceRead": "Mo is excited",
+      "cameraEn": "medium shot, eye-level, 35mm lens, snap zoom punch-in, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，急推变焦（喜剧冲击），轻微手持晃动",
+      "beatIntentZh": "Mo说「那里有个空座！」",
+      "audienceReadZh": "Mo（excited）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo freezes, realizing what detail of empty seat means",
+        "reactionCauseZh": "Mo愣住，意识到「empty seat细节特写」意味着什么"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_07",
+      "scene": 1,
+      "beat": "reaction",
+      "role": "Reaction / 反应",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.72,
+      "camera": {
+        "size": "cu",
+        "subject": "noob",
+        "side": "right",
+        "move": "static",
+        "intensity": 0.6
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "expressionTo": "deadpan",
+          "expressionAt": 0.25,
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Noob's face turns deadpan in response to Mo says \"There's an empty seat!\" (excit…",
+      "actionZh": "Noob听到/看到「Mo说「那里有个空座！」」，表情变为deadpan",
+      "music": {
+        "cue": "stop",
+        "energy": 0.45
+      },
+      "cameraEn": "close-up, eye-level, 60mm lens, locked-off static camera",
+      "cameraZh": "近景特写，平视，60mm，固定机位",
+      "beatIntent": "Noob's face turns deadpan in response to Mo says \"There's an empty seat!\" (excit…",
+      "beatIntentZh": "Noob听到/看到「Mo说「那里有个空座！」」，表情变为deadpan",
+      "audienceRead": "How that landed on Noob",
+      "audienceReadZh": "Noob对此的反应",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Mo says \"There's an empty seat!\" (excited)",
+        "reactionCauseZh": "Mo说「那里有个空座！」"
+      }
+    },
+    {
+      "id": "shot_08",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.5,
+      "camera": {
+        "size": "mcu",
+        "subject": "noob",
+        "ots": "mo",
+        "move": "static",
+        "handheld": 0.1
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "嗯。",
+          "en": "Mm.",
+          "emotion": "deadpan"
+        }
+      ],
+      "actionEn": "Noob stays perfectly still, eyes flat, facing Mo, delivering \"Mm.\"",
+      "actionZh": "Noob纹丝不动、面无表情地对着Mo，说出「嗯。」",
+      "beatIntent": "Noob says \"Mm.\" (deadpan)",
+      "audienceRead": "Noob is deadpan",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, locked-off static camera, over mo's shoulder, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，固定机位，越过mo肩膀，轻微手持晃动",
+      "beatIntentZh": "Noob说「嗯。」",
+      "audienceReadZh": "Noob（deadpan）在说话",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Noob's face turns deadpan in response to Mo says \"There's an empty se…",
+        "reactionCauseZh": "Noob听到/看到「Mo说「那里有个空座！」」，表情变为deadpan"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_09",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.69,
+      "camera": {
+        "size": "cu",
+        "subject": "mo",
+        "side": "left",
+        "move": "zoom_punch",
+        "intensity": 0.7,
+        "handheld": 0.12,
+        "shake": 0.35,
+        "shakeAt": 0.1
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mo",
+          "zh": "你可别想跟我抢，",
+          "en": "Don't even think about it,",
+          "emotion": "angry"
+        }
+      ],
+      "actionEn": "Mo says the first half of the line",
+      "actionZh": "Mo说出台词前半句",
+      "cameraEn": "close-up, eye-level, 60mm lens, snap zoom punch-in, subtle handheld drift, impact camera shake",
+      "cameraZh": "近景特写，平视，60mm，急推变焦（喜剧冲击），轻微手持晃动，冲击震屏",
+      "beatIntent": "Mo says \"Don't even think about it,\" (angry)",
+      "beatIntentZh": "Mo说「你可别想跟我抢，」",
+      "audienceRead": "Mo is angry",
+      "audienceReadZh": "Mo（angry）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob says \"Mm.\" (deadpan)",
+        "reactionCauseZh": "Noob说「嗯。」"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_10",
+      "scene": 1,
+      "beat": "reaction",
+      "role": "Listener reaction / 听者反应",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.92,
+      "camera": {
+        "size": "mcu",
+        "subject": "noob",
+        "side": "right",
+        "move": "push_in",
+        "intensity": 0.4,
+        "handheld": 0.1
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mo",
+          "zh": "我站了四十分钟了！",
+          "en": "I've been standing for forty minutes!",
+          "emotion": "angry"
+        }
+      ],
+      "actionEn": "Noob listens and reacts while Mo keeps talking",
+      "actionZh": "Mo继续说，镜头给到Noob的反应",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, slow dolly push-in, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，缓慢推近，轻微手持晃动",
+      "beatIntent": "Mo says \"I've been standing for forty minutes!\" (angry)",
+      "beatIntentZh": "Mo说「我站了四十分钟了！」",
+      "audienceRead": "How that landed on Noob",
+      "audienceReadZh": "Noob对此的反应",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Mo says \"Don't even think about it,\" (angry)",
+        "reactionCauseZh": "Mo说「你可别想跟我抢，」"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_11",
+      "scene": 1,
+      "beat": "standoff",
+      "role": "Standoff / 对峙",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.38,
+      "camera": {
+        "size": "ecu",
+        "subject": "mo",
+        "angle": "low",
+        "move": "push_in",
+        "intensity": 0.6,
+        "side": "left"
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Mo glares at Noob",
+      "actionZh": "Mo怒视Noob",
+      "music": {
+        "energy": 0.85
+      },
+      "cameraEn": "extreme close-up, low angle, 75mm lens, slow dolly push-in",
+      "cameraZh": "大特写，低角度仰拍，75mm，缓慢推近",
+      "beatIntent": "Mo glares at Noob",
+      "beatIntentZh": "Mo怒视Noob",
+      "audienceRead": "Neither one will back down",
+      "audienceReadZh": "谁都不肯让步",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo says \"I've been standing for forty minutes!\" (angry)",
+        "reactionCauseZh": "Mo说「我站了四十分钟了！」"
+      }
+    },
+    {
+      "id": "shot_12",
+      "scene": 1,
+      "beat": "standoff",
+      "role": "Standoff / 对峙",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.37,
+      "camera": {
+        "size": "ecu",
+        "subject": "noob",
+        "angle": "low",
+        "move": "push_in",
+        "intensity": 0.6,
+        "side": "right"
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Noob glares at Mo",
+      "actionZh": "Noob怒视Mo",
+      "music": {
+        "energy": 0.85
+      },
+      "cameraEn": "extreme close-up, low angle, 75mm lens, slow dolly push-in",
+      "cameraZh": "大特写，低角度仰拍，75mm，缓慢推近",
+      "beatIntent": "Noob glares at Mo",
+      "beatIntentZh": "Noob怒视Mo",
+      "audienceRead": "Neither one will back down",
+      "audienceReadZh": "谁都不肯让步",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Mo glares at Noob",
+        "reactionCauseZh": "Mo怒视Noob"
+      }
+    },
+    {
+      "id": "shot_13",
+      "scene": 1,
+      "beat": "standoff",
+      "role": "Standoff wide / 对峙全景",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.91,
+      "camera": {
+        "size": "fs",
+        "subject": [
+          "mo",
+          "noob"
+        ],
+        "angle": "low",
+        "dutch": 8,
+        "move": "push_in",
+        "intensity": 0.5
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "arms_crossed",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "hands_on_hips",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Mo and Noob face off",
+      "actionZh": "Mo与Noob正面对峙",
+      "music": {
+        "energy": 0.9
+      },
+      "cameraEn": "full shot, low angle, 30mm lens, slow dolly push-in, 8° dutch tilt",
+      "cameraZh": "全身景，低角度仰拍，30mm，缓慢推近，8°倾斜",
+      "beatIntent": "Mo and Noob face off",
+      "beatIntentZh": "Mo与Noob正面对峙",
+      "audienceRead": "Neither one will back down",
+      "audienceReadZh": "谁都不肯让步",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob glares at Mo",
+        "reactionCauseZh": "Noob怒视Mo"
+      }
+    },
+    {
+      "id": "shot_14",
+      "scene": 1,
+      "beat": "action",
+      "role": "Action / 动作",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.43,
+      "camera": {
+        "size": "fs",
+        "subject": "mo",
+        "move": "follow",
+        "lens": 28,
+        "handheld": 0.35
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "yaw": 0.42,
+          "pose": "run",
+          "expression": "angry",
+          "fromPos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "toPos": [
+            -0.54,
+            0,
+            0.08
+          ],
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Mo performs run toward empty seat",
+      "actionZh": "Mo做出run（对empty seat）",
+      "music": {
+        "energy": 0.55
+      },
+      "cameraEn": "full shot, eye-level, 28mm lens, tracking follow shot, subtle handheld drift",
+      "cameraZh": "全身景，平视，28mm，跟拍，轻微手持晃动",
+      "beatIntent": "Mo performs run toward empty seat",
+      "beatIntentZh": "Mo做出run（对empty seat）",
+      "audienceRead": "Mo makes a move",
+      "audienceReadZh": "Mo采取行动",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo and Noob face off",
+        "reactionCauseZh": "Mo与Noob正面对峙"
+      }
+    },
+    {
+      "id": "shot_15",
+      "scene": 1,
+      "beat": "gag",
+      "role": "Gag / 笑点",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.54,
+      "camera": {
+        "size": "fs",
+        "subject": [
+          "mo",
+          "noob"
+        ],
+        "move": "static",
+        "lens": 28,
+        "shake": 0.55,
+        "shakeAt": 0.55
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "faceplant",
+          "expression": "dizzy",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Mo performs faceplant",
+      "actionZh": "Mo做出faceplant",
+      "sfx": [
+        {
+          "cue": "impact",
+          "at": 1.045
+        }
+      ],
+      "music": {
+        "cue": "hit",
+        "energy": 0.57
+      },
+      "cameraEn": "full shot, eye-level, 28mm lens, locked-off static camera, impact camera shake",
+      "cameraZh": "全身景，平视，28mm，固定机位，冲击震屏",
+      "beatIntent": "Mo performs faceplant",
+      "beatIntentZh": "Mo做出faceplant",
+      "audienceRead": "Mo fails, hard",
+      "audienceReadZh": "Mo出糗了",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo performs run toward empty seat",
+        "reactionCauseZh": "Mo做出run（对empty seat）"
+      }
+    },
+    {
+      "id": "shot_16",
+      "scene": 1,
+      "beat": "reaction",
+      "role": "Witness reaction / 旁观反应",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.45,
+      "camera": {
+        "size": "cu",
+        "subject": "noob",
+        "move": "zoom_punch",
+        "intensity": 0.5,
+        "side": "right"
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "dizzy",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "expressionTo": "smirk",
+          "expressionAt": 0.2,
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Noob watches Mo's faceplant and reacts",
+      "actionZh": "Noob看着Mofaceplant后的反应",
+      "cameraEn": "close-up, eye-level, 60mm lens, snap zoom punch-in",
+      "cameraZh": "近景特写，平视，60mm，急推变焦（喜剧冲击）",
+      "beatIntent": "Noob watches Mo's faceplant and reacts",
+      "beatIntentZh": "Noob看着Mofaceplant后的反应",
+      "audienceRead": "How that landed on Noob",
+      "audienceReadZh": "Noob对此的反应",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Mo performs faceplant",
+        "reactionCauseZh": "Mo做出faceplant"
+      },
+      "music": {
+        "energy": 0.6
+      }
+    },
+    {
+      "id": "shot_17",
+      "scene": 1,
+      "beat": "reveal",
+      "role": "Reveal / 揭示",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.88,
+      "camera": {
+        "size": "ws",
+        "subject": [
+          "mo",
+          "noob"
+        ],
+        "move": "pull_out",
+        "intensity": 0.9,
+        "lens": 28
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "dizzy",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "smirk",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "the camera pulls back to reveal Noob",
+      "actionZh": "镜头拉远揭示Noob",
+      "music": {
+        "cue": "hit",
+        "energy": 0.8
+      },
+      "cameraEn": "wide shot, eye-level, 28mm lens, dolly pull-back",
+      "cameraZh": "远景/全景，平视，28mm，缓慢拉远",
+      "beatIntent": "the camera pulls back to reveal Noob",
+      "beatIntentZh": "镜头拉远揭示Noob",
+      "audienceRead": "The twist is revealed",
+      "audienceReadZh": "反转揭晓",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob watches Mo's faceplant and reacts",
+        "reactionCauseZh": "Noob看着Mofaceplant后的反应"
+      }
+    },
+    {
+      "id": "shot_18",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.87,
+      "camera": {
+        "size": "mcu",
+        "subject": "noob",
+        "side": "right",
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "dizzy",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "太慢了。",
+          "en": "Too slow.",
+          "emotion": "smug"
+        }
+      ],
+      "actionEn": "Noob folds arms and tilts the head toward Mo, delivering \"Too slow.\"",
+      "actionZh": "Noob双臂交叉、歪头看向Mo，说出「太慢了。」",
+      "beatIntent": "Noob says \"Too slow.\" (smug)",
+      "audienceRead": "Noob is smug",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Noob说「太慢了。」",
+      "audienceReadZh": "Noob（smug）在说话",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "the camera pulls back to reveal Noob",
+        "reactionCauseZh": "镜头拉远揭示Noob"
+      },
+      "music": {
+        "energy": 0.64
+      }
+    },
+    {
+      "id": "shot_19",
+      "scene": 1,
+      "beat": "reaction",
+      "role": "Reaction / 反应",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.04,
+      "camera": {
+        "size": "cu",
+        "subject": "mo",
+        "side": "left",
+        "move": "push_in",
+        "intensity": 0.6
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "dizzy",
+          "expressionTo": "tears",
+          "expressionAt": 0.25,
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Mo's face turns tears in response to Noob says \"Too slow.\" (smug)",
+      "actionZh": "Mo听到/看到「Noob说「太慢了。」」，表情变为tears",
+      "music": {
+        "energy": 0.66
+      },
+      "cameraEn": "close-up, eye-level, 60mm lens, slow dolly push-in",
+      "cameraZh": "近景特写，平视，60mm，缓慢推近",
+      "beatIntent": "Mo's face turns tears in response to Noob says \"Too slow.\" (smug)",
+      "beatIntentZh": "Mo听到/看到「Noob说「太慢了。」」，表情变为tears",
+      "audienceRead": "How that landed on Mo",
+      "audienceReadZh": "Mo对此的反应",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob says \"Too slow.\" (smug)",
+        "reactionCauseZh": "Noob说「太慢了。」"
+      }
+    },
+    {
+      "id": "shot_20",
+      "scene": 2,
+      "beat": "establish",
+      "role": "Establish / 建立镜头",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 3.29,
+      "camera": {
+        "size": "ws",
+        "move": "truck_right",
+        "lens": 24,
+        "intensity": 0.8
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "sleepy",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "subway car (Two stops later) is introduced with Mo, Noob in place",
+      "actionZh": "交代「两站之后」与Mo、Noob的站位",
+      "music": {
+        "energy": 0.45
+      },
+      "transitionIn": "dip_black",
+      "titleCard": {
+        "zh": "两站之后",
+        "en": "Two stops later",
+        "position": "center",
+        "sec": 1.6
+      },
+      "cameraEn": "wide shot, eye-level, 24mm lens, lateral truck right",
+      "cameraZh": "远景/全景，平视，24mm，横移向右",
+      "beatIntent": "subway car (Two stops later) is introduced with Mo, Noob in place",
+      "beatIntentZh": "交代「两站之后」与Mo、Noob的站位",
+      "audienceRead": "Where we are and who is here",
+      "audienceReadZh": "交代地点与在场人物",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo's face turns tears in response to Noob says \"Too slow.\" (smug)",
+        "reactionCauseZh": "Mo听到/看到「Noob说「太慢了。」」，表情变为tears"
+      }
+    },
+    {
+      "id": "shot_21",
+      "scene": 2,
+      "beat": "enter",
+      "role": "Entrance / 入场",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.99,
+      "camera": {
+        "size": "fs",
+        "subject": "bacon",
+        "move": "truck_left",
+        "lens": 28,
+        "handheld": 0.1
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "sleepy",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "yaw": -0.9,
+          "pose": "walk",
+          "expression": "grin",
+          "fromPos": [
+            2.5,
+            0,
+            0.05
+          ],
+          "toPos": [
+            1.2,
+            0,
+            -0.1
+          ],
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Bacon walks into frame",
+      "actionZh": "Bacon入场（walk）",
+      "cameraEn": "full shot, eye-level, 28mm lens, lateral truck left, subtle handheld drift",
+      "cameraZh": "全身景，平视，28mm，横移向左，轻微手持晃动",
+      "beatIntent": "Bacon walks into frame",
+      "beatIntentZh": "Bacon入场（walk）",
+      "audienceRead": "Bacon arrives",
+      "audienceReadZh": "Bacon登场",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "subway car (Two stops later) is introduced with Mo, Noob in place",
+        "reactionCauseZh": "交代「两站之后」与Mo、Noob的站位"
+      },
+      "music": {
+        "energy": 0.71
+      }
+    },
+    {
+      "id": "shot_22",
+      "scene": 2,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 3.46,
+      "camera": {
+        "size": "ms",
+        "subject": [
+          "bacon",
+          "noob"
+        ],
+        "move": "push_in",
+        "intensity": 0.5,
+        "handheld": 0.08
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "sleepy",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            1.2,
+            0,
+            -0.1
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "bacon",
+          "zh": "这里有人坐吗？我腿好酸啊",
+          "en": "Is anyone sitting here? My legs are killing me",
+          "emotion": "sad"
+        }
+      ],
+      "actionEn": "Bacon slumps the shoulders and looks pleadingly at Noob, delivering \"Is anyone sitting here? My le…\"",
+      "actionZh": "Bacon肩膀垮下，可怜巴巴地看着Noob，说出「这里有人坐吗？我腿好酸啊」",
+      "beatIntent": "Bacon says \"Is anyone sitting here? My legs are killing me\" (sad)",
+      "audienceRead": "Bacon is sad",
+      "cameraEn": "medium shot, eye-level, 35mm lens, slow dolly push-in, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，缓慢推近，轻微手持晃动",
+      "beatIntentZh": "Bacon说「这里有人坐吗？我腿好酸啊」",
+      "audienceReadZh": "Bacon（sad）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Bacon walks into frame",
+        "reactionCauseZh": "Bacon入场（walk）"
+      },
+      "music": {
+        "energy": 0.74
+      }
+    },
+    {
+      "id": "shot_23",
+      "scene": 2,
+      "beat": "reaction",
+      "role": "Reaction / 反应",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.44,
+      "camera": {
+        "size": "cu",
+        "subject": "noob",
+        "side": "right",
+        "move": "static",
+        "intensity": 0.6
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "sleepy",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "deadpan",
+          "expressionTo": "deadpan",
+          "expressionAt": 0.25,
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            1.2,
+            0,
+            -0.1
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "actionEn": "Noob's face turns deadpan in response to Bacon says \"Is anyone sitting here? My …",
+      "actionZh": "Noob听到/看到「Bacon说「这里有人坐吗？我腿好…」，表情变为deadpan",
+      "music": {
+        "cue": "stop",
+        "energy": 0.78
+      },
+      "cameraEn": "close-up, eye-level, 60mm lens, locked-off static camera",
+      "cameraZh": "近景特写，平视，60mm，固定机位",
+      "beatIntent": "Noob's face turns deadpan in response to Bacon says \"Is anyone sitting here? My …",
+      "beatIntentZh": "Noob听到/看到「Bacon说「这里有人坐吗？我腿好…」，表情变为deadpan",
+      "audienceRead": "How that landed on Noob",
+      "audienceReadZh": "Noob对此的反应",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Bacon says \"Is anyone sitting here? My legs are killing me\" (sad)",
+        "reactionCauseZh": "Bacon说「这里有人坐吗？我腿好酸啊」"
+      }
+    },
+    {
+      "id": "shot_24",
+      "scene": 2,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 3.02,
+      "camera": {
+        "size": "ms",
+        "subject": [
+          "mo",
+          "bacon"
+        ],
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.08
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            1.2,
+            0,
+            -0.1
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mo",
+          "zh": "哈！这下你得让座了吧",
+          "en": "Ha! Now you have to give it up",
+          "emotion": "smug"
+        }
+      ],
+      "actionEn": "Mo folds arms and tilts the head toward Bacon, delivering \"Ha! Now you have to give it up\"",
+      "actionZh": "Mo双臂交叉、歪头看向Bacon，说出「哈！这下你得让座了吧」",
+      "beatIntent": "Mo says \"Ha! Now you have to give it up\" (smug)",
+      "audienceRead": "Mo is smug",
+      "cameraEn": "medium shot, eye-level, 35mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Mo说「哈！这下你得让座了吧」",
+      "audienceReadZh": "Mo（smug）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob's face turns deadpan in response to Bacon says \"Is anyone sittin…",
+        "reactionCauseZh": "Noob听到/看到「Bacon说「这里有人坐吗？我腿好…」，表情变为d…"
+      },
+      "music": {
+        "energy": 0.79
+      }
+    },
+    {
+      "id": "shot_25",
+      "scene": 2,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.66,
+      "camera": {
+        "size": "mcu",
+        "subject": "noob",
+        "side": "left",
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "smile",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            1.2,
+            0,
+            -0.1
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "坐吧。",
+          "en": "Take it.",
+          "emotion": "calm"
+        }
+      ],
+      "actionEn": "Noob makes a small open-hand gesture toward Bacon, delivering \"Take it.\"",
+      "actionZh": "Noob朝对方做了个平静的摊手动作，面向Bacon，说出「坐吧。」",
+      "beatIntent": "Noob says \"Take it.\" (calm)",
+      "audienceRead": "Noob is calm",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Noob说「坐吧。」",
+      "audienceReadZh": "Noob（calm）在说话",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Mo says \"Ha! Now you have to give it up\" (smug)",
+        "reactionCauseZh": "Mo说「哈！这下你得让座了吧」"
+      },
+      "music": {
+        "energy": 0.82
+      }
+    },
+    {
+      "id": "shot_26",
+      "scene": 2,
+      "beat": "move",
+      "role": "Move / 走位",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.76,
+      "camera": {
+        "size": "fs",
+        "subject": "noob",
+        "move": "truck_left",
+        "lens": 28,
+        "handheld": 0.1
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "yaw": -0.9,
+          "pose": "walk",
+          "expression": "smile",
+          "fromPos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "toPos": [
+            0.29,
+            0,
+            0.45
+          ],
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            1.2,
+            0,
+            -0.1
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "actionEn": "Noob walks to a new mark",
+      "actionZh": "Noob走位（walk）",
+      "cameraEn": "full shot, eye-level, 28mm lens, lateral truck left, subtle handheld drift",
+      "cameraZh": "全身景，平视，28mm，横移向左，轻微手持晃动",
+      "beatIntent": "Noob walks to a new mark",
+      "beatIntentZh": "Noob走位（walk）",
+      "audienceRead": "Noob changes position",
+      "audienceReadZh": "Noob换位置",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Noob says \"Take it.\" (calm)",
+        "reactionCauseZh": "Noob说「坐吧。」"
+      },
+      "music": {
+        "energy": 0.84
+      }
+    },
+    {
+      "id": "shot_27",
+      "scene": 2,
+      "beat": "action",
+      "role": "Action / 动作",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.77,
+      "camera": {
+        "size": "fs",
+        "subject": "bacon",
+        "move": "static",
+        "intensity": 0.5,
+        "shake": 0,
+        "shakeAt": 0.6,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.29,
+            0,
+            0.45
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smile",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "interaction": {
+        "actorId": "bacon",
+        "hand": "right",
+        "propId": "empty_seat",
+        "intent": "point",
+        "contact": "flush-flat",
+        "visibility": "camera-facing"
+      },
+      "actionEn": "Bacon performs sit toward empty seat",
+      "actionZh": "Bacon做出sit（对empty seat）",
+      "music": {
+        "energy": 0.87
+      },
+      "cameraEn": "full shot, eye-level, 30mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "全身景，平视，30mm，固定机位，轻微手持晃动",
+      "beatIntent": "Bacon performs sit toward empty seat",
+      "beatIntentZh": "Bacon做出sit（对empty seat）",
+      "audienceRead": "Bacon makes a move",
+      "audienceReadZh": "Bacon采取行动",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob walks to a new mark",
+        "reactionCauseZh": "Noob走位（walk）"
+      }
+    },
+    {
+      "id": "shot_28",
+      "scene": 2,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.59,
+      "camera": {
+        "size": "mcu",
+        "subject": "bacon",
+        "side": "right",
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.29,
+            0,
+            0.45
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smile",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "bacon",
+          "zh": "谢谢你！你人真好",
+          "en": "Thank you! You're so kind",
+          "emotion": "happy"
+        }
+      ],
+      "actionEn": "Bacon gives a warm little nod toward Noob, delivering \"Thank you! You're so kind\"",
+      "actionZh": "Bacon朝对方开心地点头，看向Noob，说出「谢谢你！你人真好」",
+      "beatIntent": "Bacon says \"Thank you! You're so kind\" (happy)",
+      "audienceRead": "Bacon is happy",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Bacon说「谢谢你！你人真好」",
+      "audienceReadZh": "Bacon（happy）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Bacon performs sit toward empty seat",
+        "reactionCauseZh": "Bacon做出sit（对empty seat）"
+      },
+      "music": {
+        "energy": 0.95
+      }
+    },
+    {
+      "id": "shot_29",
+      "scene": 2,
+      "beat": "reaction",
+      "role": "Reaction / 反应",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 1.33,
+      "camera": {
+        "size": "cu",
+        "subject": "mo",
+        "side": "left",
+        "move": "zoom_punch",
+        "intensity": 0.6
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "expressionTo": "shocked",
+          "expressionAt": 0.25,
+          "brows": "raised",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.29,
+            0,
+            0.45
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smile",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "actionEn": "Mo's face turns shocked in response to Bacon says \"Thank you! You're so kind\" …",
+      "actionZh": "Mo听到/看到「Bacon说「谢谢你！你人真好」」，表情变为shocked",
+      "music": {
+        "energy": 0.95
+      },
+      "cameraEn": "close-up, eye-level, 60mm lens, snap zoom punch-in",
+      "cameraZh": "近景特写，平视，60mm，急推变焦（喜剧冲击）",
+      "beatIntent": "Mo's face turns shocked in response to Bacon says \"Thank you! You're so kind\" …",
+      "beatIntentZh": "Mo听到/看到「Bacon说「谢谢你！你人真好」」，表情变为shocked",
+      "audienceRead": "How that landed on Mo",
+      "audienceReadZh": "Mo对此的反应",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Bacon says \"Thank you! You're so kind\" (happy)",
+        "reactionCauseZh": "Bacon说「谢谢你！你人真好」"
+      }
+    },
+    {
+      "id": "shot_30",
+      "scene": 2,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 4.05,
+      "camera": {
+        "size": "ms",
+        "subject": "mo",
+        "side": "right",
+        "move": "zoom_punch",
+        "intensity": 0.7,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "shocked",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.29,
+            0,
+            0.45
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smile",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mo",
+          "zh": "等等……我站了一路，那我呢？！",
+          "en": "Wait... I stood the whole way, what about me?!",
+          "emotion": "panic"
+        }
+      ],
+      "actionEn": "Mo flails both block arms, turning to Bacon, delivering \"Wait... I stood the whole way…\"",
+      "actionZh": "Mo两只方块手臂乱挥，转向Bacon，说出「等等……我站了一路，那我呢？！」",
+      "beatIntent": "Mo says \"Wait... I stood the whole way, what about me?!\" (panic)",
+      "audienceRead": "Mo is panic",
+      "cameraEn": "medium shot, eye-level, 35mm lens, snap zoom punch-in, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，急推变焦（喜剧冲击），轻微手持晃动",
+      "beatIntentZh": "Mo说「等等……我站了一路，那我呢？！」",
+      "audienceReadZh": "Mo（panic）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo's face turns shocked in response to Bacon says \"Thank you! You're …",
+        "reactionCauseZh": "Mo听到/看到「Bacon说「谢谢你！你人真好」」，表情变为shock…"
+      },
+      "music": {
+        "energy": 0.95
+      }
+    },
+    {
+      "id": "shot_31",
+      "scene": 2,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 2.81,
+      "camera": {
+        "size": "ms",
+        "subject": [
+          "noob",
+          "mo"
+        ],
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.08
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "shocked",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.29,
+            0,
+            0.45
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "你不是跑得很快吗？",
+          "en": "Weren't you the fast one?",
+          "emotion": "smug"
+        }
+      ],
+      "actionEn": "Noob folds arms and tilts the head toward Mo, delivering \"Weren't you the fast one?\"",
+      "actionZh": "Noob双臂交叉、歪头看向Mo，说出「你不是跑得很快吗？」",
+      "beatIntent": "Noob says \"Weren't you the fast one?\" (smug)",
+      "audienceRead": "Noob is smug",
+      "cameraEn": "medium shot, eye-level, 35mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Noob说「你不是跑得很快吗？」",
+      "audienceReadZh": "Noob（smug）在说话",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Mo says \"Wait... I stood the whole way, what about me?!\" (panic)",
+        "reactionCauseZh": "Mo说「等等……我站了一路，那我呢？！」"
+      },
+      "music": {
+        "energy": 0.95
+      }
+    },
+    {
+      "id": "shot_32",
+      "scene": 2,
+      "beat": "button",
+      "role": "Button / 收尾梗",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 3.04,
+      "camera": {
+        "size": "ms",
+        "subject": "mo",
+        "move": "static",
+        "handheld": 0.05
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "cry",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.29,
+            0,
+            0.45
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "actionEn": "Mo lands the final beat",
+      "actionZh": "Mo抛出最后的梗",
+      "music": {
+        "energy": 0.3,
+        "cue": "stop"
+      },
+      "sfx": [
+        {
+          "cue": "pop",
+          "at": 0.15
+        }
+      ],
+      "cameraEn": "medium shot, eye-level, 35mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，固定机位，轻微手持晃动",
+      "beatIntent": "Mo lands the final beat",
+      "beatIntentZh": "Mo抛出最后的梗",
+      "audienceRead": "The final punchline lands",
+      "audienceReadZh": "最后的笑点落地",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob says \"Weren't you the fast one?\" (smug)",
+        "reactionCauseZh": "Noob说「你不是跑得很快吗？」"
+      }
+    },
+    {
+      "id": "shot_33",
+      "scene": 2,
+      "beat": "cta",
+      "role": "CTA / 结尾互动",
+      "backdrop": "subway_car",
+      "grade": "pop",
+      "durationSec": 3.65,
+      "camera": {
+        "size": "ws",
+        "subject": [
+          "mo",
+          "noob",
+          "bacon"
+        ],
+        "move": "crane_up",
+        "intensity": 0.6
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "shrug",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.29,
+            0,
+            0.45
+          ],
+          "yaw": 0.42,
+          "pose": "wave",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            0.62,
+            -0.06,
+            -0.64
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "noob"
+          }
+        }
+      ],
+      "titleCard": {
+        "zh": "你会让座吗？评论区告诉我",
+        "en": "Would you give up your seat? Tell me below",
+        "position": "center",
+        "sec": 2.4
+      },
+      "actionEn": "closing question to the audience",
+      "actionZh": "结尾向观众抛出问题",
+      "music": {
+        "energy": 0.5,
+        "cue": ""
+      },
+      "cameraEn": "wide shot, eye-level, 28mm lens, crane up and over",
+      "cameraZh": "远景/全景，平视，28mm，升降机上升",
+      "beatIntent": "closing question to the audience",
+      "beatIntentZh": "结尾向观众抛出问题",
+      "audienceRead": "Your turn: answer in the comments",
+      "audienceReadZh": "轮到你：评论区回答",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo lands the final beat",
+        "reactionCauseZh": "Mo抛出最后的梗"
+      }
+    }
+  ]
+}

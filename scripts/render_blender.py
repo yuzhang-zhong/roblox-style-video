@@ -1343,9 +1343,12 @@ def build_subway_backdrop():
         box(f"StrapH_{hx}", (0.16, 0.036, 0.11), (hx, 1.09, 0.04), mats["strap"], 0.012, False)
 
 
+RENDER_STYLE = "clear"
+
+
 def init_stage(samples=16, bg_top=(219, 234, 254), bg_bot=(241, 245, 249), floor=True, floor_cols=((182, 194, 210), (168, 182, 198))):
     clear_scene()
-    setup_render_engine(samples)
+    setup_render_engine(samples, RENDER_STYLE)
     setup_studio_world_and_lights(bg_top, bg_bot)
     if floor:
         build_studio_floor(-0.86, floor_cols[0], floor_cols[1])
@@ -1386,7 +1389,9 @@ def render_still(out_path):
 
 
 # ---------------- Mode 1: Showcase & Library Panels ----------------
-def render_showcase(raw_dir, res_scale=1.0, samples=16):
+def render_showcase(raw_dir, res_scale=1.0, samples=16, style="clear"):
+    global RENDER_STYLE
+    RENDER_STYLE = normalize_style(style)
     os.makedirs(raw_dir, exist_ok=True)
 
     def run_single(fname, w, h, avatar_cfg, ro, ta, fov=1.95, floor=True):
@@ -1513,7 +1518,9 @@ def resolve_cam_for_shot(shot, phase=0.5):
     return ro, ta, fov
 
 
-def render_episode_spec(spec_path, raw_dir, out_dir, shots_only=False, samples=16):
+def render_episode_spec(spec_path, raw_dir, out_dir, shots_only=False, samples=16, style="clear"):
+    global RENDER_STYLE
+    RENDER_STYLE = normalize_style(style)
     with open(spec_path, "r", encoding="utf-8-sig") as f:
         spec = json.load(f)
 

@@ -1,0 +1,2424 @@
+{
+  "slug": "the_last_cake",
+  "titleZh": "最后一块蛋糕",
+  "titleEn": "The Last Cake",
+  "tone": "comedy",
+  "quality": "standard",
+  "fps": 24,
+  "captions": "zh+en",
+  "hookText": {
+    "zh": "最后一块蛋糕，谁先抢到？",
+    "en": "One cake left. Who grabs it?"
+  },
+  "look": {
+    "grade": "pop",
+    "vignette": 0.16
+  },
+  "audio": {
+    "mood": "comedy"
+  },
+  "durationSeconds": 44.99,
+  "rig": "r6",
+  "backdrop": "cafe",
+  "cast": [
+    {
+      "id": "mo",
+      "theme3d": "commuter",
+      "name": "Mo",
+      "face": "grin",
+      "colors": {
+        "shirt": "#14b8a6",
+        "pants": "navy",
+        "hair": "brown"
+      }
+    },
+    {
+      "id": "noob",
+      "theme3d": "noob",
+      "name": "Noob",
+      "face": "deadpan",
+      "accessories": [
+        {
+          "asset": "shades",
+          "attach": "face"
+        }
+      ]
+    },
+    {
+      "id": "bacon",
+      "theme3d": "bacon",
+      "name": "Bacon",
+      "face": "smile",
+      "colors": {
+        "shirt": "white"
+      },
+      "accessories": [
+        {
+          "asset": "apron",
+          "attach": "chest"
+        }
+      ]
+    }
+  ],
+  "assets": {
+    "counter": {
+      "description": "wooden counter",
+      "descriptionZh": "木质柜台",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            1.6,
+            0.9,
+            0.5
+          ],
+          "material": "wood",
+          "color": "#b07a4a"
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.7,
+            0.06,
+            0.6
+          ],
+          "at": [
+            0,
+            0.93,
+            0
+          ],
+          "color": "cream"
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.5,
+            0.08,
+            0.02
+          ],
+          "at": [
+            0,
+            0.6,
+            0.26
+          ],
+          "color": "#8b5a2b"
+        }
+      ]
+    },
+    "cake": {
+      "description": "strawberry cake",
+      "descriptionZh": "草莓蛋糕",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "size": [
+            0.34,
+            0.2
+          ],
+          "color": "cream"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.36,
+            0.04
+          ],
+          "color": "pink",
+          "at": [
+            0,
+            0.21,
+            0
+          ]
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            0.07
+          ],
+          "color": "red",
+          "material": "glossy",
+          "at": [
+            0,
+            0.27,
+            0
+          ]
+        }
+      ]
+    },
+    "big_cake": {
+      "description": "three-tier cake",
+      "descriptionZh": "三层大蛋糕",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "size": [
+            0.5,
+            0.18
+          ],
+          "color": "cream"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.38,
+            0.16
+          ],
+          "color": "pink",
+          "at": [
+            0,
+            0.26,
+            0
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.26,
+            0.14
+          ],
+          "color": "cream",
+          "at": [
+            0,
+            0.41,
+            0
+          ]
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            0.08
+          ],
+          "color": "red",
+          "material": "glossy",
+          "at": [
+            0,
+            0.52,
+            0
+          ]
+        }
+      ]
+    },
+    "stool": {
+      "description": "red bar stool",
+      "descriptionZh": "红色高脚凳",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "size": [
+            0.4,
+            0.06
+          ],
+          "at": [
+            0,
+            0.46,
+            0
+          ],
+          "color": "red"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.06,
+            0.44
+          ],
+          "material": "metal",
+          "color": "silver"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            0.02
+          ],
+          "material": "metal",
+          "color": "silver"
+        }
+      ]
+    },
+    "neon_sign": {
+      "description": "neon sign",
+      "descriptionZh": "霓虹招牌",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            1.2,
+            0.28,
+            0.04
+          ],
+          "material": "neon",
+          "color": "hotpink"
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.3,
+            0.36,
+            0.02
+          ],
+          "at": [
+            0,
+            0.14,
+            -0.03
+          ],
+          "color": "#3b0764"
+        }
+      ]
+    },
+    "menu_board": {
+      "description": "menu chalkboard",
+      "descriptionZh": "菜单黑板",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            0.9,
+            0.6,
+            0.04
+          ],
+          "color": "black",
+          "material": "matte"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.7,
+            0.04,
+            0.01
+          ],
+          "at": [
+            0,
+            0.42,
+            0.025
+          ],
+          "color": "cream"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.5,
+            0.04,
+            0.01
+          ],
+          "at": [
+            0,
+            0.3,
+            0.025
+          ],
+          "color": "cream"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.6,
+            0.04,
+            0.01
+          ],
+          "at": [
+            0,
+            0.18,
+            0.025
+          ],
+          "color": "cream"
+        }
+      ]
+    },
+    "plant": {
+      "description": "potted plant",
+      "descriptionZh": "盆栽",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            0.32
+          ],
+          "color": "#c2410c",
+          "material": "matte"
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            0.46
+          ],
+          "color": "green",
+          "at": [
+            0,
+            0.55,
+            0
+          ]
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            0.3
+          ],
+          "color": "darkgreen",
+          "at": [
+            0.12,
+            0.78,
+            0.05
+          ]
+        }
+      ]
+    },
+    "shades": {
+      "description": "sunglasses",
+      "descriptionZh": "墨镜",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            0.36,
+            0.08,
+            0.03
+          ],
+          "color": "black",
+          "material": "glossy"
+        }
+      ]
+    },
+    "apron": {
+      "description": "orange apron",
+      "descriptionZh": "橙色围裙",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            0.42,
+            0.5,
+            0.02
+          ],
+          "color": "#f97316",
+          "material": "fabric"
+        }
+      ]
+    }
+  },
+  "backdrops": {
+    "cafe": {
+      "base": "none",
+      "sky": [
+        "#fde68a",
+        "#fff7ed"
+      ],
+      "floor": {
+        "style": "wood_planks",
+        "colors": [
+          "#c69260",
+          "#b6824f"
+        ]
+      },
+      "wall": {
+        "color": "#fef3c7",
+        "pattern": "stripes",
+        "color2": "#fde68a",
+        "patternScale": 0.3
+      },
+      "parts": [
+        {
+          "asset": "counter",
+          "pos": [
+            0,
+            0,
+            -0.7
+          ],
+          "id": "counter"
+        },
+        {
+          "asset": "neon_sign",
+          "pos": [
+            0,
+            1.95,
+            -1.1
+          ]
+        },
+        {
+          "asset": "menu_board",
+          "pos": [
+            -0.95,
+            1.1,
+            -1.1
+          ]
+        },
+        {
+          "asset": "plant",
+          "pos": [
+            -1.35,
+            0,
+            -0.85
+          ]
+        },
+        {
+          "asset": "stool",
+          "pos": [
+            1.15,
+            0,
+            -0.15
+          ],
+          "id": "stool1",
+          "seat": true
+        }
+      ]
+    }
+  },
+  "stageTargets": [],
+  "shots": [
+    {
+      "id": "shot_01",
+      "scene": 1,
+      "beat": "standoff",
+      "role": "Cold open teaser / 冷开场预告",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 1.04,
+      "camera": {
+        "size": "ecu",
+        "subject": "mo",
+        "angle": "low",
+        "move": "push_in",
+        "intensity": 0.6,
+        "side": "left"
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Flash-forward teaser: Mo glares at Noob",
+      "actionZh": "冷开场预告：Mo怒视Noob",
+      "music": {
+        "energy": 0.9,
+        "cue": "hit"
+      },
+      "cameraEn": "extreme close-up, low angle, 75mm lens, slow dolly push-in",
+      "cameraZh": "大特写，低角度仰拍，75mm，缓慢推近",
+      "beatIntent": "Promise the payoff: Mo glares at Noob",
+      "beatIntentZh": "Mo怒视Noob",
+      "audienceRead": "Neither one will back down",
+      "audienceReadZh": "谁都不肯让步",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob says \"That's mine.\" (deadpan)",
+        "reactionCauseZh": "Noob说「那是我的。」"
+      }
+    },
+    {
+      "id": "shot_02",
+      "scene": 1,
+      "beat": "establish",
+      "role": "Establish / 建立镜头",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 2.69,
+      "camera": {
+        "size": "ws",
+        "move": "crane_down",
+        "lens": 24,
+        "intensity": 0.8
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "cafe (3 PM) is introduced with Mo, Noob in place",
+      "actionZh": "交代「下午三点」与Mo、Noob的站位",
+      "music": {
+        "energy": 0.55
+      },
+      "titleCard": {
+        "zh": "下午三点",
+        "en": "3 PM"
+      },
+      "cameraEn": "wide shot, eye-level, 24mm lens, crane down into the scene",
+      "cameraZh": "远景/全景，平视，24mm，升降机下降入场",
+      "beatIntent": "cafe (3 PM) is introduced with Mo, Noob in place",
+      "beatIntentZh": "交代「下午三点」与Mo、Noob的站位",
+      "audienceRead": "Where we are and who is here",
+      "audienceReadZh": "交代地点与在场人物",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "the scene opens",
+        "reactionCauseZh": "场景开场"
+      },
+      "transitionIn": "dip_white"
+    },
+    {
+      "id": "shot_03",
+      "scene": 1,
+      "beat": "insert",
+      "role": "Insert / 道具特写",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 1.41,
+      "camera": {
+        "size": "insert",
+        "subject": "cake",
+        "move": "push_in",
+        "intensity": 0.4,
+        "lens": 55
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "detail of strawberry cake",
+      "actionZh": "草莓蛋糕细节特写",
+      "cameraEn": "insert detail shot, eye-level, 55mm lens, slow dolly push-in",
+      "cameraZh": "道具插入特写，平视，55mm，缓慢推近",
+      "beatIntent": "detail of strawberry cake",
+      "beatIntentZh": "草莓蛋糕细节特写",
+      "audienceRead": "This object matters next",
+      "audienceReadZh": "这个东西接下来很关键",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "cafe (3 PM) is introduced with Mo, Noob in place",
+        "reactionCauseZh": "交代「下午三点」与Mo、Noob的站位"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_04",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 2.92,
+      "camera": {
+        "size": "cu",
+        "subject": "mo",
+        "side": "left",
+        "move": "zoom_punch",
+        "intensity": 0.7,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mo",
+          "zh": "最后一块草莓蛋糕！",
+          "en": "The last strawberry cake!",
+          "emotion": "excited"
+        }
+      ],
+      "actionEn": "Mo bounces on the spot, arms lifting, eyes locked on Noob, delivering \"The last strawberry cake!\"",
+      "actionZh": "Mo原地小跳、双臂抬起，紧盯Noob，说出「最后一块草莓蛋糕！」",
+      "beatIntent": "Mo says \"The last strawberry cake!\" (excited)",
+      "audienceRead": "Mo is excited",
+      "cameraEn": "close-up, eye-level, 60mm lens, snap zoom punch-in, subtle handheld drift",
+      "cameraZh": "近景特写，平视，60mm，急推变焦（喜剧冲击），轻微手持晃动",
+      "beatIntentZh": "Mo说「最后一块草莓蛋糕！」",
+      "audienceReadZh": "Mo（excited）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "detail of strawberry cake",
+        "reactionCauseZh": "草莓蛋糕细节特写"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_05",
+      "scene": 1,
+      "beat": "realize",
+      "role": "Realization / 意识到",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 2.23,
+      "camera": {
+        "size": "cu",
+        "subject": "noob",
+        "move": "push_in",
+        "intensity": 0.7,
+        "side": "right"
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "expressionTo": "shocked",
+          "expressionAt": 0.45,
+          "brows": "raised",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Noob freezes, realizing what Mo says \"The last strawberry cake!\"… means",
+      "actionZh": "Noob愣住，意识到「Mo说「最后一块草莓蛋糕！」」意味着什么",
+      "music": {
+        "cue": "stop",
+        "energy": 0.45
+      },
+      "cameraEn": "close-up, eye-level, 60mm lens, slow dolly push-in",
+      "cameraZh": "近景特写，平视，60mm，缓慢推近",
+      "beatIntent": "Noob freezes, realizing what Mo says \"The last strawberry cake!\"… means",
+      "beatIntentZh": "Noob愣住，意识到「Mo说「最后一块草莓蛋糕！」」意味着什么",
+      "audienceRead": "Noob just figured it out",
+      "audienceReadZh": "Noob突然明白了",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Mo says \"The last strawberry cake!\" (excited)",
+        "reactionCauseZh": "Mo说「最后一块草莓蛋糕！」"
+      }
+    },
+    {
+      "id": "shot_06",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 2.17,
+      "camera": {
+        "size": "mws",
+        "subject": "noob",
+        "side": "left",
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "那是我的。",
+          "en": "That's mine.",
+          "emotion": "deadpan"
+        }
+      ],
+      "actionEn": "Noob stays perfectly still, eyes flat, facing Mo, delivering \"That's mine.\"",
+      "actionZh": "Noob纹丝不动、面无表情地对着Mo，说出「那是我的。」",
+      "beatIntent": "Noob says \"That's mine.\" (deadpan)",
+      "audienceRead": "Noob is deadpan",
+      "cameraEn": "medium wide (cowboy) shot, eye-level, 32mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中远景，平视，32mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Noob说「那是我的。」",
+      "audienceReadZh": "Noob（deadpan）在说话",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Noob freezes, realizing what Mo says \"The last strawberry cake!\"… mea…",
+        "reactionCauseZh": "Noob愣住，意识到「Mo说「最后一块草莓蛋糕！」」意味着什么"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_07",
+      "scene": 1,
+      "beat": "standoff",
+      "role": "Standoff / 对峙",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 1.17,
+      "camera": {
+        "size": "ecu",
+        "subject": "mo",
+        "angle": "low",
+        "move": "push_in",
+        "intensity": 0.6,
+        "side": "left"
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "deadpan",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Mo glares at Noob",
+      "actionZh": "Mo怒视Noob",
+      "music": {
+        "energy": 0.85
+      },
+      "cameraEn": "extreme close-up, low angle, 75mm lens, slow dolly push-in",
+      "cameraZh": "大特写，低角度仰拍，75mm，缓慢推近",
+      "beatIntent": "Mo glares at Noob",
+      "beatIntentZh": "Mo怒视Noob",
+      "audienceRead": "Neither one will back down",
+      "audienceReadZh": "谁都不肯让步",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob says \"That's mine.\" (deadpan)",
+        "reactionCauseZh": "Noob说「那是我的。」"
+      }
+    },
+    {
+      "id": "shot_08",
+      "scene": 1,
+      "beat": "standoff",
+      "role": "Standoff / 对峙",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 1.17,
+      "camera": {
+        "size": "ecu",
+        "subject": "noob",
+        "angle": "low",
+        "move": "push_in",
+        "intensity": 0.6,
+        "side": "right"
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Noob glares at Mo",
+      "actionZh": "Noob怒视Mo",
+      "music": {
+        "energy": 0.85
+      },
+      "cameraEn": "extreme close-up, low angle, 75mm lens, slow dolly push-in",
+      "cameraZh": "大特写，低角度仰拍，75mm，缓慢推近",
+      "beatIntent": "Noob glares at Mo",
+      "beatIntentZh": "Noob怒视Mo",
+      "audienceRead": "Neither one will back down",
+      "audienceReadZh": "谁都不肯让步",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Mo glares at Noob",
+        "reactionCauseZh": "Mo怒视Noob"
+      }
+    },
+    {
+      "id": "shot_09",
+      "scene": 1,
+      "beat": "standoff",
+      "role": "Standoff wide / 对峙全景",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 1.57,
+      "camera": {
+        "size": "fs",
+        "subject": [
+          "mo",
+          "noob"
+        ],
+        "angle": "low",
+        "dutch": 8,
+        "move": "push_in",
+        "intensity": 0.5
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "arms_crossed",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "hands_on_hips",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Mo and Noob face off",
+      "actionZh": "Mo与Noob正面对峙",
+      "music": {
+        "energy": 0.9
+      },
+      "cameraEn": "full shot, low angle, 30mm lens, slow dolly push-in, 8° dutch tilt",
+      "cameraZh": "全身景，低角度仰拍，30mm，缓慢推近，8°倾斜",
+      "beatIntent": "Mo and Noob face off",
+      "beatIntentZh": "Mo与Noob正面对峙",
+      "audienceRead": "Neither one will back down",
+      "audienceReadZh": "谁都不肯让步",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob glares at Mo",
+        "reactionCauseZh": "Noob怒视Mo"
+      }
+    },
+    {
+      "id": "shot_10",
+      "scene": 1,
+      "beat": "action",
+      "role": "Action / 动作",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            0,
+            0.96,
+            -0.7
+          ]
+        }
+      ],
+      "durationSec": 1.99,
+      "camera": {
+        "size": "fs",
+        "subject": "mo",
+        "move": "follow",
+        "lens": 28,
+        "handheld": 0.35
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "yaw": 0.42,
+          "pose": "run",
+          "expression": "angry",
+          "fromPos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "toPos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Mo performs run toward wooden counter",
+      "actionZh": "Mo做出run（对wooden counter）",
+      "music": {
+        "energy": 0.55
+      },
+      "cameraEn": "full shot, eye-level, 28mm lens, tracking follow shot, subtle handheld drift",
+      "cameraZh": "全身景，平视，28mm，跟拍，轻微手持晃动",
+      "beatIntent": "Mo performs run toward wooden counter",
+      "beatIntentZh": "Mo做出run（对wooden counter）",
+      "audienceRead": "Mo makes a move",
+      "audienceReadZh": "Mo采取行动",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo and Noob face off",
+        "reactionCauseZh": "Mo与Noob正面对峙"
+      }
+    },
+    {
+      "id": "shot_11",
+      "scene": 1,
+      "beat": "give",
+      "role": "Prop / 道具",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 1.63,
+      "camera": {
+        "size": "ms",
+        "subject": [
+          "mo",
+          "mo:hand_r"
+        ],
+        "move": "push_in",
+        "intensity": 0.45,
+        "handheld": 0.08
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": 0,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "noob"
+          },
+          "handPropR": "cake"
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "interaction": {
+        "actorId": "mo",
+        "hand": "right",
+        "propId": "cake",
+        "intent": "present",
+        "contact": "flush-flat",
+        "visibility": "camera-facing"
+      },
+      "actionEn": "Mo holds up the strawberry cake",
+      "actionZh": "Mo亮出草莓蛋糕",
+      "cameraEn": "medium shot, eye-level, 35mm lens, slow dolly push-in, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，缓慢推近，轻微手持晃动",
+      "beatIntent": "Mo holds up the strawberry cake",
+      "beatIntentZh": "Mo亮出草莓蛋糕",
+      "audienceRead": "Mo in the moment",
+      "audienceReadZh": "Mo的瞬间",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo performs run toward wooden counter",
+        "reactionCauseZh": "Mo做出run（对wooden counter）"
+      },
+      "music": {
+        "energy": 0.59
+      }
+    },
+    {
+      "id": "shot_12",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 1.94,
+      "camera": {
+        "size": "mcu",
+        "subject": "mo",
+        "ots": "noob",
+        "move": "static",
+        "handheld": 0.1
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mo",
+          "zh": "先到先得！",
+          "en": "First come, first served!",
+          "emotion": "smug"
+        }
+      ],
+      "actionEn": "Mo folds arms and tilts the head toward Noob, delivering \"First come, first served!\"",
+      "actionZh": "Mo双臂交叉、歪头看向Noob，说出「先到先得！」",
+      "beatIntent": "Mo says \"First come, first served!\" (smug)",
+      "audienceRead": "Mo is smug",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, locked-off static camera, over noob's shoulder, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，固定机位，越过noob肩膀，轻微手持晃动",
+      "beatIntentZh": "Mo说「先到先得！」",
+      "audienceReadZh": "Mo（smug）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Mo holds up the strawberry cake",
+        "reactionCauseZh": "Mo亮出草莓蛋糕"
+      },
+      "music": {
+        "energy": 0.62
+      }
+    },
+    {
+      "id": "shot_13",
+      "scene": 1,
+      "beat": "reaction",
+      "role": "Reaction / 反应",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 1.68,
+      "camera": {
+        "size": "cu",
+        "subject": "noob",
+        "side": "right",
+        "move": "push_in",
+        "intensity": 0.6
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "angry",
+          "expressionTo": "tears",
+          "expressionAt": 0.25,
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Noob's face turns tears in response to Mo says \"First come, first served!\" (sm…",
+      "actionZh": "Noob听到/看到「Mo说「先到先得！」」，表情变为tears",
+      "music": {
+        "energy": 0.65
+      },
+      "cameraEn": "close-up, eye-level, 60mm lens, slow dolly push-in",
+      "cameraZh": "近景特写，平视，60mm，缓慢推近",
+      "beatIntent": "Noob's face turns tears in response to Mo says \"First come, first served!\" (sm…",
+      "beatIntentZh": "Noob听到/看到「Mo说「先到先得！」」，表情变为tears",
+      "audienceRead": "How that landed on Noob",
+      "audienceReadZh": "Noob对此的反应",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Mo says \"First come, first served!\" (smug)",
+        "reactionCauseZh": "Mo说「先到先得！」"
+      }
+    },
+    {
+      "id": "shot_14",
+      "scene": 1,
+      "beat": "action",
+      "role": "Action / 动作",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 1.65,
+      "camera": {
+        "size": "fs",
+        "subject": "noob",
+        "move": "static",
+        "intensity": 0.5,
+        "shake": 0,
+        "shakeAt": 0.6,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "tears",
+          "brows": "furrowed",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "interaction": {
+        "actorId": "noob",
+        "hand": "right",
+        "propId": "stool1",
+        "intent": "point",
+        "contact": "flush-flat",
+        "visibility": "camera-facing"
+      },
+      "actionEn": "Noob performs sit toward stool1",
+      "actionZh": "Noob做出sit（对stool1）",
+      "music": {
+        "energy": 0.68
+      },
+      "cameraEn": "full shot, eye-level, 30mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "全身景，平视，30mm，固定机位，轻微手持晃动",
+      "beatIntent": "Noob performs sit toward stool1",
+      "beatIntentZh": "Noob做出sit（对stool1）",
+      "audienceRead": "Noob makes a move",
+      "audienceReadZh": "Noob采取行动",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Noob's face turns tears in response to Mo says \"First come, first ser…",
+        "reactionCauseZh": "Noob听到/看到「Mo说「先到先得！」」，表情变为tears"
+      }
+    },
+    {
+      "id": "shot_15",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 2.52,
+      "camera": {
+        "size": "mcu",
+        "subject": "noob",
+        "side": "right",
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "我等了一下午……",
+          "en": "I waited all afternoon...",
+          "emotion": "sad"
+        }
+      ],
+      "actionEn": "Noob slumps the shoulders and looks pleadingly at Mo, delivering \"I waited all afternoon...\"",
+      "actionZh": "Noob肩膀垮下，可怜巴巴地看着Mo，说出「我等了一下午……」",
+      "beatIntent": "Noob says \"I waited all afternoon...\" (sad)",
+      "audienceRead": "Noob is sad",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Noob说「我等了一下午……」",
+      "audienceReadZh": "Noob（sad）在说话",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Noob performs sit toward stool1",
+        "reactionCauseZh": "Noob做出sit（对stool1）"
+      },
+      "music": {
+        "energy": 0.71
+      }
+    },
+    {
+      "id": "shot_16",
+      "scene": 1,
+      "beat": "enter",
+      "role": "Entrance / 入场",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 2.37,
+      "camera": {
+        "size": "fs",
+        "subject": "bacon",
+        "move": "truck_right",
+        "lens": 28,
+        "handheld": 0.1
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "bacon"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "yaw": 0.9,
+          "pose": "walk",
+          "expression": "smile",
+          "fromPos": [
+            -2.5,
+            0,
+            0.1
+          ],
+          "toPos": [
+            -1.71,
+            0,
+            -0.05
+          ],
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "actionEn": "Bacon walks into frame",
+      "actionZh": "Bacon入场（walk）",
+      "cameraEn": "full shot, eye-level, 28mm lens, lateral truck right, subtle handheld drift",
+      "cameraZh": "全身景，平视，28mm，横移向右，轻微手持晃动",
+      "beatIntent": "Bacon walks into frame",
+      "beatIntentZh": "Bacon入场（walk）",
+      "audienceRead": "Bacon arrives",
+      "audienceReadZh": "Bacon登场",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Noob says \"I waited all afternoon...\" (sad)",
+        "reactionCauseZh": "Noob说「我等了一下午……」"
+      },
+      "music": {
+        "energy": 0.75
+      }
+    },
+    {
+      "id": "shot_17",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 3.89,
+      "camera": {
+        "size": "ms",
+        "subject": [
+          "bacon",
+          "noob"
+        ],
+        "move": "push_in",
+        "intensity": 0.5,
+        "handheld": 0.08
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "bacon"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            -1.71,
+            0,
+            -0.05
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "mo"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "bacon",
+          "zh": "新鲜出炉的三层大蛋糕！谁要？",
+          "en": "Fresh three-tier cake! Anyone?",
+          "emotion": "happy"
+        }
+      ],
+      "actionEn": "Bacon gives a warm little nod toward Noob, delivering \"Fresh three-tier cake! Anyone?\"",
+      "actionZh": "Bacon朝对方开心地点头，看向Noob，说出「新鲜出炉的三层大蛋糕！谁要？」",
+      "beatIntent": "Bacon says \"Fresh three-tier cake! Anyone?\" (happy)",
+      "audienceRead": "Bacon is happy",
+      "cameraEn": "medium shot, eye-level, 35mm lens, slow dolly push-in, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，缓慢推近，轻微手持晃动",
+      "beatIntentZh": "Bacon说「新鲜出炉的三层大蛋糕！谁要？」",
+      "audienceReadZh": "Bacon（happy）在说话",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Bacon walks into frame",
+        "reactionCauseZh": "Bacon入场（walk）"
+      },
+      "music": {
+        "energy": 0.8
+      }
+    },
+    {
+      "id": "shot_18",
+      "scene": 1,
+      "beat": "give",
+      "role": "Prop / 道具",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 1.35,
+      "camera": {
+        "size": "ms",
+        "subject": [
+          "bacon",
+          "bacon:hand_r"
+        ],
+        "move": "push_in",
+        "intensity": 0.45,
+        "handheld": 0.08
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "bacon"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "mo"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            -1.71,
+            0,
+            -0.05
+          ],
+          "yaw": 0,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "mo"
+          },
+          "handPropR": "big_cake"
+        }
+      ],
+      "interaction": {
+        "actorId": "bacon",
+        "hand": "right",
+        "propId": "big_cake",
+        "intent": "present",
+        "contact": "flush-flat",
+        "visibility": "camera-facing"
+      },
+      "actionEn": "Bacon holds up the three-tier cake",
+      "actionZh": "Bacon亮出三层大蛋糕",
+      "cameraEn": "medium shot, eye-level, 35mm lens, slow dolly push-in, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，缓慢推近，轻微手持晃动",
+      "beatIntent": "Bacon holds up the three-tier cake",
+      "beatIntentZh": "Bacon亮出三层大蛋糕",
+      "audienceRead": "Bacon in the moment",
+      "audienceReadZh": "Bacon的瞬间",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Bacon says \"Fresh three-tier cake! Anyone?\" (happy)",
+        "reactionCauseZh": "Bacon说「新鲜出炉的三层大蛋糕！谁要？」"
+      },
+      "music": {
+        "energy": 0.87
+      }
+    },
+    {
+      "id": "shot_19",
+      "scene": 1,
+      "beat": "reaction",
+      "role": "Reaction / 反应",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 1.08,
+      "camera": {
+        "size": "cu",
+        "subject": "mo",
+        "side": "left",
+        "move": "zoom_punch",
+        "intensity": 0.6
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "expressionTo": "shocked",
+          "expressionAt": 0.25,
+          "brows": "raised",
+          "gaze": {
+            "targetId": "bacon"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "tears",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "mo"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            -1.71,
+            0,
+            -0.05
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "mo"
+          },
+          "handPropR": "big_cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "big_cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        }
+      ],
+      "actionEn": "Mo's face turns shocked in response to Bacon holds up the three-tier cake",
+      "actionZh": "Mo听到/看到「Bacon亮出三层大蛋糕」，表情变为shocked",
+      "music": {
+        "energy": 0.95
+      },
+      "cameraEn": "close-up, eye-level, 60mm lens, snap zoom punch-in",
+      "cameraZh": "近景特写，平视，60mm，急推变焦（喜剧冲击）",
+      "beatIntent": "Mo's face turns shocked in response to Bacon holds up the three-tier cake",
+      "beatIntentZh": "Mo听到/看到「Bacon亮出三层大蛋糕」，表情变为shocked",
+      "audienceRead": "How that landed on Mo",
+      "audienceReadZh": "Mo对此的反应",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Bacon holds up the three-tier cake",
+        "reactionCauseZh": "Bacon亮出三层大蛋糕"
+      }
+    },
+    {
+      "id": "shot_20",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 1.5,
+      "camera": {
+        "size": "cu",
+        "subject": "noob",
+        "side": "right",
+        "move": "zoom_punch",
+        "intensity": 0.7,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "shocked",
+          "brows": "raised",
+          "gaze": {
+            "targetId": "bacon"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "mo"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            -1.71,
+            0,
+            -0.05
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          },
+          "handPropR": "big_cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "big_cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "我要！",
+          "en": "Me!",
+          "emotion": "excited"
+        }
+      ],
+      "actionEn": "Noob bounces on the spot, arms lifting, eyes locked on Bacon, delivering \"Me!\"",
+      "actionZh": "Noob原地小跳、双臂抬起，紧盯Bacon，说出「我要！」",
+      "beatIntent": "Noob says \"Me!\" (excited)",
+      "audienceRead": "Noob is excited",
+      "cameraEn": "close-up, eye-level, 60mm lens, snap zoom punch-in, subtle handheld drift",
+      "cameraZh": "近景特写，平视，60mm，急推变焦（喜剧冲击），轻微手持晃动",
+      "beatIntentZh": "Noob说「我要！」",
+      "audienceReadZh": "Noob（excited）在说话",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Mo's face turns shocked in response to Bacon holds up the three-tier …",
+        "reactionCauseZh": "Mo听到/看到「Bacon亮出三层大蛋糕」，表情变为shocked"
+      },
+      "music": {
+        "energy": 0.95
+      }
+    },
+    {
+      "id": "shot_21",
+      "scene": 1,
+      "beat": "celebrate",
+      "role": "Celebrate / 庆祝",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "durationSec": 1.8,
+      "camera": {
+        "size": "mws",
+        "subject": "noob",
+        "angle": "low",
+        "move": "orbit_right",
+        "intensity": 0.8,
+        "lens": 28
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "shocked",
+          "brows": "raised",
+          "gaze": {
+            "targetId": "bacon"
+          },
+          "handPropR": "cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": -0.42,
+          "pose": "cheer",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "mo"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            -1.71,
+            0,
+            -0.05
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "mo"
+          },
+          "handPropR": "big_cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "big_cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        }
+      ],
+      "actionEn": "Noob celebrates",
+      "actionZh": "Noob欢呼庆祝",
+      "sfx": [
+        {
+          "cue": "win",
+          "at": 0.1
+        }
+      ],
+      "music": {
+        "energy": 1
+      },
+      "cameraEn": "medium wide (cowboy) shot, low angle, 28mm lens, arc orbit right around the subject",
+      "cameraZh": "中远景，低角度仰拍，28mm，向右环绕主体",
+      "beatIntent": "Noob celebrates",
+      "beatIntentZh": "Noob欢呼庆祝",
+      "audienceRead": "Noob won",
+      "audienceReadZh": "Noob赢了",
+      "performance": {
+        "gazeTarget": "mo",
+        "reactionCause": "Noob says \"Me!\" (excited)",
+        "reactionCauseZh": "Noob说「我要！」"
+      }
+    },
+    {
+      "id": "shot_22",
+      "scene": 1,
+      "beat": "button",
+      "role": "Button / 收尾梗",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            -0.26,
+            0,
+            0.1
+          ]
+        }
+      ],
+      "durationSec": 2.25,
+      "camera": {
+        "size": "ms",
+        "subject": "mo",
+        "move": "static",
+        "handheld": 0.05
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": -0.42,
+          "pose": "cry",
+          "expression": "tears",
+          "brows": "raised",
+          "gaze": {
+            "targetId": "bacon"
+          },
+          "handPropR": null
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "mo"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            -1.71,
+            0,
+            -0.05
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "mo"
+          },
+          "handPropR": "big_cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "big_cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        }
+      ],
+      "actionEn": "Mo lands the final beat",
+      "actionZh": "Mo抛出最后的梗",
+      "music": {
+        "energy": 0.3,
+        "cue": "stop"
+      },
+      "sfx": [
+        {
+          "cue": "pop",
+          "at": 0.15
+        }
+      ],
+      "cameraEn": "medium shot, eye-level, 35mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，固定机位，轻微手持晃动",
+      "beatIntent": "Mo lands the final beat",
+      "beatIntentZh": "Mo抛出最后的梗",
+      "audienceRead": "The final punchline lands",
+      "audienceReadZh": "最后的笑点落地",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Noob celebrates",
+        "reactionCauseZh": "Noob欢呼庆祝"
+      }
+    },
+    {
+      "id": "shot_23",
+      "scene": 1,
+      "beat": "cta",
+      "role": "CTA / 结尾互动",
+      "backdrop": "cafe",
+      "grade": "pop",
+      "props": [
+        {
+          "asset": "cake",
+          "pos": [
+            -0.26,
+            0,
+            0.1
+          ]
+        }
+      ],
+      "durationSec": 2.97,
+      "camera": {
+        "size": "ws",
+        "subject": [
+          "mo",
+          "noob",
+          "bacon"
+        ],
+        "move": "crane_up",
+        "intensity": 0.6
+      },
+      "actors": [
+        {
+          "castId": "mo",
+          "pos": [
+            -0.54,
+            0,
+            -0.08
+          ],
+          "yaw": -0.42,
+          "pose": "shrug",
+          "expression": "tears",
+          "brows": "raised",
+          "gaze": {
+            "targetId": "bacon"
+          },
+          "handPropR": null
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            1.15,
+            -0.03,
+            -0.009999999999999981
+          ],
+          "yaw": 0,
+          "pose": "sit",
+          "expression": "grin",
+          "brows": "worried",
+          "gaze": {
+            "targetId": "mo"
+          }
+        },
+        {
+          "castId": "bacon",
+          "pos": [
+            -1.71,
+            0,
+            -0.05
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "mo"
+          },
+          "handPropR": "big_cake",
+          "interaction": {
+            "hand": "right",
+            "propId": "big_cake",
+            "intent": "hold",
+            "contact": "grip",
+            "visibility": "camera-facing"
+          }
+        }
+      ],
+      "titleCard": {
+        "zh": "你会抢最后一块吗？",
+        "en": "Would you grab the last one?",
+        "position": "center",
+        "sec": 2.4
+      },
+      "actionEn": "closing question to the audience",
+      "actionZh": "结尾向观众抛出问题",
+      "music": {
+        "energy": 0.5,
+        "cue": ""
+      },
+      "cameraEn": "wide shot, eye-level, 28mm lens, crane up and over",
+      "cameraZh": "远景/全景，平视，28mm，升降机上升",
+      "beatIntent": "closing question to the audience",
+      "beatIntentZh": "结尾向观众抛出问题",
+      "audienceRead": "Your turn: answer in the comments",
+      "audienceReadZh": "轮到你：评论区回答",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Mo lands the final beat",
+        "reactionCauseZh": "Mo抛出最后的梗"
+      }
+    }
+  ]
+}

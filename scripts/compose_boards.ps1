@@ -267,17 +267,20 @@ if ($manifest.classicAssetSheet -and (Test-Path (Join-Path $rawDir "avatar_theo.
     $gA.Dispose()
     $bmpA.Dispose()
 
-    # Faces 4x2 sheet (1384 x 564)
-    $bmpF = New-Object System.Drawing.Bitmap(1384, 564)
+    # Faces sheet: 4 columns (5 when there are more than 8 faces), 340 x 268 cells
+    $colsF = if ($cInfo.faces.Count -gt 8) { 5 } else { 4 }
+    $wF = 24 + $colsF * 340
+    $hF = 28 + [Math]::Ceiling($cInfo.faces.Count / $colsF) * 268
+    $bmpF = New-Object System.Drawing.Bitmap($wF, $hF)
     $gF = [System.Drawing.Graphics]::FromImage($bmpF)
     $gF.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
     $gF.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::ClearTypeGridFit
-    $gF.FillRectangle($bBg, 0, 0, 1384, 564)
+    $gF.FillRectangle($bBg, 0, 0, $wF, $hF)
 
     for ($i = 0; $i -lt $cInfo.faces.Count; $i++) {
       $fc = $cInfo.faces[$i]
-      $col = $i % 4
-      $row = [Math]::Floor($i / 4)
+      $col = $i % $colsF
+      $row = [Math]::Floor($i / $colsF)
       $fx = 20 + $col * 340
       $fy = 16 + $row * 268
       Fill-RoundedRect $gF $bCard $fx $fy 324 252 14

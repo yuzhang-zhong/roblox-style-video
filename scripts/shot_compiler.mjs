@@ -9,6 +9,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildAvatarSpec, buildCastSpec } from "./avatar_spec.mjs";
+import { CAMERA_MOVES, TRANSITIONS, describeCamera, isCinematicCamera } from "./cinema_rig.mjs";
+import { buildEditTimeline, resolveQualityProfile } from "./edit_pipeline.mjs";
+import { describeAsset, describeOutfit, describeSet, isAssetPlacement } from "./scene_kit.mjs";
 
 export const ACTING_ANCHORS = {
   "punchy-celebration": {
@@ -40,13 +43,13 @@ export const ACTING_ANCHORS = {
 export const VALID_INTERACTION_INTENTS = new Set(["hold", "present", "tap", "slam", "point", "drop", "receive"]);
 
 const ENGINE_PROFILES = {
-  local3d: { nativeClipSeconds: 4.0, label: "Local 3D Direct Video Engine (render_preview.mjs)" },
-  kling: { nativeClipSeconds: 5.0, label: "Kling I2V (5s native -> trim to beat)" },
-  seedance: { nativeClipSeconds: 5.0, label: "Seedance / Jimeng First+Last Frame I2V" },
-  hailuo: { nativeClipSeconds: 6.0, label: "Hailuo Director I2V (6s native -> trim to beat)" },
-  wan: { nativeClipSeconds: 5.0, label: "Wan 2.6 I2V (5s native -> trim to beat)" },
-  sora: { nativeClipSeconds: 5.0, label: "Sora Rigid-Physics I2V (5s native -> trim to beat)" },
-  runway: { nativeClipSeconds: 5.0, label: "Runway Gen-4 I2V (5s native -> trim to beat)" }
+  local3d: { nativeClipSeconds: 4.0, durations: [600], label: "Local 3D Direct Video Engine (render_preview.mjs)" },
+  kling: { nativeClipSeconds: 5.0, durations: [5, 10], label: "Kling I2V (5s native -> trim to beat)" },
+  seedance: { nativeClipSeconds: 5.0, durations: [5, 10], label: "Seedance / Jimeng First+Last Frame I2V" },
+  hailuo: { nativeClipSeconds: 6.0, durations: [6, 10], label: "Hailuo Director I2V (6s native -> trim to beat)" },
+  wan: { nativeClipSeconds: 5.0, durations: [5], label: "Wan 2.6 I2V (5s native -> trim to beat)" },
+  sora: { nativeClipSeconds: 5.0, durations: [5, 10, 15, 20], label: "Sora Rigid-Physics I2V (5s native -> trim to beat)" },
+  runway: { nativeClipSeconds: 5.0, durations: [5, 10], label: "Runway Gen-4 I2V (5s native -> trim to beat)" }
 };
 
 export const PROMPT_PROFILES = {
@@ -71,6 +74,76 @@ function compactWorldTailZh(rig, envZh) {
   const rigCore =
     rig === "r15" ? "R15分段方块骨架（肘膝机械铰链，无面条弯曲）" : "标准Roblox 2x2x1躯干+1x2x1方块四肢，Motor6D铰链";
   return `${rigCore}，1:1无钉桶形头，纯平2D贴图脸，无指无爪1x2x1方块手，表面无乐高凸点，仅无品牌三角徽标。${envZh || "SmoothPlastic/木板/混凝土表面，无乐高凸点。"}`;
+}
+
+/**
+ * How long to generate for a shot that must cover `needSec` (editorial duration + transition
+ * handles) on an engine, and how to split it when it exceeds the engine's longest clip.
+ * Splits chain last frame -> next first frame so the shot plays as one continuous take.
+ */
+export function planEngineClips(needSec, engine = "kling", fileBase = "shot_01") {
+  const prof = ENGINE_PROFILES[engine] || ENGINE_PROFILES.kling;
+  const options = prof.durations || [prof.nativeClipSeconds];
+  const max = Math.max(...options);
+  // Keep ~0.4s of slack: engines ease in/out at the clip boundaries.
+  const usable = (sec) => sec - 0.4;
+  if (engine === "local3d" || needSec <= usable(max)) {
+    const gen = engine === "local3d" ? needSec : options.find((o) => usable(o) >= needSec) || max;
+    return [{ file: `${fileBase}.mp4`, generateSec: Number(gen.toFixed ? gen.toFixed(2) : gen), useSec: Number(needSec.toFixed(2)), chainFromPrevious: false }];
+  }
+  const n = Math.ceil(needSec / usable(max));
+  const each = needSec / n;
+  const gen = options.find((o) => usable(o) >= each) || max;
+  return Array.from({ length: n }, (_, k) => ({
+    file: `${fileBase}${String.fromCharCode(97 + k)}.mp4`,
+    generateSec: gen,
+    useSec: Number(each.toFixed(2)),
+    chainFromPrevious: k > 0
+  }));
+}
+
+/** Flat 2D face-decal wording for the expressions the renderer and director use. */
+export const EXPRESSION_DECALS = {
+  smile: { en: "classic Smile decal (two tall close-set black pill eyes, deep narrow U smile)", zh: "经典微笑贴图（两只靠拢的竖条黑眼、深U形笑嘴）" },
+  grin: { en: "Winning Smile decal (ringed eyes with catchlights, wide white-teeth crescent grin)", zh: "露齿大笑贴图（带高光的圈眼、白牙月牙笑）" },
+  smirk: { en: "Check It smirk decal (tilted pill eyes, one cocked brow, lifted crescent smirk)", zh: "挑眉坏笑贴图（斜竖条眼、单边挑眉、上扬月牙歪嘴笑）" },
+  chill: { en: "Chill decal (half-lidded relaxed eyes, wide calm crescent smile)", zh: "淡定脸贴图（半眯放松眼、宽月牙微笑）" },
+  man_face: { en: "Man Face decal (heavy brows, white almond eyes with pupils, sideways smirk)", zh: "男人脸贴图（粗眉、白色杏仁眼带瞳孔、侧边坏笑）" },
+  deadpan: { en: "Stare decal (tall black pill eyes, flat thick bar mouth)", zh: "面无表情贴图（竖条黑眼、平直粗线嘴）" },
+  sleepy: { en: "Sleepy decal (heavy-lidded eyes, small yawn curve)", zh: "困倦脸贴图（耷拉眼皮、小哈欠嘴）" },
+  shocked: { en: "Shocked decal (tall eyes with under-eye lines, raised brows, bell-shaped open mouth)", zh: "震惊脸贴图（眼下有线的竖眼、挑眉、钟形张嘴）" },
+  tears: { en: "Crybaby decal (worried brows, streaming blue tear bands, heavy frown)", zh: "哭脸贴图（担忧眉、蓝色泪流条纹、下撇嘴）" },
+  angry: { en: "Meanie decal (V scowl brow, round black eyes, gritted mouth with one white fang)", zh: "愤怒脸贴图（V字怒眉、圆黑眼、咬牙露一颗白獠牙）" },
+  dizzy: { en: "Dizzy decal (big round mismatched black eyes with glints, wobbly mouth)", zh: "眩晕脸贴图（大小不一的圆黑眼带高光、波浪嘴）" },
+  slam: { en: "Meanie decal with gritted teeth (effort)", zh: "咬牙发力的愤怒脸贴图" }
+};
+
+function faceFromActors(actors = [], leadId = "", opts = {}) {
+  if (!Array.isArray(actors) || actors.length === 0) return null;
+  const parts = [];
+  const sorted = [...actors].sort((a, b) => (a.castId === leadId ? -1 : b.castId === leadId ? 1 : 0));
+  for (const a of sorted) {
+    const from = EXPRESSION_DECALS[a.expression] || null;
+    const to = a.expressionTo && EXPRESSION_DECALS[a.expressionTo];
+    if (!from && !to) continue;
+    const en = to && from ? `${from.en} snapping to ${to.en}` : (to || from).en;
+    const zh = to && from ? `${from.zh}瞬间切换为${to.zh}` : (to || from).zh;
+    const who = (opts.nameOf && opts.nameOf(a.castId)) || a.castId;
+    parts.push({ en: `${who}: ${en}`, zh: `${who}：${zh}` });
+  }
+  if (!parts.length) return null;
+  return { en: parts.map((p) => p.en).join("; "), zh: parts.map((p) => p.zh).join("；") };
+}
+
+/** Engine-specific camera language for a film-grammar camera object. */
+export function engineCameraLanguage(camera = {}, engine = "kling") {
+  const move = CAMERA_MOVES[camera.move] ? camera.move : "static";
+  const en = describeCamera(camera, "en");
+  const zh = describeCamera(camera, "zh");
+  const tags = [CAMERA_MOVES[move].hailuo || "[Static shot]"];
+  if (Number(camera.shake) > 0 || Number(camera.handheld) >= 0.3) tags.push("[Shake]");
+  const hailuoTag = tags.join(" ").replace("] [", ", ").replace(/\]\s*\[/g, ", ");
+  return { en, zh, hailuoTag, motivation: CAMERA_MOVES[move].motivation || "" };
 }
 
 export const TEMPLATES = {
@@ -1174,7 +1247,32 @@ const THEME3D_TO_ARCHETYPE = {
   clerk: "corporate-worker"
 };
 
-function buildCastLocksFromSpec(castArray = [], defaultRig = "r6", defaultMaterial = "smooth-plastic") {
+/**
+ * Free-form world of one shot for prompts: the custom set, asset props / dressing in frame and
+ * free-form items the actors hold (built-in prop names are described by the action text).
+ */
+export function describeShotWorld(spec = {}, shot = {}, lang = "en") {
+  const lib = spec.assets && typeof spec.assets === "object" ? spec.assets : {};
+  const zh = lang === "zh";
+  const bits = [];
+  const backdrop = shot.backdrop || spec.backdrop || "";
+  const set = describeSet(spec, backdrop, lang);
+  if (set) bits.push(set);
+  const placed = [
+    ...(Array.isArray(shot.props) ? shot.props.filter((pr) => isAssetPlacement(pr, lib)) : []),
+    ...(Array.isArray(spec.dressing) ? spec.dressing.filter((d) => d && (!d.backdrop || d.backdrop === backdrop) && (d.scene === undefined || Number(d.scene) === Number(shot.scene))) : [])
+  ];
+  const propWords = placed.slice(0, 5).map((pr) => describeAsset(pr.asset ? lib[pr.asset] || pr.asset : pr.type && lib[pr.type] ? lib[pr.type] : pr, lib, lang));
+  if (propWords.length) bits.push(zh ? `画面道具：${propWords.join("、")}` : `props in frame: ${propWords.join(", ")}`);
+  for (const a of Array.isArray(shot.actors) ? shot.actors : []) {
+    for (const h of [a.handPropL, a.handPropR]) {
+      if (h && (typeof h === "object" || lib[h])) bits.push(zh ? `${a.castId}手持${describeAsset(h, lib, lang)}` : `${a.castId} holds ${describeAsset(h, lib, lang)}`);
+    }
+  }
+  return bits.join(zh ? "；" : "; ");
+}
+
+function buildCastLocksFromSpec(castArray = [], defaultRig = "r6", defaultMaterial = "smooth-plastic", assetLib = {}) {
   return castArray.map((c, idx) => {
     const id = c.id || `actor_${idx + 1}`;
     const vis = c.visualDNA && typeof c.visualDNA === "object" ? c.visualDNA : {};
@@ -1206,8 +1304,9 @@ function buildCastLocksFromSpec(castArray = [], defaultRig = "r6", defaultMateri
       archetype: built.archetype,
       visualDNA: built.visualDNA,
       performanceDNA: built.performanceDNA,
-      shotAnchorEn: c.customDescEn || built.shotAnchorEn,
-      shotAnchorZh: c.customDescZh || built.shotAnchorZh,
+      // Free colours / accessories / held assets are appended so engines draw the custom look.
+      shotAnchorEn: [c.customDescEn || built.shotAnchorEn, describeOutfit(c, assetLib, "en")].filter(Boolean).join(". "),
+      shotAnchorZh: [c.customDescZh || built.shotAnchorZh, describeOutfit(c, assetLib, "zh")].filter(Boolean).join("。"),
       turnaroundPromptEn: built.turnaroundPromptEn,
       turnaroundPromptZh: built.turnaroundPromptZh
     };
@@ -1236,7 +1335,7 @@ export function compileStoryboard(rawOpts = {}) {
     const material = specData.material || "smooth-plastic";
     const isLoop = Boolean(rawOpts.loop || specData.loop);
     const castLocks = Array.isArray(specData.cast) && specData.cast.length > 0
-      ? buildCastLocksFromSpec(specData.cast, rig, material)
+      ? buildCastLocksFromSpec(specData.cast, rig, material, specData.assets || {})
       : [];
     const castMap = new Map(castLocks.map((c) => [c.id, c]));
 
@@ -1256,19 +1355,39 @@ export function compileStoryboard(rawOpts = {}) {
     const totalDuration = Number(specData.durationSeconds) || (totalCustomSec > 0 ? totalCustomSec : 15);
     const defaultSlot = totalDuration / specData.shots.length;
 
+    // Edit timeline (same as the renderer / assembler) -> transition handles per shot.
+    const editTimeline = buildEditTimeline(
+      specData,
+      specData.shots.map((s) => Number(s.durationSec) || defaultSlot),
+      resolveQualityProfile(specData, {})
+    );
+
     let shot1StartEn = "";
     let shot1StartZh = "";
     const promptProfile = normalizePromptProfile(rawOpts.promptProfile ?? specData.promptProfile ?? "compact");
     const compiledShots = specData.shots.map((s, idx) => {
       const dur = Number(s.durationSec) || defaultSlot;
+      const cine = isCinematicCamera(s.camera) ? engineCameraLanguage(s.camera, engine) : null;
+      const tl = editTimeline.shots[idx];
+      const needSec = tl ? tl.dur + tl.hIn + tl.hOut : dur;
+      const clipPlan = planEngineClips(needSec, engine, s.id || `shot_${String(idx + 1).padStart(2, "0")}`);
+      const transIn = tl ? tl.transIn : { type: "cut", sec: 0 };
       const startSec = cursorSec;
       const endSec = idx === specData.shots.length - 1 ? totalDuration : cursorSec + dur;
       cursorSec = endSec;
 
+      // Who is in this prompt: explicit castIds, else the actors on set; close coverage on a
+      // single subject (plus the OTS shoulder) keeps the prompt focused on that performer.
+      const onSet = Array.isArray(s.actors) ? s.actors.map((a) => a.castId).filter(Boolean) : [];
+      let castIdsForShot = Array.isArray(s.castIds) && s.castIds.length > 0 ? s.castIds : onSet;
+      const camSubj = s.camera && typeof s.camera.subject === "string" ? s.camera.subject : "";
+      if (camSubj && castMap.has(camSubj) && ["mcu", "cu", "ecu"].includes(s.camera.size)) {
+        castIdsForShot = [camSubj, ...(s.camera.ots && castMap.has(s.camera.ots) ? [s.camera.ots] : [])];
+      }
       const activeCast =
-        Array.isArray(s.castIds) && s.castIds.length > 0 && castMap.size > 0
-          ? s.castIds.map((id) => castMap.get(id)).filter(Boolean)
-          : castLocks;
+        castIdsForShot.length > 0 && castMap.size > 0 ? castIdsForShot.map((id) => castMap.get(id)).filter(Boolean) : castLocks;
+      const leadId = camSubj || (Array.isArray(s.camera && s.camera.subject) ? s.camera.subject[0] : "") || (activeCast[0] && activeCast[0].id) || "";
+      const derivedFace = faceFromActors((s.actors || []).filter((a) => activeCast.some((c) => c.id === a.castId)), leadId, { nameOf: (id) => castMap.get(id) && castMap.get(id).name });
 
       const subjEn = activeCast.length > 0 ? activeCast.map((c) => c.shotAnchorEn).join("; ") : defaultSubjEn;
       const subjZh = activeCast.length > 0 ? activeCast.map((c) => c.shotAnchorZh).join("；") : defaultSubjZh;
@@ -1285,11 +1404,11 @@ export function compileStoryboard(rawOpts = {}) {
           interaction: s.interaction || null,
           actionEn: s.actionEn || "performs one crisp rigid blocky motion",
           actionZh: s.actionZh || s.actionEn || "执行单一刚性方块动作",
-          faceEn: s.faceEn || "flat 2D Default Smile decal",
-          faceZh: s.faceZh || s.faceEn || "纯平2D默认微笑贴图",
-          cameraEn: s.cameraEn || "Medium 9:16 framing, steady camera",
-          cameraZh: s.cameraZh || s.cameraEn || "竖屏中景稳定机位",
-          hailuoTag: s.hailuoTag || "[Static shot]",
+          faceEn: s.faceEn || (derivedFace && derivedFace.en) || "flat 2D Default Smile decal",
+          faceZh: s.faceZh || (derivedFace && derivedFace.zh) || s.faceEn || "纯平2D默认微笑贴图",
+          cameraEn: (cine && cine.en) || s.cameraEn || "Medium 9:16 framing, steady camera",
+          cameraZh: (cine && cine.zh) || s.cameraZh || s.cameraEn || "竖屏中景稳定机位",
+          hailuoTag: s.hailuoTag || (cine && cine.hailuoTag) || "[Static shot]",
           firstFrameEn: s.firstFrameEn,
           firstFrameZh: s.firstFrameZh,
           endFrameEn: s.endFrameEn,
@@ -1297,8 +1416,8 @@ export function compileStoryboard(rawOpts = {}) {
         },
         subjEn,
         subjZh,
-        specData.environmentEn,
-        specData.environmentZh,
+        [specData.environmentEn, describeShotWorld(specData, s, "en")].filter(Boolean).join("; ") || undefined,
+        [specData.environmentZh, describeShotWorld(specData, s, "zh")].filter(Boolean).join("；") || undefined,
         engine,
         aspect,
         rig,
@@ -1336,10 +1455,15 @@ export function compileStoryboard(rawOpts = {}) {
         camera: s.camera || null,
         actionZh: s.actionZh || s.actionEn,
         actionEn: s.actionEn,
-        faceZh: s.faceZh || s.faceEn,
-        faceEn: s.faceEn,
-        cameraZh: s.cameraZh || s.cameraEn,
-        cameraEn: s.cameraEn,
+        faceZh: s.faceZh || (derivedFace && derivedFace.zh) || s.faceEn,
+        faceEn: s.faceEn || (derivedFace && derivedFace.en),
+        cameraZh: (cine && cine.zh) || s.cameraZh || s.cameraEn,
+        cameraEn: (cine && cine.en) || s.cameraEn,
+        cameraMotivation: cine ? cine.motivation : "",
+        transitionIn: transIn.type,
+        transitionInZh: (TRANSITIONS[transIn.type] || TRANSITIONS.cut).zh,
+        dialogue: Array.isArray(s.dialogue) ? s.dialogue.map((d) => ({ speaker: d.speaker, zh: d.zh || "", en: d.en || "" })) : [],
+        clipPlan,
         chatEn: s.chatEn || "",
         sfx: s.sfx || "Plastic clack",
         caption: s.caption || "",
@@ -1383,6 +1507,11 @@ export function compileStoryboard(rawOpts = {}) {
       durationSeconds: totalDuration,
       shotCount: compiledShots.length,
       workflowMode: engine === "local3d" ? "Direct Local 3D Render (render_preview.mjs --spec)" : "First-Frame I2V (首帧图生视频)",
+      assembleCommand:
+        engine === "local3d"
+          ? "node scripts/render_preview.mjs --spec <episode.json> --out-dir <out>"
+          : "node scripts/assemble_clips.mjs --spec <episode.json> --clips <clips-dir> --out <final.mp4>",
+      clipCount: compiledShots.reduce((acc, s) => acc + s.clipPlan.length, 0),
       shots: compiledShots
     };
   }
@@ -1550,6 +1679,29 @@ export function formatStoryboardMarkdown(plan, rawLang = "en") {
       lines.push(`- **动态提示词 (${plan.engine} · ZH)**: \`${s.i2vPromptZh}\``);
     }
     lines.push(`- **Negative Prompt**: \`${lang === "zh" ? s.negativePromptZh : s.negativePromptEn}\``);
+    if (Array.isArray(s.clipPlan) && s.clipPlan.length && plan.engine !== "local3d") {
+      const parts = s.clipPlan.map((c) => `\`${c.file}\` (generate ${c.generateSec}s, use ${c.useSec}s${c.chainFromPrevious ? (useZhText ? "，首帧=上一段尾帧" : ", first frame = previous clip's last frame") : ""})`);
+      lines.push(`- **${useZhText ? "生成片段" : "Clips to generate"}**: ${parts.join(" → ")}`);
+    }
+    if (s.transitionIn && s.transitionIn !== "cut") lines.push(`- **${useZhText ? "入场转场" : "Transition in"}**: ${useZhText ? s.transitionInZh : s.transitionIn}`);
+    if (Array.isArray(s.dialogue) && s.dialogue.length) {
+      lines.push(`- **${useZhText ? "台词（后期字幕/配音，不写进画面提示词）" : "Dialogue (captions / voice in post, not in the image prompt)"}**: ${s.dialogue.map((d) => `${d.speaker}: ${useZhText ? d.zh || d.en : d.en || d.zh}`).join(" / ")}`);
+    }
+    lines.push("");
+  }
+
+  if (plan.assembleCommand && plan.engine !== "local3d") {
+    lines.push(useZhText ? "## 成片组装" : "## Assemble the edit");
+    lines.push("");
+    lines.push(
+      useZhText
+        ? `把生成的 ${plan.clipCount} 个片段按上面的文件名放进同一个文件夹，然后运行（自动统一画幅/帧率、转场、字幕、配乐与响度）：`
+        : `Put the ${plan.clipCount} generated clips in one folder using the file names above, then run (conforms size/fps, transitions, captions, score, loudness):`
+    );
+    lines.push("");
+    lines.push("```bash");
+    lines.push(plan.assembleCommand);
+    lines.push("```");
     lines.push("");
   }
 
