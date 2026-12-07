@@ -17,10 +17,40 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import os from "node:os";
+import crypto from "node:crypto";
+import { describeCamera, ease, hash01, isCinematicCamera, projectPoint, solveCinematicCamera } from "./cinema_rig.mjs";
+import {
+  FLOOR_Y,
+  compileAttachment,
+  customBackdropEnv,
+  customBackdropPlacements,
+  evalInstance,
+  instanceCenter,
+  instanceFocus,
+  isAssetPlacement,
+  normalizePalette,
+  placeInstance,
+  resolveCustomBackdrop
+} from "./scene_kit.mjs";
+import {
+  buildAssSubtitles,
+  buildEditTimeline,
+  buildSoundtrack,
+  createFrameSource,
+  encodeEpisode,
+  hasFfmpeg,
+  makePreviewGif,
+  resolveQualityProfile
+} from "./edit_pipeline.mjs";
+import { GESTURES, perform, speakingWindows } from "./acting.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
+// Math.hypot is 3-5x slower than sqrt in V8 and sits on the SDF hot path.
+const hyp2 = (a, b) => Math.sqrt(a * a + b * b);
+const hyp3 = (a, b, c) => Math.sqrt(a * a + b * b + c * c);
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const mix = (a, b, t) => a + (b - a) * t;
 const smoothstep = (e0, e1, x) => {
@@ -35,7 +65,7 @@ const add3 = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const sub3 = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const mul3 = (a, s) => ({ x: a.x * s, y: a.y * s, z: a.z * s });
 const dot3 = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
-const len3 = (a) => Math.hypot(a.x, a.y, a.z);
+const len3 = (a) => Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
 const norm3 = (a) => {
   const l = len3(a) || 1;
   return { x: a.x / l, y: a.y / l, z: a.z / l };
@@ -69,15 +99,15 @@ function sdRoundBox(p, b, r) {
   const ox = Math.max(qx, 0);
   const oy = Math.max(qy, 0);
   const oz = Math.max(qz, 0);
-  return Math.hypot(ox, oy, oz) + Math.min(Math.max(qx, qy, qz), 0) - r;
+  return hyp3(ox, oy, oz) + Math.min(Math.max(qx, qy, qz), 0) - r;
 }
 
 function sdRoundedCylinder(p, ra, rb, h) {
-  const dx = Math.hypot(p.x, p.z) - ra + rb;
+  const dx = hyp2(p.x, p.z) - ra + rb;
   const dy = Math.abs(p.y) - h + rb;
   const ox = Math.max(dx, 0);
   const oy = Math.max(dy, 0);
-  return Math.min(Math.max(dx, dy), 0) + Math.hypot(ox, oy) - rb;
+  return Math.min(Math.max(dx, dy), 0) + hyp2(ox, oy) - rb;
 }
 
 function sdSphere(p, r) {
@@ -129,379 +159,718 @@ class SceneHit {
   }
 }
 
-// ---------- 2D Face Decal Evaluator (with 1st-Class Pupil Gaze & Asymmetrical Brows) ----------
-function evalFaceDecal(u, v, expression = "smile", faceMod = {}) {
-  if (Math.abs(u) > 0.44 || Math.abs(v) > 0.44) return null;
+// ---------- Classic Roblox 2D face decals ----------
+// Ported from the v1.7.0 classic face set. What keeps them Roblox and not Lego or anime:
+// 1. Eyes are CLOSE-SET tall black pills near the bridge (u ~ +-0.175, v ~ +0.42) with wide clean
+//    cheeks; wide-spaced round dots read as a Lego minifigure.
+// 2. Mouths are filled variable-width crescents (Chill, Winning Smile) or a deep narrow U (Smile),
+//    never a thin uniform tube.
+// 3. Man Face, Winning Smile (grin), Shocked, Crybaby (tears), Meanie (angry), Dizzy, Stare
+//    (deadpan), Sleepy, Chill and Smirk follow the classic geometry.
+// Gaze, brows, blinks and talking are layered on top the way Roblox animates faces: by swapping
+// decals. A blink is a closed-lid decal for a few frames, a talking mouth is a half-open / open
+// decal per syllable (faceMod.mouth 0 / 0.5 / 1), never a morphing lip.
+// u, v: planar head coordinates (x / 0.2125, y / 0.2125) on the front quadrant of the head.
+const FACE_INK = [4, 5, 7];
+const FACE_WHITE = [255, 255, 255];
+const FACE_SILVER = [192, 200, 212];
+const FACE_TEAR = [18, 158, 255];
+const FACE_TEAR_GLOW = [165, 236, 255];
+const FACE_TONGUE = [196, 58, 74];
+const FACE_AA = 0.018;
+export const FACE_EXPRESSIONS = ["smile", "grin", "smirk", "shocked", "tears", "angry", "slam", "deadpan", "sleepy", "dizzy", "chill", "man_face"];
 
-  const ink = [16, 20, 28];
-  const white = [255, 255, 255];
-  const mouthIn = [82, 18, 24];
-  const tongue = [244, 102, 112];
-  const tear = [96, 195, 255];
+function sdSeg2D(px, py, ax, ay, bx, by) {
+  const pax = px - ax;
+  const pay = py - ay;
+  const bax = bx - ax;
+  const bay = by - ay;
+  const h = clamp((pax * bax + pay * bay) / (bax * bax + bay * bay + 1e-8), 0, 1);
+  return hyp2(pax - bax * h, pay - bay * h);
+}
 
+function blendRGB(base, over, alpha) {
+  if (alpha <= 0) return base;
+  if (alpha >= 1) return over;
+  return [base[0] + (over[0] - base[0]) * alpha, base[1] + (over[1] - base[1]) * alpha, base[2] + (over[2] - base[2]) * alpha];
+}
+
+function scaleRGB(col, k) {
+  return [clamp(col[0] * k, 0, 255), clamp(col[1] * k, 0, 255), clamp(col[2] * k, 0, 255)];
+}
+
+/**
+ * Canonical Roblox head mesh (SpecialMesh Head, scale 1.25): a barrel-rounded cylinder 1.25 studs
+ * wide and tall (ra = h = 0.2125, rb = ra / 2). Hats reuse it with a small bulge.
+ */
+function sdRobloxHead(p, ra = 0.2125, rb = 0.10625, h = 0.2125, bulge = 0.0) {
+  const yn = clamp(p.y / h, -1, 1);
+  const rEff = ra + bulge * (1 - yn * yn);
+  const dx = hyp2(p.x, p.z) - rEff + rb;
+  const dy = Math.abs(p.y) - h + rb;
+  const ox = Math.max(dx, 0);
+  const oy = Math.max(dy, 0);
+  return (Math.min(Math.max(dx, dy), 0) + hyp2(ox, oy) - rb) * 0.92;
+}
+
+/** Face decal colour at planar head coordinates (u, v) over the skin colour. */
+export function evalFaceDecal(u, v, skinCol, expression = "smile", faceMod = {}) {
+  if (Math.abs(u) > 0.85 || Math.abs(v) > 0.85) return skinCol;
+
+  const ink = FACE_INK;
+  const white = FACE_WHITE;
   const gx = clamp(Number(faceMod.gazeX) || 0, -1, 1);
   const gy = clamp(Number(faceMod.gazeY) || 0, -1, 1);
   const browMode = String(faceMod.brows || "").toLowerCase();
+  const blink = Number(faceMod.blink) > 0.5 && expression !== "dizzy";
+  const talk = Number(faceMod.mouth) || 0;
+  const talking = talk > 0.2;
+  const open = talk > 0.75;
 
-  const eyeSign = u >= 0 ? 1 : -1;
-  const eyeCx = eyeSign * 0.125;
-  const lx = u - eyeCx; // signed offset inside each eye (+lx = screen right for BOTH eyes)
-  const ex = Math.abs(u) - 0.125;
-  const ey = v - 0.085;
+  let col = skinCol;
+  const paint = (sd, overCol, opacity = 1.0) => {
+    const a = clamp(0.5 - sd / FACE_AA, 0, 1) * opacity;
+    if (a > 0.002) col = blendRGB(col, overCol, a);
+  };
+  const seg = (ax, ay, bx, by, r) => paint(sdSeg2D(u, v, ax, ay, bx, by) - r, ink, 1.0);
+  const ellipseSD = (px, py, rx, ry) => (hyp2(px / rx, py / ry) - 1.0) * Math.min(rx, ry);
+  // Blink: the open-eye decal swaps for a short closed-lid arc on the eye line (follows the gaze).
+  const lid = (cx, cy, rx) => {
+    const x0 = cx + gx * 0.03;
+    const w = rx + 0.016;
+    const k = clamp(u - x0, -w, w);
+    paint(hyp2(u - x0 - k, v - (cy - 0.012 - 0.02 * (k / w) * (k / w))) - 0.022, ink, 1.0);
+  };
+  // Talking: a half-open / open mouth decal. A D hanging from a top line (lift curls the corners
+  // up, tilt slants it), or with arch an arch over a flat bottom line (crying, wailing).
+  const talkMouth = (cx, lineY, w, depth, o = {}) => {
+    const du = u - cx;
+    if (Math.abs(du) > w + 0.05) return;
+    const hh = depth * (open ? 1 : 0.55);
+    const line = lineY + (o.lift || 0) * (du / w) * (du / w) + (o.tilt || 0) * du;
+    const yy = v - line;
+    const d = Math.max(ellipseSD(du, yy, w, hh), o.arch ? -yy : yy);
+    paint(d, ink, 1.0);
+    if (o.teeth && !o.arch) paint(Math.max(d + 0.024, line - 0.058 - v), white, 1.0);
+    if (open) paint(Math.max(d + 0.03, ellipseSD(du, o.arch ? yy - hh * 0.15 : yy + hh * 0.85, w * 0.52, hh * 0.42)), FACE_TONGUE, 1.0);
+  };
 
-  // 1. Expressive & Asymmetrical Eyebrows
-  if (browMode && browMode !== "none") {
+  // Optional acting brows (planar head UV space).
+  const drawCustomBrows = (eyeX = 0.22, baseY = 0.58) => {
+    if (!browMode || browMode === "none") return false;
     if (browMode === "left-up-right-down" || browMode === "asymmetrical") {
-      const targetEy = u < 0 ? 0.118 - lx * 0.18 : 0.088 + lx * 0.24;
-      if (Math.abs(lx) < 0.074 && Math.abs(ey - targetEy) < 0.017) return ink;
+      seg(-eyeX - 0.11, baseY + 0.02, -eyeX + 0.095, baseY + 0.08, 0.022);
+      seg(eyeX - 0.095, baseY - 0.03, eyeX + 0.115, baseY + 0.015, 0.022);
     } else if (browMode === "right-up-left-down") {
-      const targetEy = u < 0 ? 0.088 - lx * 0.24 : 0.118 + lx * 0.18;
-      if (Math.abs(lx) < 0.074 && Math.abs(ey - targetEy) < 0.017) return ink;
+      seg(-eyeX - 0.115, baseY + 0.015, -eyeX + 0.095, baseY - 0.03, 0.022);
+      seg(eyeX - 0.095, baseY + 0.08, eyeX + 0.11, baseY + 0.02, 0.022);
     } else if (browMode === "furrowed") {
-      const by = ey - (0.095 - (0.14 - Math.abs(u)) * 0.35);
-      if (Math.abs(ex) < 0.075 && Math.abs(by) < 0.018) return ink;
+      seg(-eyeX - 0.11, baseY + 0.045, -eyeX + 0.10, baseY - 0.055, 0.026);
+      seg(eyeX - 0.10, baseY - 0.055, eyeX + 0.11, baseY + 0.045, 0.026);
     } else if (browMode === "worried") {
-      const by = ey - (0.105 + (0.14 - Math.abs(u)) * 0.25);
-      if (Math.abs(ex) < 0.075 && Math.abs(by) < 0.017) return ink;
+      seg(-eyeX - 0.11, baseY - 0.035, -eyeX + 0.095, baseY + 0.065, 0.022);
+      seg(eyeX - 0.095, baseY + 0.065, eyeX + 0.11, baseY - 0.035, 0.022);
     } else if (browMode === "raised") {
-      const arch = 0.116 - lx * lx * 1.4;
-      if (Math.abs(lx) < 0.072 && Math.abs(ey - arch) < 0.016) return ink;
+      for (const s of [-1, 1]) {
+        const bx = u - s * eyeX;
+        const arch = baseY + 0.05 - bx * bx * 3.0;
+        paint(Math.max(Math.abs(v - arch) - 0.020, Math.abs(bx) - 0.11), ink, 1.0);
+      }
     } else if (browMode === "flat") {
-      if (Math.abs(lx) < 0.072 && Math.abs(ey - 0.098) < 0.016) return ink;
+      seg(-eyeX - 0.11, baseY, -eyeX + 0.11, baseY, 0.022);
+      seg(eyeX - 0.11, baseY, eyeX + 0.11, baseY, 0.022);
     }
-  } else if (expression === "slam" || expression === "angry") {
-    const by = ey - (0.095 - (0.14 - Math.abs(u)) * 0.35);
-    if (Math.abs(ex) < 0.075 && Math.abs(by) < 0.018) return ink;
-  } else if (expression === "shocked" || expression === "tears") {
-    const by = ey - (0.105 + (0.14 - Math.abs(u)) * 0.25);
-    if (Math.abs(ex) < 0.075 && Math.abs(by) < 0.016) return ink;
-  } else if (expression === "smirk") {
-    const slope = u > 0 ? 0.25 : -0.1;
-    const by = ey - (0.095 + ex * slope);
-    if (Math.abs(ex) < 0.072 && Math.abs(by) < 0.016) return ink;
+    return true;
+  };
+
+  if (expression === "man_face") {
+    for (const s of [-1, 1]) {
+      seg(s * 0.11, 0.395, s * 0.42, 0.430, 0.030);
+      seg(s * 0.42, 0.430, s * 0.58, 0.370, 0.022);
+      if (blink) {
+        lid(s * 0.345, 0.215, 0.17);
+        continue;
+      }
+      seg(s * 0.13, 0.320, s * 0.44, 0.340, 0.010);
+      const ex = (u - s * 0.345) * s;
+      const ey = v - 0.215;
+      const topY = 0.062 - ex * ex * 0.95 - (ex > 0 ? ex * 0.07 : 0);
+      const botY = -0.056 + ex * ex * 0.55;
+      const dEye = Math.max(ey - topY, botY - ey, Math.abs(ex) - 0.175);
+      paint(dEye - 0.017, ink, 1.0);
+      paint(dEye, white, 1.0);
+      paint(Math.max(Math.abs(ey - topY) - 0.020, Math.abs(ex) - 0.188), ink, 1.0);
+      const px = (u - s * 0.345) - gx * 0.055;
+      const py = ey - gy * 0.018 - 0.002;
+      paint(Math.max(dEye, ellipseSD(px, py, 0.058, 0.056)), ink, 1.0);
+      paint(Math.max(dEye, ellipseSD(px + 0.018, py - 0.016, 0.016, 0.016)), white, 0.92);
+    }
+    if (talking) {
+      talkMouth(0.03, -0.37, 0.25, 0.2, { tilt: 0.12 });
+    } else {
+      const uM = clamp(u, -0.34, 0.36);
+      const mY = -0.420 + Math.max(0, uM + 0.12) * Math.max(0, uM + 0.12) * 0.48;
+      paint(hyp2(u - uM, v - mY) - 0.022, ink, 1.0);
+    }
+    seg(-0.345, -0.460, -0.340, -0.380, 0.017);
+    const dimT = clamp((v - (-0.51)) / 0.36, 0, 1);
+    const dimX = 0.42 + dimT * 0.14 + dimT * dimT * 0.02;
+    const dimY = -0.51 + dimT * 0.36;
+    paint(hyp2(u - dimX, v - dimY) - 0.014, ink, 0.92);
+    return col;
+  }
+
+  if (expression === "chill") {
+    for (const s of [-1, 1]) {
+      if (blink) {
+        lid(s * 0.175, 0.43, 0.072);
+        continue;
+      }
+      const ex = u - (s * 0.175 + gx * 0.045);
+      const ey = v - (0.425 + gy * 0.025);
+      const dHalf = Math.max(ellipseSD(ex, ey, 0.072, 0.095), ey - 0.020);
+      const dLid = sdSeg2D(ex, ey, -0.082, 0.020, 0.082, 0.020) - 0.016;
+      paint(Math.min(dHalf, dLid), ink, 1.0);
+    }
+    drawCustomBrows(0.185, 0.56);
+    if (talking) {
+      talkMouth(0, -0.42, 0.33, 0.2, { lift: 0.1 });
+    } else {
+      const uC = clamp(u, -0.38, 0.38);
+      const tC = uC / 0.38;
+      const topArc = -0.455 + tC * tC * 0.175;
+      const botArc = -0.570 + tC * tC * 0.290;
+      paint(Math.max(v - topArc, botArc - v, Math.abs(u) - 0.385), ink, 1.0);
+    }
+    return col;
+  }
+
+  if (expression === "smirk") {
+    for (const s of [-1, 1]) {
+      if (blink) {
+        lid(s * 0.165, 0.375, 0.06);
+        continue;
+      }
+      const ex = u - (s * 0.165 + gx * 0.045);
+      const ey = v - (0.375 + gy * 0.025);
+      const ang = s * 0.44;
+      const rx = Math.cos(ang) * ex - Math.sin(ang) * ey;
+      const ry = Math.sin(ang) * ex + Math.cos(ang) * ey;
+      paint(ellipseSD(rx, ry, 0.056, 0.092), ink, 1.0);
+    }
+    if (!drawCustomBrows(0.18, 0.57)) {
+      const bl = u + 0.185;
+      paint(Math.max(Math.abs(v - (0.515 - bl * bl * 4.2)) - 0.022, Math.abs(bl) - 0.110), ink, 1.0);
+      const br = u - 0.185;
+      paint(Math.max(Math.abs(v - (0.575 + br * 0.20 - br * br * 3.0)) - 0.024, Math.abs(br) - 0.135), ink, 1.0);
+    }
+    if (talking) {
+      talkMouth(0.03, -0.37, 0.28, 0.2, { tilt: 0.26, lift: 0.06 });
+    } else {
+      const uC = clamp(u, -0.37, 0.39);
+      const tC = (uC - 0.02) / 0.38;
+      const lift = uC * 0.28;
+      const topArc = -0.385 + lift + tC * tC * 0.180;
+      const botArc = -0.485 + lift + tC * tC * 0.280;
+      paint(Math.max(v - topArc, botArc - v, u < -0.375 ? -0.375 - u : u - 0.395), ink, 1.0);
+    }
+    return col;
+  }
+
+  if (expression === "grin") {
+    for (const s of [-1, 1]) {
+      if (blink) {
+        lid(s * 0.315, 0.285, 0.1);
+      } else {
+        const ex = u - (s * 0.315 + gx * 0.048);
+        const ey = v - (0.285 + gy * 0.026);
+        paint(ellipseSD(ex, ey, 0.102, 0.182), ink, 1.0);
+        paint(ellipseSD(ex, ey, 0.090, 0.168), white, 1.0);
+        paint(ellipseSD(ex, ey - 0.008, 0.076, 0.148), ink, 1.0);
+        paint(ellipseSD(ex + 0.024, ey - 0.062, 0.020, 0.036), white, 0.96);
+      }
+      if (!browMode || browMode === "none") {
+        const bx = u - s * 0.315;
+        paint(Math.max(Math.abs(v - (0.545 - bx * bx * 3.8)) - 0.020, Math.abs(bx) - 0.105), ink, 1.0);
+      }
+    }
+    drawCustomBrows(0.315, 0.56);
+    if (talking) {
+      talkMouth(0, -0.36, 0.4, 0.26, { lift: 0.12, teeth: true });
+    } else {
+      const uG = clamp(u, -0.425, 0.425);
+      const tG = uG / 0.425;
+      const topArc = -0.395 + tG * tG * 0.175;
+      const botArc = -0.575 + tG * tG * 0.355;
+      const dGrin = Math.max(v - topArc, botArc - v, Math.abs(u) - 0.430);
+      paint(dGrin - 0.022, ink, 1.0);
+      paint(dGrin, white, 1.0);
+      paint(Math.max(dGrin, v - (botArc + 0.042)), FACE_SILVER, 0.72);
+    }
+    return col;
+  }
+
+  if (expression === "deadpan") {
+    for (const s of [-1, 1]) {
+      if (blink) {
+        lid(s * 0.18, 0.415, 0.068);
+        continue;
+      }
+      const ex = u - (s * 0.180 + gx * 0.065);
+      const ey = v - (0.415 + gy * 0.032);
+      paint(ellipseSD(ex, ey, 0.068, 0.135), ink, 1.0);
+      if (hyp2(gx, gy) > 0.15) {
+        paint(sdSeg2D(u - s * 0.180, v - 0.525, -0.105, 0.0, 0.105, 0.0) - 0.020, ink, 1.0);
+      }
+    }
+    drawCustomBrows(0.180, 0.58);
+    if (talking) {
+      talkMouth(0, -0.34, 0.26, 0.13);
+    } else {
+      const uS = clamp(u, -0.385, 0.385);
+      const barHalfH = 0.044 + (Math.abs(uS) / 0.385) * 0.018;
+      paint(Math.max(Math.abs(v + 0.375) - barHalfH, Math.abs(u) - 0.390), ink, 1.0);
+    }
+    return col;
+  }
+
+  if (expression === "sleepy") {
+    for (const s of [-1, 1]) {
+      const exC = u - s * 0.225;
+      const eyC = v - 0.255;
+      if (blink) {
+        lid(s * 0.225, 0.3, 0.115);
+        continue;
+      }
+      const dSclera = ellipseSD(exC, eyC, 0.115, 0.145);
+      const lidY = 0.090 - s * exC * 0.14;
+      const dOpen = Math.max(dSclera, eyC - lidY);
+      paint(dOpen - 0.022, ink, 1.0);
+      paint(dOpen, white, 1.0);
+      paint(sdSeg2D(exC, eyC, -0.125, lidY + s * 0.016, 0.125, lidY - s * 0.016) - 0.022, ink, 1.0);
+      const px = exC - gx * 0.058;
+      const py = eyC - gy * 0.042 + 0.010;
+      paint(Math.max(dOpen, ellipseSD(px, py, 0.054, 0.062)), ink, 1.0);
+    }
+    drawCustomBrows(0.225, 0.48);
+    if (talking) {
+      paint(ellipseSD(u, v + 0.33, 0.1, open ? 0.1 : 0.06), ink, 1.0);
+    } else {
+      const uE = clamp(u, -0.175, 0.175);
+      paint(hyp2(u - uE, v - (-0.310 - uE * uE * 1.1)) - 0.028, ink, 1.0);
+    }
+    return col;
+  }
+
+  if (expression === "shocked") {
+    for (const s of [-1, 1]) {
+      const lx = u - s * 0.195;
+      if (blink) {
+        lid(s * 0.195, 0.345, 0.072);
+      } else {
+        const ex = u - (s * 0.195 + gx * 0.052);
+        const ey = v - (0.345 + gy * 0.032);
+        paint(ellipseSD(ex, ey, 0.072, 0.142), ink, 1.0);
+        paint(Math.max(Math.abs(v - (0.160 + lx * lx * 3.8)) - 0.014, Math.abs(lx) - 0.070), ink, 0.85);
+      }
+      if (!browMode || browMode === "none") {
+        paint(Math.max(Math.abs(v - (0.575 - lx * lx * 3.8)) - 0.024, Math.abs(lx) - 0.098), ink, 1.0);
+      }
+    }
+    drawCustomBrows(0.195, 0.58);
+    // The shocked bell mouth is already open: talking pumps its height.
+    const bellH = 0.365 * (talking ? (open ? 1.0 : 0.72) : 1.0);
+    const my = v + 0.545;
+    const dBell = Math.max(ellipseSD(u, my, 0.255, bellH), -my);
+    paint(dBell - 0.020, ink, 1.0);
+    const dTeeth = Math.max(dBell + 0.028, my - 0.080, 0.018 - my);
+    paint(dTeeth, white, 1.0);
+    return col;
   }
 
   if (expression === "tears") {
-    if (Math.abs(ex) < 0.036 && v < 0.03 && v > -0.34) {
-      return tear;
-    }
-  }
-
-  // 2. Eyes with 1st-Class Directional Pupil Tracking
-  if (expression === "deadpan") {
-    const slx = lx - gx * 0.022;
-    const sey = ey - gy * 0.012;
-    if (Math.abs(slx) < 0.068 && Math.abs(sey) < 0.018) return ink;
-    // Subtle directional iris drop under the flat line when actively side-eyeing a target
-    if (Math.hypot(gx, gy) > 0.18) {
-      const px = lx - gx * 0.034;
-      const py = ey - gy * 0.014 + 0.022;
-      if (ey < sey && Math.hypot(px / 0.024, py / 0.024) < 1.0) return ink;
-    }
-  } else if (expression === "sleepy") {
-    const slx = lx - gx * 0.020;
-    if (Math.abs(slx) < 0.070 && Math.abs(ey + 0.008) < 0.016) return ink;
-    const lidR = Math.hypot(slx / 0.062, (ey + 0.008) / 0.038);
-    if (ey < -0.008 && lidR < 1.0 && lidR > 0.70) return ink;
-  } else if (expression === "dizzy") {
-    const d1 = Math.abs(ex - ey);
-    const d2 = Math.abs(ex + ey);
-    if (Math.abs(ex) < 0.062 && Math.abs(ey) < 0.062 && (d1 < 0.02 || d2 < 0.02)) return ink;
-  } else if (expression === "shocked") {
-    const rOut = Math.hypot((lx - gx * 0.006) / 0.074, (ey - gy * 0.005) / 0.084);
-    if (rOut < 1.0) {
-      if (rOut > 0.82) return ink;
-      const px = lx - gx * 0.028;
-      const py = ey - gy * 0.028;
-      const rPupil = Math.hypot(px / 0.029, py / 0.033);
-      if (rPupil < 1.0) return ink;
-      return white;
-    }
-  } else {
-    const elx = lx - gx * 0.026;
-    const eey = ey - gy * 0.018;
-    const rEye = Math.hypot(elx / 0.044, eey / 0.078);
-    if (rEye < 1.0) {
-      const hl = Math.hypot((elx - gx * 0.008 + 0.012) / 0.015, (eey - gy * 0.006 - 0.028) / 0.021);
-      if (hl < 1.0) return white;
-      return ink;
-    }
-  }
-
-  const my = v + 0.115;
-  if (expression === "shocked" || expression === "tears" || expression === "grin") {
-    const rx = expression === "shocked" ? 0.075 : 0.125;
-    const ry = 0.085;
-    if (expression === "shocked") {
-      const rM = Math.hypot(u / rx, my / ry);
-      if (rM < 1.0) {
-        if (rM > 0.78) return ink;
-        if (my > 0.025) return white;
-        if (my < -0.025) return tongue;
-        return mouthIn;
+    for (const s of [-1, 1]) {
+      const tx = u - s * (0.245 + Math.sin(v * 16.0) * 0.018);
+      if (v < 0.24 && v > -0.08) {
+        const wTear = mix(0.026, 0.048, clamp((0.24 - v) / 0.32, 0, 1));
+        paint(Math.abs(tx) - wTear, FACE_TEAR, 0.98);
+        paint(Math.abs(tx + s * 0.010) - wTear * 0.36, FACE_TEAR_GLOW, 0.88);
       }
+      paint(ellipseSD(u - s * 0.265, v + 0.14, 0.028, 0.045), FACE_TEAR, 0.96);
+      if (blink) {
+        lid(s * 0.185, 0.37, 0.072);
+        continue;
+      }
+      const ex = u - (s * 0.185 + gx * 0.040);
+      const ey = v - (0.370 + gy * 0.022);
+      const ang = -s * 0.16;
+      const rx = Math.cos(ang) * ex - Math.sin(ang) * ey;
+      const ry = Math.sin(ang) * ex + Math.cos(ang) * ey;
+      paint(ellipseSD(rx, ry, 0.072, 0.140), ink, 1.0);
+    }
+    if (!drawCustomBrows(0.185, 0.57)) {
+      seg(-0.310, 0.515, -0.105, 0.610, 0.024);
+      seg(0.105, 0.610, 0.310, 0.515, 0.024);
+    }
+    if (talking) {
+      talkMouth(0, -0.56, 0.28, 0.3, { arch: true });
     } else {
-      const inTop = my <= 0.035 && my >= -ry;
-      const rArc = Math.hypot(u / rx, (my - 0.035) / (ry + 0.035));
-      if (inTop && rArc < 1.0) {
-        if (rArc > 0.84 || my > 0.018) return ink;
-        if (my > -0.012) return white;
-        if (my < -0.045 && Math.abs(u) < rx * 0.55) return tongue;
-        return mouthIn;
-      }
+      const uF = clamp(u, -0.265, 0.265);
+      const fY = -0.325 - uF * uF * 1.45;
+      paint(hyp2(u - uF, v - fY) - 0.095, ink, 1.0);
     }
-  } else if (expression === "sleepy") {
-    const rYawn = Math.hypot(u / 0.042, my / 0.048);
-    if (rYawn < 1.0) return rYawn > 0.72 ? ink : mouthIn;
-  } else if (expression === "deadpan" || expression === "dizzy") {
-    if (Math.abs(u) < 0.075 && Math.abs(my) < 0.016) return ink;
-  } else if (expression === "slam" || expression === "smirk") {
-    const sy = my - u * 0.18 - u * u * 0.45;
-    if (u > -0.10 && u < 0.12 && Math.abs(sy) < 0.018) return ink;
-  } else {
-    const curve = u * u * 1.65;
-    if (Math.abs(u) < 0.135 && Math.abs(my - curve + 0.026) < 0.019) {
-      return ink;
-    }
+    return col;
   }
 
-  return null;
+  if (expression === "angry" || expression === "slam") {
+    if (!drawCustomBrows(0.24, 0.56)) {
+      seg(-0.145, 0.580, 0.0, 0.280, 0.044);
+      seg(0.0, 0.280, 0.145, 0.580, 0.044);
+    }
+    for (const s of [-1, 1]) {
+      if (blink) {
+        lid(s * 0.255, 0.315, 0.09);
+        continue;
+      }
+      const ex = u - (s * 0.255 + gx * 0.040);
+      const ey = v - (0.315 + gy * 0.022);
+      paint(ellipseSD(ex, ey, 0.090, 0.080), ink, 1.0);
+    }
+    if (talking) {
+      talkMouth(0, -0.34, 0.3, 0.22, { teeth: true, lift: -0.04 });
+    } else {
+      const uA = clamp(u, -0.36, 0.36);
+      paint(hyp2(u - uA, v - (-0.420 + Math.cos(uA * 3.5) * 0.018)) - 0.034, ink, 1.0);
+      const fangTop = -0.145 - Math.abs(u - 0.255) * 2.25;
+      const dFang = Math.max(v - fangTop, -0.430 - v, 0.135 - u, u - 0.340);
+      paint(dFang - 0.026, ink, 1.0);
+      paint(dFang, white, 1.0);
+    }
+    return col;
+  }
+
+  if (expression === "dizzy") {
+    const dLeft = ellipseSD(u + 0.175, v - 0.420, 0.165, 0.165);
+    const dRight = ellipseSD(u - 0.155, v - 0.420, 0.155, 0.155);
+    paint(Math.min(dLeft, dRight), ink, 1.0);
+    paint(ellipseSD(u + 0.125, v - 0.370, 0.046, 0.046), white, 1.0);
+    paint(ellipseSD(u - 0.120, v - 0.475, 0.042, 0.042), white, 1.0);
+    drawCustomBrows(0.22, 0.62);
+    if (talking) {
+      paint(ellipseSD(u, v + 0.25, 0.11, open ? 0.11 : 0.065), ink, 1.0);
+    } else {
+      const uD = clamp(u, -0.36, 0.34);
+      const wv = -0.225 + Math.sin(uD * 9.2) * 0.036;
+      paint(hyp2(u - uD, v - wv) - 0.032, ink, 1.0);
+    }
+    return col;
+  }
+
+  // Classic Roblox Smile `:)`: tall close-set vertical black ovals + deep narrow U smile.
+  for (const s of [-1, 1]) {
+    if (blink) {
+      lid(s * 0.175, 0.42, 0.064);
+      continue;
+    }
+    const ex = u - (s * 0.175 + gx * 0.050);
+    const ey = v - (0.420 + gy * 0.026);
+    paint(ellipseSD(ex, ey, 0.064, 0.128), ink, 1.0);
+  }
+  drawCustomBrows(0.175, 0.58);
+  if (talking) {
+    talkMouth(0, -0.31, 0.24, 0.28, { lift: 0.06 });
+  } else {
+    const uS = clamp(u, -0.375, 0.375);
+    const tS = uS / 0.375;
+    const deepU = -0.555 + Math.pow(Math.abs(tS), 2.15) * 0.345;
+    paint(hyp2(u - uS, v - deepU) - 0.042, ink, 1.0);
+  }
+  return col;
 }
+
+// ---------- Cast palettes (classic Roblox shirts / pants per outfitStyle) ----------
+const CAST_DEFAULTS = {
+  accent: [255, 255, 255],
+  shoes: null,
+  sleeves: "long",
+  outfitStyle: "hoodie",
+  hairStyle: "bald",
+  hairColor: null,
+  hat: null,
+  details: []
+};
+
+const CAST_PRESETS = {
+  noob: { skin: [245, 205, 48], top: [13, 105, 172], trim: [10, 82, 138], pants: [164, 189, 71], sleeves: "none", outfitStyle: "classic_noob" },
+  guest: { skin: [242, 243, 243], top: [28, 32, 42], trim: [18, 22, 30], accent: [239, 68, 68], pants: [24, 30, 40], shoes: [244, 247, 250], outfitStyle: "guest_jacket", hat: "cap_red", details: ["triangle", "cuffs"] },
+  bacon: { skin: [232, 230, 224], top: [36, 38, 44], trim: [20, 118, 198], pants: [34, 40, 48], shoes: [28, 32, 38], outfitStyle: "bacon_moto", hairStyle: "bacon", hairColor: [132, 70, 30], details: ["cuffs"] },
+  builderman: { skin: [245, 205, 48], top: [245, 118, 24], trim: [194, 68, 16], pants: [34, 62, 128], shoes: [71, 85, 105], outfitStyle: "zip_hoodie", hat: "hardhat_yellow", details: ["hood", "kangaroo", "cuffs"] },
+  obby: { skin: [245, 205, 48], top: [0, 162, 232], trim: [12, 74, 138], pants: [30, 41, 59], shoes: [248, 250, 252], sleeves: "short", outfitStyle: "jersey", hat: "cap_red", details: ["triangle", "speed_coil"] },
+  y2k: { skin: [255, 218, 178], top: [240, 110, 178], trim: [214, 68, 142], pants: [118, 168, 236], shoes: [255, 255, 255], hairStyle: "pigtails", hairColor: [68, 36, 24], hat: "crown", details: ["hood", "kangaroo", "heart"] },
+  chef: { skin: [252, 212, 168], top: [252, 250, 242], trim: [196, 112, 32], accent: [51, 65, 85], pants: [58, 70, 88], shoes: [248, 250, 252], outfitStyle: "chef", hat: "toque_white", details: ["cuffs"] },
+  "base-gray": { skin: [203, 213, 225], top: [148, 163, 184], trim: [100, 116, 139], accent: [226, 232, 240], pants: [100, 116, 139], sleeves: "none", outfitStyle: "plain" },
+  police: { skin: [252, 212, 168], top: [30, 56, 128], trim: [18, 32, 78], accent: [250, 204, 21], pants: [24, 34, 68], shoes: [20, 26, 38], outfitStyle: "police", hat: "cap_navy", details: ["cuffs", "star_gold"] },
+  zombie: { skin: [116, 166, 98], top: [105, 64, 40], trim: [78, 46, 28], accent: [132, 204, 22], pants: [51, 65, 85], sleeves: "none", outfitStyle: "zombie" },
+  clerk: { skin: [252, 212, 168], top: [16, 168, 118], trim: [10, 128, 88], pants: [30, 41, 59], shoes: [248, 250, 252], sleeves: "short", outfitStyle: "jersey", hat: "cap_red", details: ["triangle"] },
+  commuter: { skin: [253, 224, 152], top: [240, 136, 174], trim: [208, 96, 140], pants: [236, 241, 248], shoes: [56, 189, 248], hairStyle: "messy", hairColor: [88, 48, 36], details: ["hood", "kangaroo", "cuffs", "triangle"] },
+  theo: { skin: [252, 212, 168], top: [52, 148, 238], trim: [34, 114, 198], pants: [42, 52, 68], shoes: [246, 249, 252], hairStyle: "messy", hairColor: [108, 52, 24], details: ["hood", "kangaroo", "cuffs", "moon"] }
+};
 
 function getCastPreset(theme = "theo") {
-  if (theme === "noob") {
-    return {
-      skin: [245, 205, 48],
-      top: [13, 105, 172],
-      trim: [10, 85, 142],
-      accent: [255, 255, 255],
-      pants: [164, 189, 71],
-      shoes: null,
-      sleeves: "none",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: null,
-      details: []
-    };
-  }
-  if (theme === "guest") {
-    return {
-      skin: [242, 243, 243],
-      top: [22, 26, 34],
-      trim: [15, 18, 24],
-      accent: [239, 68, 68],
-      pants: [24, 30, 40],
-      shoes: [248, 250, 252],
-      sleeves: "long",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "cap_red",
-      details: ["triangle", "cuffs"]
-    };
-  }
-  if (theme === "bacon") {
-    return {
-      skin: [229, 228, 223],
-      top: [99, 95, 98],
-      trim: [13, 105, 172],
-      accent: [255, 255, 255],
-      pants: [27, 42, 53],
-      shoes: [241, 245, 249],
-      sleeves: "long",
-      hairStyle: "messy",
-      hairColor: [124, 62, 28],
-      hat: null,
-      details: ["kangaroo", "cuffs"]
-    };
-  }
-  if (theme === "builderman") {
-    return {
-      skin: [245, 205, 48],
-      top: [249, 115, 22],
-      trim: [194, 65, 12],
-      accent: [255, 255, 255],
-      pants: [30, 58, 138],
-      shoes: [71, 85, 105],
-      sleeves: "long",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "hardhat_yellow",
-      details: ["hood", "kangaroo", "cuffs"]
-    };
-  }
-  if (theme === "obby") {
-    return {
-      skin: [245, 205, 48],
-      top: [0, 162, 232],
-      trim: [2, 132, 199],
-      accent: [255, 255, 255],
-      pants: [30, 41, 59],
-      shoes: [248, 250, 252],
-      sleeves: "short",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "cap_red",
-      details: ["triangle", "speed_coil"]
-    };
-  }
-  if (theme === "y2k") {
-    return {
-      skin: [255, 214, 170],
-      top: [244, 114, 182],
-      trim: [236, 72, 153],
-      accent: [255, 255, 255],
-      pants: [125, 178, 248],
-      shoes: [255, 255, 255],
-      sleeves: "long",
-      hairStyle: "pigtails",
-      hairColor: [68, 36, 24],
-      hat: "crown",
-      details: ["hood", "kangaroo", "heart"]
-    };
-  }
-  if (theme === "chef") {
-    return {
-      skin: [252, 208, 162],
-      top: [255, 251, 235],
-      trim: [217, 119, 6],
-      accent: [251, 113, 133],
-      pants: [71, 85, 105],
-      shoes: [248, 250, 252],
-      sleeves: "long",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "toque_white",
-      details: ["kangaroo", "cuffs"]
-    };
-  }
-  if (theme === "base-gray") {
-    return {
-      skin: [203, 213, 225],
-      top: [148, 163, 184],
-      trim: [100, 116, 139],
-      accent: [226, 232, 240],
-      pants: [100, 116, 139],
-      shoes: null,
-      sleeves: "none",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: null,
-      details: []
-    };
-  }
-  if (theme === "police") {
-    return {
-      skin: [252, 208, 162],
-      top: [30, 58, 138],
-      trim: [23, 37, 84],
-      accent: [250, 204, 21],
-      pants: [23, 37, 84],
-      shoes: [15, 23, 42],
-      sleeves: "long",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "cap_navy",
-      details: ["cuffs", "star_gold"]
-    };
-  }
-  if (theme === "zombie") {
-    return {
-      skin: [116, 166, 98],
-      top: [105, 64, 40],
-      trim: [78, 46, 28],
-      accent: [132, 204, 22],
-      pants: [51, 65, 85],
-      shoes: null,
-      sleeves: "none",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: null,
-      details: []
-    };
-  }
-  if (theme === "clerk") {
-    return {
-      skin: [252, 208, 162],
-      top: [16, 185, 129],
-      trim: [5, 150, 105],
-      accent: [255, 255, 255],
-      pants: [30, 41, 59],
-      shoes: [248, 250, 252],
-      sleeves: "short",
-      hairStyle: "bald",
-      hairColor: null,
-      hat: "cap_red",
-      details: ["triangle", "kangaroo"]
-    };
-  }
-  if (theme === "commuter") {
-    return {
-      skin: [253, 224, 145],
-      top: [244, 142, 178],
-      trim: [219, 108, 148],
-      accent: [255, 255, 255],
-      pants: [241, 245, 249],
-      shoes: [56, 189, 248],
-      sleeves: "long",
-      hairStyle: "messy",
-      hairColor: [94, 52, 42],
-      hat: null,
-      details: ["hood", "kangaroo", "cuffs", "triangle"]
-    };
-  }
-  return {
-    skin: [252, 208, 162],
-    top: [56, 152, 242],
-    trim: [37, 122, 212],
-    accent: [255, 255, 255],
-    pants: [45, 55, 72],
-    shoes: [248, 250, 252],
-    sleeves: "long",
-    hairStyle: "messy",
-    hairColor: [115, 56, 26],
-    hat: null,
-    details: ["hood", "kangaroo", "cuffs", "moon"]
-  };
+  return { ...CAST_DEFAULTS, ...(CAST_PRESETS[theme] || CAST_PRESETS.theo) };
 }
 
-function evalHairSDF(pHead, style, driftMode) {
-  if (!style || style === "bald" || driftMode !== "none") return 1e9;
-  const dBound = len3(pHead) - 0.42;
-  if (dBound > 0.08) return dBound;
+// ---------- Chunky Roblox hair (rounded blocks, three tones) ----------
+// [pos, half size, rotation xyz, bevel, tone -1/0/1] in head-local space.
+const HAIR_CHUNKS_BASE = [
+  [[0, 0.184, -0.018], [0.224, 0.066, 0.221], [0, 0, 0], 0.048, 0],
+  [[0, 0.038, -0.145], [0.220, 0.150, 0.091], [0, 0, 0], 0.032, -1]
+];
+const HAIR_CHUNKS_STYLE = {
+  bacon: [
+    [[-0.115, 0.178, 0.138], [0.110, 0.048, 0.072], [0.14, 0.16, 0], 0.025, 1],
+    [[0.015, 0.192, 0.146], [0.108, 0.050, 0.078], [0.12, -0.08, 0], 0.025, 0],
+    [[0.125, 0.172, 0.132], [0.105, 0.046, 0.071], [0.14, -0.18, 0], 0.025, 1],
+    [[-0.135, 0.250, -0.015], [0.082, 0.046, 0.178], [-0.18, 0.12, 0.12], 0.024, -1],
+    [[0.005, 0.264, -0.010], [0.088, 0.050, 0.188], [-0.16, 0, 0], 0.026, 1],
+    [[0.140, 0.248, -0.015], [0.082, 0.046, 0.178], [-0.18, -0.12, -0.12], 0.024, -1],
+    [[-0.220, 0.085, 0.005], [0.046, 0.122, 0.115], [0, 0, -0.08], 0.024, 0],
+    [[0.220, 0.085, 0.005], [0.046, 0.122, 0.115], [0, 0, 0.08], 0.024, 0]
+  ],
+  messy: [
+    [[-0.115, 0.184, 0.142], [0.112, 0.045, 0.071], [0.12, 0.14, 0], 0.024, 1],
+    [[0.035, 0.190, 0.150], [0.115, 0.048, 0.074], [0.14, -0.10, 0], 0.024, 0],
+    [[0.145, 0.174, 0.128], [0.090, 0.043, 0.067], [0.10, -0.20, 0], 0.023, 1],
+    [[-0.045, 0.252, 0.022], [0.125, 0.043, 0.145], [-0.12, 0.10, 0.08], 0.026, 1],
+    [[0.105, 0.244, -0.020], [0.108, 0.040, 0.135], [-0.14, -0.12, -0.10], 0.024, 0],
+    [[-0.216, 0.084, 0.012], [0.040, 0.098, 0.100], [0, 0, -0.04], 0.022, -1],
+    [[0.216, 0.084, 0.012], [0.040, 0.098, 0.100], [0, 0, 0.04], 0.022, -1]
+  ],
+  pigtails: [
+    [[-0.105, 0.176, 0.140], [0.115, 0.045, 0.070], [0.12, 0.14, 0], 0.024, 1],
+    [[0.105, 0.176, 0.140], [0.115, 0.045, 0.070], [0.12, -0.14, 0], 0.024, 1],
+    [[-0.214, 0.062, 0.020], [0.039, 0.108, 0.091], [0, 0, -0.05], 0.020, 0],
+    [[0.214, 0.062, 0.020], [0.039, 0.108, 0.091], [0, 0, 0.05], 0.020, 0],
+    [[-0.295, -0.010, -0.025], [0.058, 0.155, 0.062], [0.05, 0, 0.26], 0.032, 0],
+    [[0.295, -0.010, -0.025], [0.058, 0.155, 0.062], [0.05, 0, -0.26], 0.032, 0]
+  ]
+};
+export const HAIR_STYLES = Object.keys(HAIR_CHUNKS_STYLE);
+// Per-chunk sin / cos resolved once (the hair SDF runs for every sample near a head).
+const toChunk = ([pos, sz, rot, bev, tone]) => ({
+  px: pos[0], py: pos[1], pz: pos[2], sx: sz[0], sy: sz[1], sz: sz[2], rot, bev, tone,
+  cy: Math.cos(-rot[1]), sy1: Math.sin(-rot[1]), cx: Math.cos(-rot[0]), sx1: Math.sin(-rot[0]), cz: Math.cos(-rot[2]), sz1: Math.sin(-rot[2])
+});
+const HAIR_CHUNK_LISTS = Object.fromEntries(HAIR_STYLES.map((k) => [k, [...HAIR_CHUNKS_BASE, ...HAIR_CHUNKS_STYLE[k]].map(toChunk)]));
+/** Hair chunks of a style (base cap + style chunks), for the GPU flattening. */
+export function hairChunks(style) {
+  return HAIR_CHUNK_LISTS[style] || null;
+}
+const HAIR_TONES = new Map();
+export function hairTones(baseColor) {
+  let t = HAIR_TONES.get(baseColor);
+  if (!t) {
+    t = [scaleRGB(baseColor, 0.84), baseColor, scaleRGB(baseColor, 1.12)];
+    HAIR_TONES.set(baseColor, t);
+  }
+  return t;
+}
 
-  // Full scalp dome that seals the crown & stops cleanly above the eyebrows
-  const qCap = { x: pHead.x / 0.252, y: (pHead.y - 0.155) / 0.128, z: (pHead.z - 0.01) / 0.256 };
-  let d = (len3(qCap) - 1.0) * 0.16;
-  d = Math.max(d, -(pHead.y - 0.115 - pHead.z * 0.14));
-
-  if (style === "messy") {
-    const bangs = sdRoundBox(rotX(sub3(pHead, v3(0, 0.218, 0.155)), 0.18), v3(0.205, 0.042, 0.085), 0.032);
-    d = Math.min(d, bangs);
-    const strands = [
-      [v3(-0.14, 0.23, 0.05), v3(-0.15, 0.165, 0.235), 0.066, 0.038],
-      [v3(-0.04, 0.24, 0.06), v3(-0.04, 0.158, 0.245), 0.070, 0.040],
-      [v3(0.06, 0.24, 0.06), v3(0.07, 0.162, 0.242), 0.068, 0.038],
-      [v3(0.15, 0.22, 0.05), v3(0.16, 0.170, 0.228), 0.064, 0.036],
-      [v3(-0.07, 0.23, -0.02), v3(-0.12, 0.275, -0.05), 0.065, 0.034],
-      [v3(0.06, 0.23, -0.02), v3(0.11, 0.28, -0.04), 0.065, 0.034],
-      [v3(-0.215, 0.15, 0.02), v3(-0.238, 0.02, 0.05), 0.054, 0.028],
-      [v3(0.215, 0.15, 0.02), v3(0.238, 0.02, 0.05), 0.054, 0.028]
-    ];
-    for (const [a, b, r1, r2] of strands) {
-      d = Math.min(d, sdTaperedCapsule(pHead, a, b, r1, r2));
+/** Nearest hair chunk: { d, color }. pHead is head-local. */
+function evalHairSDF(pHead, style, baseColor, driftMode) {
+  const chunks = HAIR_CHUNK_LISTS[style];
+  if (!chunks || driftMode !== "none") return { d: 1e9, color: baseColor };
+  // Early-out only well away from the chunks, so near-surface distances stay exact (GPU parity).
+  const dBound = hyp3(pHead.x, pHead.y, pHead.z) - 0.46;
+  if (dBound > 0.2) return { d: dBound, color: baseColor };
+  const tones = hairTones(baseColor);
+  let bestD = 1e9;
+  let bestTone = 0;
+  for (const c of chunks) {
+    let x = pHead.x - c.px;
+    let y = pHead.y - c.py;
+    let z = pHead.z - c.pz;
+    if (c.rot[1]) {
+      const nx = c.cy * x + c.sy1 * z;
+      z = -c.sy1 * x + c.cy * z;
+      x = nx;
     }
-  } else if (style === "pigtails") {
-    const bangs = sdRoundBox(rotX(sub3(pHead, v3(0, 0.218, 0.158)), 0.16), v3(0.20, 0.040, 0.082), 0.030);
-    d = Math.min(d, bangs);
-    const strands = [
-      [v3(-0.235, 0.13, -0.02), v3(-0.36, -0.15, -0.03), 0.082, 0.046],
-      [v3(0.235, 0.13, -0.02), v3(0.36, -0.15, -0.03), 0.082, 0.046]
-    ];
-    for (const [a, b, r1, r2] of strands) {
-      d = Math.min(d, sdTaperedCapsule(pHead, a, b, r1, r2));
+    if (c.rot[0]) {
+      const ny = c.cx * y - c.sx1 * z;
+      z = c.sx1 * y + c.cx * z;
+      y = ny;
+    }
+    if (c.rot[2]) {
+      const nx = c.cz * x - c.sz1 * y;
+      y = c.sz1 * x + c.cz * y;
+      x = nx;
+    }
+    const d = sdBox3(x, y, z, c.sx, c.sy, c.sz, c.bev);
+    if (d < bestD) {
+      bestD = d;
+      bestTone = c.tone;
     }
   }
-  return d;
+  return { d: bestD, color: tones[bestTone + 1] };
+}
+
+// ---------- Classic Roblox Shirt & Pants surface textures (flush, painted, never extra bricks) ----------
+function evalTorsoClothing(pTorso, pal) {
+  let col = pal.top;
+  const tx = pTorso.x / 0.34; // [-1, 1]
+  const ty = pTorso.y / 0.34; // [-1, 1]
+  const isFront = pTorso.z > 0.145;
+  const isBack = pTorso.z < -0.145;
+  const style = pal.outfitStyle || "hoodie";
+  const details = pal.details || [];
+
+  if (style === "classic_noob" || style === "plain") return col;
+
+  // Ribbed hem band / side shading common on classic shirts
+  if (ty < -0.78) {
+    const rib = Math.sin(tx * 42.0) > 0 ? 0.90 : 0.84;
+    col = style === "bacon_moto" ? [42, 42, 48] : scaleRGB(pal.trim, rib);
+  } else if (Math.abs(tx) > 0.88) {
+    col = scaleRGB(col, 0.92);
+  }
+
+  // Curved crew / hood neckline on the top edge
+  if (isFront && ty > 0.86 && Math.abs(tx) < 0.34) {
+    if (hyp2(tx / 0.30, (ty - 1.04) / 0.18) < 1.0) col = style === "bacon_moto" ? pal.skin : scaleRGB(pal.trim, 0.84);
+  }
+
+  if (style === "bacon_moto" && isFront) {
+    // Bacon Hair classic shirt: dark open jacket over a bright blue tee.
+    const teeHalfW = ty > 0.55 ? 0.25 + (ty - 0.55) * 0.20 : 0.25;
+    if (Math.abs(tx) < teeHalfW && ty > -0.86) {
+      col = pal.trim;
+      if (ty > 0.84 && Math.abs(tx) < 0.22) col = pal.skin;
+      else if (hyp2(tx / 0.14, (ty - 0.08) / 0.16) < 1.0) col = [14, 56, 96];
+    } else if (Math.abs(Math.abs(tx) - teeHalfW) < 0.048 && ty > -0.86) {
+      col = [22, 24, 28];
+    } else if (ty > -0.60 && ty < -0.52 && Math.abs(tx) > 0.44 && Math.abs(tx) < 0.80) {
+      col = [24, 26, 32];
+    }
+    return col;
+  }
+
+  if (style === "guest_jacket" && isFront) {
+    if (Math.abs(tx) < 0.022 && ty > -0.80) col = [54, 62, 76];
+    if (Math.abs(tx) > 0.80 && Math.abs(tx) < 0.88) col = [226, 232, 240];
+  }
+
+  if (style === "zip_hoodie" && isFront) {
+    if (Math.abs(tx) < 0.025 && ty > -0.82) col = [52, 60, 74];
+    if (ty > -0.74 && ty < -0.26 && Math.abs(tx) < 0.62 && Math.abs(tx) > 0.06) {
+      const edge = Math.abs(ty + 0.26) < 0.032 || Math.abs(Math.abs(tx) - 0.62) < 0.032;
+      col = edge ? scaleRGB(pal.trim, 0.82) : scaleRGB(pal.top, 0.93);
+    }
+  }
+
+  if (style === "hoodie" && isFront) {
+    // Printed drawstrings (not on heart sweaters) and kangaroo pocket
+    if (details.includes("hood") && !details.includes("heart") && ty > 0.22 && ty < 0.82) {
+      if (Math.abs(Math.abs(tx) - 0.19) < 0.030) col = ty < 0.30 ? [180, 190, 204] : pal.accent;
+    }
+    if (details.includes("kangaroo") && ty > -0.76 && ty < -0.26) {
+      const pocketTopW = 0.46 + clamp((-0.26 - ty) * 0.42, 0, 0.16);
+      if (Math.abs(tx) < pocketTopW) {
+        const isSeam = Math.abs(ty + 0.26) < 0.035 || Math.abs(Math.abs(tx) - pocketTopW) < 0.035;
+        col = isSeam ? scaleRGB(pal.trim, 0.82) : scaleRGB(pal.top, 0.93);
+      }
+    }
+  }
+
+  if (style === "jersey") {
+    if (isFront && ty > 0.78 && Math.abs(tx) < 0.32) {
+      const vDepth = 0.99 - Math.abs(tx) * 0.62;
+      if (Math.abs(ty - vDepth) < 0.045) col = pal.accent;
+    }
+    if (Math.abs(tx) > 0.86) col = pal.accent;
+  }
+
+  if (style === "police" && isFront) {
+    if (Math.abs(tx) < 0.075 && ty > -0.42 && ty < 0.84) col = [16, 22, 36];
+    if (ty > 0.20 && ty < 0.48 && Math.abs(Math.abs(tx) - 0.46) < 0.20) col = Math.abs(ty - 0.44) < 0.04 ? [18, 32, 74] : scaleRGB(pal.top, 0.88);
+    if (ty < -0.64 && ty > -0.88) col = Math.abs(tx) < 0.14 ? [226, 232, 240] : [18, 22, 30];
+  }
+
+  if (style === "chef" && isFront) {
+    if (ty < -0.22) {
+      col = ty > -0.34 ? scaleRGB(pal.trim, 0.84) : pal.trim;
+    } else if (Math.abs(Math.abs(tx) - 0.24) < 0.055 && Math.abs((((ty + 0.1) * 4.5) % 1) - 0.5) < 0.22) {
+      col = [42, 50, 64];
+    }
+  }
+
+  if (style === "zombie" && isFront) {
+    if (ty < -0.68 && Math.sin(tx * 18) > 0.1) col = pal.trim;
+  }
+
+  if (isBack && details.includes("hood") && ty > 0.36 && Math.abs(tx) < 0.58) {
+    const isOutline = Math.abs(ty - 0.36) < 0.04 || Math.abs(Math.abs(tx) - 0.58) < 0.04;
+    col = isOutline ? scaleRGB(pal.trim, 0.82) : scaleRGB(pal.top, 0.94);
+  }
+
+  // Trademark-free chest emblems
+  if (isFront) {
+    if (details.includes("triangle")) {
+      const ty0 = 0.44 - ty;
+      if (ty0 >= 0 && ty0 <= 0.46 && Math.abs(tx) <= ty0 * 0.58) col = [248, 250, 252];
+    }
+    if (details.includes("star_gold")) {
+      const sx = tx + 0.46;
+      const sy = ty - 0.36;
+      const starR = 0.13 + 0.06 * Math.cos(Math.atan2(sy, sx) * 5);
+      if (hyp2(sx, sy) < starR) col = [250, 204, 21];
+    }
+    if (details.includes("heart")) {
+      const hx = tx / 0.24;
+      const hy = (ty - 0.18) / 0.24;
+      if (hyp2(hx, hy - Math.sqrt(Math.abs(hx)) * 0.55) < 0.85) col = [255, 255, 255];
+    }
+    if (details.includes("moon")) {
+      if (hyp2(tx + 0.44, ty - 0.34) < 0.18 && hyp2(tx + 0.36, ty - 0.38) > 0.135) col = [253, 224, 71];
+    }
+  }
+  return col;
+}
+
+function evalArmClothing(pArm, pal) {
+  // pArm.y in [-0.34, +0.34] (hand end at -0.34)
+  if (pal.sleeves === "none") return pal.skin;
+  if (pal.sleeves === "short") {
+    if (pArm.y > 0.08) {
+      if (pArm.y < 0.125) return scaleRGB(pal.trim, 0.88);
+      if (pal.outfitStyle === "jersey" && Math.abs(pArm.z) < 0.045) return pal.accent;
+      return pal.top;
+    }
+    return pal.skin;
+  }
+  // Long sleeves painted on the flush 1x2x1 arm block
+  if (pArm.y < -0.205) return pal.skin;
+  if (pArm.y < -0.145) return scaleRGB(pal.outfitStyle === "bacon_moto" ? [48, 48, 54] : pal.trim, 0.92);
+  if (pal.outfitStyle === "guest_jacket" && Math.abs(pArm.z) < 0.036) return [226, 232, 240];
+  if (Math.abs(pArm.y + 0.02) < 0.012) return scaleRGB(pal.top, 0.96);
+  return pal.top;
+}
+
+function evalLegClothing(pLeg, pal) {
+  // pLeg.y in [-0.34, +0.34]: classic pants with flush painted sneakers (no protruding shoes)
+  if (pal.outfitStyle === "classic_noob" || pal.outfitStyle === "plain") return pal.pants;
+  let col = pal.pants;
+  if (pLeg.y > 0.285) col = scaleRGB(pal.pants, 0.80);
+  else if (pLeg.z > 0.145 && pLeg.y > 0.14 && pLeg.y < 0.24 && Math.abs(pLeg.x) > 0.09) col = scaleRGB(pal.pants, 0.88);
+  if (Math.abs(pLeg.y + 0.02) < 0.022) col = scaleRGB(col, 0.93);
+  if (pal.shoes && pLeg.y < -0.195) {
+    if (pLeg.y < -0.285) col = [245, 248, 252];
+    else if (pLeg.y < -0.268) col = [42, 50, 64];
+    else {
+      col = pal.shoes;
+      if (pLeg.z > 0.145 && Math.abs(pLeg.x) < 0.062) col = Math.floor((pLeg.y + 0.27) * 58) % 2 === 0 ? [255, 255, 255] : scaleRGB(pal.shoes, 0.72);
+    }
+  }
+  return col;
 }
 
 function evalHandPropSDF(hit, pArmLocal, propType) {
@@ -573,7 +942,398 @@ function evalHandPropSDF(hit, pArmLocal, propType) {
   }
 }
 
+// The avatar SDF is evaluated millions of times per frame: resolve the palette once per
+// (theme, customPalette, noAccessories) combination instead of rebuilding it per sample.
+const PALETTE_CACHE = new Map();
+const CUSTOM_PALETTE_IDS = new WeakMap();
+let customPaletteSeq = 0;
+function resolveAvatarPalette(theme, customPalette, noAccessories) {
+  let customKey = "";
+  if (customPalette && typeof customPalette === "object") {
+    if (!CUSTOM_PALETTE_IDS.has(customPalette)) CUSTOM_PALETTE_IDS.set(customPalette, ++customPaletteSeq);
+    customKey = String(CUSTOM_PALETTE_IDS.get(customPalette));
+  }
+  const key = `${theme}|${customKey}|${noAccessories ? 1 : 0}`;
+  let pal = PALETTE_CACHE.get(key);
+  if (!pal) {
+    const basePal = getCastPreset(theme);
+    const mergedPal = customPalette ? { ...basePal, ...customPalette } : basePal;
+    pal = noAccessories
+      ? { ...mergedPal, hat: null, details: (mergedPal.details || []).filter((d) => d !== "speed_coil") }
+      : mergedPal;
+    PALETTE_CACHE.set(key, pal);
+  }
+  return pal;
+}
+
+// Roblox R6 head: centre 1.5 studs above the torso centre (sunk 0.125 studs into it), 1.25-stud mesh.
+export const AVATAR_HEAD_Y = 0.69;
+const HEAD_RA = 0.2125;
+const HEAD_RB = 0.10625;
+const HEAD_H = 0.2125;
+
+// Shared early-out result (callers only read it through SceneHit.merge / .d).
+const AVATAR_MISS = { d: 1e9, color: [0, 0, 0], roughness: 0.5, id: 0 };
+
+// ---------- Allocation-free avatar fast path ----------
+// The avatar SDF is ~75% of render time. The declarative builder builds each actor's config
+// once per frame, so everything that only depends on the pose (palette flags, the sin/cos of
+// every joint angle) is resolved once into a "rig" and the per-sample code below works on
+// plain numbers instead of allocating dozens of {x,y,z} objects and calling Math.sin/cos 16+
+// times per sample. Results are bit-identical to evalAvatarSDFLegacy (same operation order).
+const sdBox3 = (x, y, z, bx, by, bz, r) => {
+  const qx = Math.abs(x) - bx + r;
+  const qy = Math.abs(y) - by + r;
+  const qz = Math.abs(z) - bz + r;
+  const ox = qx > 0 ? qx : 0;
+  const oy = qy > 0 ? qy : 0;
+  const oz = qz > 0 ? qz : 0;
+  return hyp3(ox, oy, oz) + Math.min(Math.max(qx, qy, qz), 0) - r;
+};
+const sdCyl3 = (x, y, z, ra, rb, h) => {
+  const dx = hyp2(x, z) - ra + rb;
+  const dy = Math.abs(y) - h + rb;
+  const ox = dx > 0 ? dx : 0;
+  const oy = dy > 0 ? dy : 0;
+  return Math.min(Math.max(dx, dy), 0) + hyp2(ox, oy) - rb;
+};
+const COL_BADGE_WHITE = [248, 250, 252];
+const COL_STAR_GOLD = [250, 204, 21];
+const COL_HEART = [255, 255, 255];
+const COL_MOON = [253, 224, 71];
+const COL_BAG_CYAN = [14, 165, 233];
+const COL_BAG_PURPLE = [168, 85, 247];
+const COL_POCKET_CYAN = [56, 189, 248];
+const COL_POCKET_PURPLE = [192, 132, 252];
+const COL_ZIP = [250, 204, 21];
+const COL_JET = [241, 245, 249];
+const COL_FLAME = [251, 146, 60];
+const COL_COIL = [255, 45, 65];
+const COL_TIE = [244, 114, 182];
+
+/** Precompute everything about an avatar config that does not depend on the sample point. */
+export function buildAvatarRig(cfg = {}) {
+  const driftMode = cfg.driftMode || "none";
+  if (driftMode !== "none") return null;
+  const pos = cfg.pos || { x: 0, y: 0, z: 0 };
+  const num = (v, d) => (v === undefined ? d : v);
+  const roll = num(cfg.roll, 0);
+  const yaw = num(cfg.yaw, 0);
+  const bodyPitch = num(cfg.bodyPitch, 0);
+  const waistPitch = num(cfg.waistPitch, 0);
+  const headYaw = num(cfg.headYaw, 0);
+  const headPitch = num(cfg.headPitch, 0);
+  const armLPitch = num(cfg.armLPitch, -0.1);
+  const armRPitch = num(cfg.armRPitch, -0.15);
+  const legLPitch = num(cfg.legLPitch, 0);
+  const legRPitch = num(cfg.legRPitch, 0);
+  // Arm abduction (+ = out to the side) and head tilt from the acting layer.
+  const armLRoll = num(cfg.armLRoll, 0);
+  const armRRoll = num(cfg.armRRoll, 0);
+  const headRoll = num(cfg.headRoll, 0);
+  const theme = num(cfg.theme, "theo");
+  const customPalette = num(cfg.customPalette, null);
+  const noAccessories = num(cfg.noAccessories, false);
+  const pal = cfg.__pal || resolveAvatarPalette(theme, customPalette, noAccessories);
+  const details = pal.details || [];
+  const handPropL = num(cfg.handPropL, null);
+  const handPropR = num(cfg.handPropR, null);
+  const hasMug = num(cfg.hasMug, false);
+  const detachRightArm = num(cfg.detachRightArm, false);
+  const backProp = noAccessories ? null : num(cfg.backProp, null);
+  return {
+    px: pos.x,
+    py: pos.y,
+    pz: pos.z,
+    roll,
+    rc: Math.cos(-roll),
+    rs: Math.sin(-roll),
+    yc: Math.cos(-yaw),
+    ys: Math.sin(-yaw),
+    bodyPitch,
+    bc: Math.cos(-bodyPitch),
+    bs: Math.sin(-bodyPitch),
+    wc: Math.cos(-waistPitch),
+    ws: Math.sin(-waistPitch),
+    hpc: Math.cos(-headPitch),
+    hps: Math.sin(-headPitch),
+    hyc: Math.cos(-headYaw),
+    hys: Math.sin(-headYaw),
+    armC: [Math.cos(armLPitch), Math.cos(armRPitch)],
+    armS: [Math.sin(armLPitch), Math.sin(armRPitch)],
+    legC: [Math.cos(legLPitch), Math.cos(legRPitch)],
+    legS: [Math.sin(legLPitch), Math.sin(legRPitch)],
+    armRoll: armLRoll !== 0 || armRRoll !== 0,
+    armRc: [Math.cos(armLRoll), Math.cos(armRRoll)],
+    armRs: [Math.sin(-armLRoll), Math.sin(armRRoll)],
+    headRoll,
+    hrc: Math.cos(headRoll),
+    hrs: Math.sin(headRoll),
+    // Half width of the avatar bound: arms raised to the side reach further out.
+    bndX: Math.max(0.82, 0.7 + 0.72 * Math.max(Math.abs(Math.sin(armLRoll)), Math.abs(Math.sin(armRRoll)))),
+    wideReach: detachRightArm || handPropL === "sword" || handPropR === "sword" || Boolean(cfg.__attach),
+    boundR: cfg.__attach ? Math.max(2.35, 1.35 + cfg.__attach.reach) : 2.35,
+    att: cfg.__attach || null,
+    detachRightArm,
+    pal,
+    triangle: details.includes("triangle"),
+    starGold: details.includes("star_gold"),
+    heart: details.includes("heart"),
+    moon: details.includes("moon"),
+    hood: details.includes("hood"),
+    kangaroo: details.includes("kangaroo"),
+    speedCoil: details.includes("speed_coil"),
+    backProp,
+    expression: num(cfg.expression, "smile"),
+    faceMod: { gazeX: num(cfg.gazeX, 0), gazeY: num(cfg.gazeY, 0), brows: num(cfg.brows, ""), blink: num(cfg.blink, 0), mouth: num(cfg.mouth, 0) },
+    propL: handPropL,
+    propR: handPropR || (hasMug ? "mug" : null),
+    bevel: 0.026
+  };
+}
+
+function evalAvatarFast(pWorld, rig) {
+  let x = pWorld.x - rig.px;
+  let y = pWorld.y - rig.py;
+  let z = pWorld.z - rig.pz;
+  if (rig.roll !== 0) {
+    const y0 = y + 0.82;
+    const x1 = rig.rc * x - rig.rs * y0;
+    const y1 = rig.rs * x + rig.rc * y0;
+    x = x1;
+    y = y1 + -0.82;
+  }
+  {
+    const x1 = rig.yc * x + rig.ys * z;
+    const z1 = -rig.ys * x + rig.yc * z;
+    x = x1;
+    z = z1;
+  }
+  if (rig.bodyPitch !== 0) {
+    const y0 = y + 0.78;
+    const y1 = rig.bc * y0 - rig.bs * z;
+    const z1 = rig.bs * y0 + rig.bc * z;
+    y = y1 + -0.78;
+    z = z1;
+  }
+
+  let dBound;
+  if (rig.wideReach) {
+    dBound = Math.sqrt(x * x + y * y + z * z) - rig.boundR;
+  } else {
+    const bx = Math.abs(x) - rig.bndX;
+    const by = Math.abs(y - 0.22) - 1.22;
+    const bz = Math.abs(z) - 1.18;
+    dBound = hyp3(Math.max(bx, 0), Math.max(by, 0), Math.max(bz, 0)) + Math.min(Math.max(bx, by, bz), 0);
+  }
+  if (dBound > 0.22) {
+    AVATAR_MISS.d = dBound;
+    return AVATAR_MISS;
+  }
+
+  const pal = rig.pal;
+  const bevel = rig.bevel;
+  const hit = new SceneHit();
+
+  // Waist pivot -> upper body
+  const wy0 = y + 0.16;
+  const ux = x;
+  const uy = rig.wc * wy0 - rig.ws * z + -0.16;
+  const uz = rig.ws * wy0 + rig.wc * z;
+
+  // 1. Torso (2 x 2 x 1 studs) with the classic shirt painted flush on its faces
+  const tx = ux;
+  const ty = uy - 0.18;
+  const tz = uz;
+  const dTorso = sdBox3(tx, ty, tz, 0.34, 0.34, 0.17, bevel);
+  if (dTorso < hit.d) hit.add(dTorso, dTorso < 0.015 ? evalTorsoClothing({ x: tx, y: ty, z: tz }, pal) : pal.top, 0.42, 2);
+
+  // Low-profile rear hood collar behind the neck (drawstrings and pocket are painted, not bricks)
+  if (rig.hood) hit.add(sdBox3(ux, uy - 0.515, uz + 0.125, 0.21, 0.042, 0.075, 0.018), pal.trim, 0.45, 2);
+
+  const att = rig.att;
+  if (att && att.torso.length) for (const a of att.torso) evalInstance(hit, tx, ty, tz, a);
+
+  const backProp = rig.backProp;
+  if (backProp === "backpack_purple" || backProp === "backpack_cyan") {
+    const isCyan = backProp === "backpack_cyan";
+    const bx = ux;
+    const by = uy - 0.18;
+    const bz = uz + 0.26;
+    hit.add(sdBox3(bx, by, bz, 0.23, 0.25, 0.11, 0.035), isCyan ? COL_BAG_CYAN : COL_BAG_PURPLE, 0.32, 3);
+    hit.add(sdBox3(bx, by + 0.07, bz + 0.095, 0.16, 0.11, 0.045, 0.022), isCyan ? COL_POCKET_CYAN : COL_POCKET_PURPLE, 0.28, 3);
+    hit.add(sdBox3(bx, by - 0.26, bz, 0.07, 0.03, 0.025, 0.01), COL_ZIP, 0.2, 3);
+  } else if (backProp === "jetpack") {
+    const jy = uy - 0.2;
+    const jz = uz + 0.25;
+    hit.add(Math.min(sdCyl3(ux + 0.12, jy, jz, 0.085, 0.02, 0.22), sdCyl3(ux - 0.12, jy, jz, 0.085, 0.02, 0.22)), COL_JET, 0.22, 3);
+    hit.add(Math.min(sdCyl3(ux + 0.12, jy + 0.22, jz, 0.055, 0.01, 0.03), sdCyl3(ux - 0.12, jy + 0.22, jz, 0.055, 0.01, 0.03)), COL_FLAME, 0.08, 3);
+  }
+
+  // 2. Hidden neck socket: the head sits flush on the torso like the R6 Neck joint (no Lego peg)
+  hit.add(sdCyl3(ux, uy - 0.522, uz, 0.105, 0.012, 0.026), pal.skin, 0.3, 4);
+
+  // 3. Head: Roblox head mesh (1.25 studs), centre 1.5 studs above the torso centre (pitch, yaw, tilt)
+  const h0y = uy - AVATAR_HEAD_Y;
+  const h1y = rig.hpc * h0y - rig.hps * uz;
+  const h1z = rig.hps * h0y + rig.hpc * uz;
+  let hx = rig.hyc * ux + rig.hys * h1z;
+  let hy = h1y;
+  const hz = -rig.hys * ux + rig.hyc * h1z;
+  if (rig.headRoll !== 0) {
+    // Head tilt about a point just above the neck.
+    const hy0 = hy + 0.18;
+    const nx = rig.hrc * hx + rig.hrs * hy0;
+    hy = -rig.hrs * hx + rig.hrc * hy0 - 0.18;
+    hx = nx;
+  }
+  const dHead = sdCyl3(hx, hy, hz, HEAD_RA, HEAD_RB, HEAD_H);
+  if (dHead < hit.d) {
+    let hCol = pal.skin;
+    // Planar face decal on the front quadrant of the head mesh (|azimuth| <= 45 deg).
+    if (dHead < 0.015 && hz > 0.02 && Math.abs(hx) <= hz * 1.05) hCol = evalFaceDecal(hx / HEAD_RA, hy / HEAD_RA, hCol, rig.expression, rig.faceMod);
+    hit.add(dHead, hCol, 0.28, 4);
+  }
+
+  if (pal.hairColor || pal.hat) {
+    const pHeadLocal = { x: hx, y: hy, z: hz };
+    if (pal.hairColor) {
+      const hair = evalHairSDF(pHeadLocal, pal.hairStyle, pal.hairColor, "none");
+      hit.add(hair.d, hair.color, 0.34, 5);
+      if (pal.hairStyle === "pigtails") {
+        // Hair ties: short cylinders lying along x
+        const dTieL = sdCyl3(hy - 0.115, hx + 0.245, hz + 0.02, 0.046, 0.008, 0.018);
+        const dTieR = sdCyl3(hy - 0.115, hx - 0.245, hz + 0.02, 0.046, 0.008, 0.018);
+        hit.add(Math.min(dTieL, dTieR), COL_TIE, 0.22, 5);
+      }
+    }
+    if (pal.hat) addAvatarHat(hit, pHeadLocal, pal.hat);
+  }
+  if (att && att.head.length) for (const a of att.head) evalInstance(hit, hx, hy, hz, a);
+
+  // 5. Arms
+  for (let si = 0; si < 2; si++) {
+    const side = si === 0 ? -1 : 1;
+    if (side === 1 && rig.detachRightArm) continue;
+    const c = rig.armC[si];
+    const s = rig.armS[si];
+    const sx0 = ux - side * 0.51;
+    const sy0 = uy - 0.38;
+    let ax = sx0;
+    let ay = c * sy0 - s * uz;
+    const az = s * sy0 + c * uz;
+    if (rig.armRoll) {
+      // Abduction about the shoulder's front axis (after the pitch): arms out / in.
+      const rc = rig.armRc[si];
+      const rs = rig.armRs[si];
+      const nx = rc * ax + rs * ay;
+      ay = -rs * ax + rc * ay;
+      ax = nx;
+    }
+    const amy = ay + 0.2;
+    const dArm = sdBox3(ax, amy, az, 0.166, 0.34, 0.166, bevel * 0.85);
+    if (dArm < hit.d) hit.add(dArm, dArm < 0.015 ? evalArmClothing({ x: ax, y: amy, z: az }, pal) : pal.top, amy < -0.205 ? 0.32 : 0.42, 6);
+    if (side === 1 && rig.speedCoil) {
+      for (const cy of SPEED_COIL_YS) {
+        const cyy = ay - cy;
+        const dCoil = Math.max(sdCyl3(ax, cyy, az, 0.195, 0.018, 0.026), -sdCyl3(ax, cyy, az, 0.155, 0.01, 0.05));
+        hit.add(dCoil, COL_COIL, 0.08, 8);
+      }
+    }
+    const prop = si === 0 ? rig.propL : rig.propR;
+    if (prop) evalHandPropSDF(hit, { x: ax, y: ay, z: az }, prop);
+    if (att) {
+      const held = si === 0 ? att.hand_l : att.hand_r;
+      for (const a of held) {
+        if (a.upright) {
+          // Undo the arm pitch around the grip so a held cup / phone / sign stays upright.
+          const dy = ay - a.ty;
+          const dz = az - a.tz;
+          evalInstance(hit, ax, a.ty + c * dy + s * dz, a.tz - s * dy + c * dz, a);
+        } else {
+          evalInstance(hit, ax, ay, az, a);
+        }
+      }
+    }
+  }
+
+  // 6. Legs
+  for (let si = 0; si < 2; si++) {
+    const side = si === 0 ? -1 : 1;
+    const c = rig.legC[si];
+    const s = rig.legS[si];
+    const hx0 = x - side * 0.172;
+    const hy0 = y + 0.16;
+    const lx = hx0;
+    const ly = c * hy0 - s * z;
+    const lz = s * hy0 + c * z;
+    const lyc = ly + 0.34;
+    const dLeg = sdBox3(lx, lyc, lz, 0.167, 0.34, 0.167, bevel * 0.85);
+    if (dLeg < hit.d) hit.add(dLeg, dLeg < 0.015 ? evalLegClothing({ x: lx, y: lyc, z: lz }, pal) : pal.pants, 0.45, 9);
+  }
+  return hit;
+}
+const SPEED_COIL_YS = [-0.08, -0.2, -0.32];
+
+// Hats sit on the Roblox head mesh (domes reuse its barrel shape, cut flat above the brow line).
+const HAT_RED = [220, 38, 38];
+const HAT_YELLOW = [246, 198, 36];
+const HAT_YELLOW_RIM = [226, 168, 22];
+const HAT_GOLD = [250, 204, 21];
+const HAT_WHITE = [254, 254, 254];
+const HAT_NAVY = [28, 54, 126];
+const HAT_NAVY_BRIM = [15, 23, 42];
+function addAvatarHat(hit, pHeadLocal, hat) {
+  const p = pHeadLocal;
+  if (hat === "cap_red") {
+    const dDome = Math.max(sdRobloxHead(sub3(p, v3(0, 0.150, -0.005)), 0.236, 0.082, 0.105, 0.008), -(p.y - 0.122));
+    const dBrim = sdRoundBox(rotX(sub3(p, v3(0, 0.128, 0.215)), 0.10), v3(0.186, 0.014, 0.125), 0.008);
+    const dBtn = sdSphere(sub3(p, v3(0, 0.260, -0.005)), 0.018);
+    hit.add(Math.min(dDome, dBrim, dBtn), HAT_RED, 0.28, 5);
+  } else if (hat === "hardhat_yellow") {
+    const dDome = Math.max(sdRobloxHead(sub3(p, v3(0, 0.156, 0)), 0.234, 0.084, 0.106, 0.008), -(p.y - 0.120));
+    const dRidge = sdRoundBox(sub3(p, v3(0, 0.262, 0)), v3(0.030, 0.022, 0.195), 0.008);
+    const dBrim = sdRoundedCylinder(sub3(p, v3(0, 0.128, 0.024)), 0.254, 0.012, 0.016);
+    hit.add(dDome, HAT_YELLOW, 0.20, 5);
+    hit.add(Math.min(dRidge, dBrim), HAT_YELLOW_RIM, 0.18, 5);
+  } else if (hat === "crown") {
+    const dBase = Math.max(
+      sdRoundedCylinder(sub3(p, v3(0, 0.245, 0.005)), 0.150, 0.010, 0.030),
+      -sdRoundedCylinder(sub3(p, v3(0, 0.255, 0.005)), 0.120, 0.006, 0.048)
+    );
+    let dSpikes = dBase;
+    for (let k = 0; k < 5; k++) {
+      const a = (k * Math.PI * 2) / 5 + Math.PI / 2;
+      const bx = Math.cos(a) * 0.134;
+      const bz = Math.sin(a) * 0.134 + 0.005;
+      dSpikes = Math.min(dSpikes, sdTaperedCapsule(p, v3(bx, 0.250, bz), v3(bx * 1.05, 0.330, bz * 1.05), 0.028, 0.006));
+    }
+    hit.add(dSpikes, HAT_GOLD, 0.14, 5);
+  } else if (hat === "toque_white") {
+    const dBand = sdRoundedCylinder(sub3(p, v3(0, 0.185, 0)), 0.228, 0.014, 0.056);
+    const dPuff = sdRobloxHead(sub3(p, v3(0, 0.295, 0)), 0.260, 0.085, 0.105, 0.016);
+    hit.add(Math.min(dBand, dPuff), HAT_WHITE, 0.26, 5);
+  } else if (hat === "cap_navy") {
+    const dDome = Math.max(sdRobloxHead(sub3(p, v3(0, 0.150, -0.005)), 0.238, 0.078, 0.104, 0.008), -(p.y - 0.122));
+    const dBrim = sdRoundBox(rotX(sub3(p, v3(0, 0.128, 0.215)), 0.12), v3(0.186, 0.014, 0.125), 0.008);
+    const dBadge = sdRoundBox(sub3(p, v3(0, 0.184, 0.236)), v3(0.026, 0.028, 0.010), 0.006);
+    hit.add(dDome, HAT_NAVY, 0.30, 5);
+    hit.add(dBrim, HAT_NAVY_BRIM, 0.20, 5);
+    hit.add(dBadge, HAT_GOLD, 0.14, 5);
+  }
+}
+/**
+ * Evaluate one avatar. Configs built by the declarative builder carry a precomputed __rig
+ * (allocation-free fast path); anything else (drift demos, legacy one-off configs) takes the
+ * original path.
+ */
 export function evalAvatarSDF(pWorld, cfg = {}) {
+  const rig = cfg.__rig;
+  if (rig) return evalAvatarFast(pWorld, rig);
+  return evalAvatarSDFLegacy(pWorld, cfg);
+}
+
+function evalAvatarSDFLegacy(pWorld, cfg = {}) {
   const {
     pos = v3(0, 0, 0),
     yaw = 0,
@@ -598,19 +1358,11 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
     handPropL = null,
     handPropR = null,
     backProp = null,
-    detachRightArm = false
+    detachRightArm = false,
+    blink = 0,
+    mouth = 0
   } = cfg;
 
-  const basePal = getCastPreset(theme);
-  const mergedPal = customPalette ? { ...basePal, ...customPalette } : basePal;
-  const pal = noAccessories
-    ? {
-        ...mergedPal,
-        hat: null,
-        details: (mergedPal.details || []).filter((d) => d !== "speed_coil")
-      }
-    : mergedPal;
-  const effectiveBackProp = noAccessories ? null : backProp;
   let p = sub3(pWorld, pos);
   if (roll !== 0) {
     p = add3(rotZ(sub3(p, v3(0, -0.82, 0)), -roll), v3(0, -0.82, 0));
@@ -620,65 +1372,41 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
     p = add3(rotX(sub3(p, v3(0, -0.78, 0)), -bodyPitch), v3(0, -0.78, 0));
   }
 
-  const dBound = len3(p) - 2.35;
+  // Conservative bound: a local-space box that encloses every pose (arms raised overhead,
+  // legs pitched for sitting, hand props held forward, hats). Long reach cases fall back
+  // to the original sphere. Returning the bound distance early is what keeps the
+  // ray-marcher affordable at video frame rates.
+  const wideReach = detachRightArm || driftMode !== "none" || handPropL === "sword" || handPropR === "sword";
+  let dBound;
+  if (wideReach) {
+    dBound = len3(p) - 2.35;
+  } else {
+    const bx = Math.abs(p.x) - 0.82;
+    const by = Math.abs(p.y - 0.22) - 1.22;
+    const bz = Math.abs(p.z) - 1.18;
+    dBound = hyp3(Math.max(bx, 0), Math.max(by, 0), Math.max(bz, 0)) + Math.min(Math.max(bx, by, bz), 0);
+  }
   if (dBound > 0.22) {
-    return { d: dBound, color: [0, 0, 0], roughness: 0.5, id: 0 };
+    AVATAR_MISS.d = dBound;
+    return AVATAR_MISS;
   }
 
+  const pal = cfg.__pal || resolveAvatarPalette(theme, customPalette, noAccessories);
+  const effectiveBackProp = noAccessories ? null : backProp;
+
   const hit = new SceneHit();
-  const bevel = driftMode === "minecraft-voxel" ? 0.002 : 0.028;
+  const bevel = driftMode === "minecraft-voxel" ? 0.002 : 0.026;
 
   const pWaist = rotX(sub3(p, v3(0, -0.16, 0)), -waistPitch);
   const pUpper = add3(pWaist, v3(0, -0.16, 0));
 
-  // 1. Torso (2.0 x 2.0 x 1.0 studs)
+  // 1. Torso (2.0 x 2.0 x 1.0 studs) with the classic shirt painted flush on its faces
   const pTorso = sub3(pUpper, v3(0, 0.18, 0));
   const dTorso = sdRoundBox(pTorso, v3(0.34, 0.34, 0.17), bevel);
-  if (dTorso < hit.d) {
-    let col = pal.top;
-    // Original trademark-free upright white geometric TRIANGLE chest badge
-    if (pal.details.includes("triangle") && pTorso.z > 0.13) {
-      const ty = 0.175 - pTorso.y;
-      if (ty >= 0 && ty <= 0.215 && Math.abs(pTorso.x) <= ty * 0.58) {
-        col = [248, 250, 252];
-      }
-    }
-    if (pal.details.includes("star_gold") && pTorso.z > 0.13) {
-      const sx = pTorso.x + 0.15;
-      const sy = pTorso.y - 0.12;
-      const ang = Math.atan2(sy, sx);
-      const starR = 0.048 + 0.022 * Math.cos(ang * 5);
-      if (Math.hypot(sx, sy) < starR) {
-        col = [250, 204, 21];
-      }
-    }
-    if (pal.details.includes("heart") && pTorso.z > 0.13) {
-      const hx = pTorso.x / 0.095;
-      const hy = (pTorso.y - 0.07) / 0.095;
-      if (Math.hypot(hx, hy - Math.sqrt(Math.abs(hx)) * 0.55) < 0.85) {
-        col = [255, 255, 255];
-      }
-    }
-    if (pal.details.includes("moon") && pTorso.z > 0.13) {
-      const d1 = Math.hypot(pTorso.x + 0.16, pTorso.y - 0.12);
-      const d2 = Math.hypot(pTorso.x + 0.135, pTorso.y - 0.135);
-      if (d1 < 0.068 && d2 > 0.052) {
-        col = [253, 224, 71];
-      }
-    }
-    hit.add(dTorso, col, 0.42, 2);
-  }
+  if (dTorso < hit.d) hit.add(dTorso, dTorso < 0.015 ? evalTorsoClothing(pTorso, pal) : pal.top, 0.42, 2);
 
   if (pal.details.includes("hood")) {
-    const dHood = sdRoundBox(sub3(pUpper, v3(0, 0.51, -0.06)), v3(0.24, 0.065, 0.14), 0.035);
-    hit.add(dHood, pal.trim, 0.45, 2);
-    const dStrL = sdRoundedCylinder(sub3(pUpper, v3(-0.065, 0.39, 0.175)), 0.014, 0.005, 0.095);
-    const dStrR = sdRoundedCylinder(sub3(pUpper, v3(0.065, 0.39, 0.175)), 0.014, 0.005, 0.095);
-    hit.add(Math.min(dStrL, dStrR), pal.accent, 0.35, 3);
-  }
-  if (pal.details.includes("kangaroo")) {
-    const dKanga = sdRoundBox(sub3(pUpper, v3(0, -0.02, 0.165)), v3(0.20, 0.085, 0.022), 0.015);
-    hit.add(dKanga, pal.trim, 0.48, 2);
+    hit.add(sdRoundBox(sub3(pUpper, v3(0, 0.515, -0.125)), v3(0.21, 0.042, 0.075), 0.018), pal.trim, 0.45, 2);
   }
 
   if (effectiveBackProp === "backpack_purple" || effectiveBackProp === "backpack_cyan") {
@@ -694,15 +1422,15 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
     hit.add(Math.min(sdRoundedCylinder(sub3(pjL, v3(0, -0.22, 0)), 0.055, 0.01, 0.03), sdRoundedCylinder(sub3(pjR, v3(0, -0.22, 0)), 0.055, 0.01, 0.03)), [251, 146, 60], 0.08, 3);
   }
 
-  // 2. Neck
-  hit.add(sdRoundedCylinder(sub3(pUpper, v3(0, 0.53, 0)), 0.095, 0.015, 0.045), pal.skin, 0.35, 4);
+  // 2. Hidden neck socket (head sits flush on the torso)
+  hit.add(sdRoundedCylinder(sub3(pUpper, v3(0, 0.522, 0)), 0.105, 0.012, 0.026), pal.skin, 0.3, 4);
 
-  // 3. Head
-  const pHeadLocal = rotY(rotX(sub3(pUpper, v3(0, 0.75, 0)), -headPitch), -headYaw);
+  // 3. Head (Roblox head mesh)
+  const pHeadLocal = rotY(rotX(sub3(pUpper, v3(0, AVATAR_HEAD_Y, 0)), -headPitch), -headYaw);
   const dHead =
     driftMode === "minecraft-voxel"
-      ? sdRoundBox(pHeadLocal, v3(0.24, 0.24, 0.24), 0.002)
-      : sdRoundedCylinder(pHeadLocal, 0.222, 0.082, 0.212);
+      ? sdRoundBox(pHeadLocal, v3(0.22, 0.22, 0.22), 0.002)
+      : sdRoundedCylinder(pHeadLocal, HEAD_RA, HEAD_RB, HEAD_H);
 
   if (dHead < hit.d) {
     let hCol = pal.skin;
@@ -714,20 +1442,17 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
         hCol = [hCol[0] - 32, hCol[1] - 32, hCol[2] - 24];
       }
     }
-    if (pHeadLocal.z > 0.08) {
-      const u = pHeadLocal.x / 0.44;
-      const v = pHeadLocal.y / 0.42;
-      const decal = evalFaceDecal(u, v, expression, { gazeX, gazeY, brows });
-      if (decal) hCol = decal;
+    if (dHead < 0.015 && pHeadLocal.z > 0.02 && Math.abs(pHeadLocal.x) <= pHeadLocal.z * 1.05) {
+      hCol = evalFaceDecal(pHeadLocal.x / HEAD_RA, pHeadLocal.y / HEAD_RA, hCol, expression, { gazeX, gazeY, brows, blink, mouth });
     }
     hit.add(dHead, hCol, 0.28, 4);
   }
 
   if (driftMode === "human-fingers") {
-    hit.add(sdRoundBox(sub3(pHeadLocal, v3(0, 0.0, 0.25)), v3(0.038, 0.058, 0.075), 0.02), [235, 165, 130], 0.35, 4);
+    hit.add(sdRoundBox(sub3(pHeadLocal, v3(0, 0.0, 0.24)), v3(0.038, 0.058, 0.075), 0.02), [235, 165, 130], 0.35, 4);
   }
   if (driftMode === "lego-studs") {
-    const dStud = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.255, 0)), 0.115, 0.012, 0.065);
+    const dStud = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.245, 0)), 0.115, 0.012, 0.065);
     const dShL = sdRoundedCylinder(sub3(pUpper, v3(-0.51, 0.56, 0)), 0.075, 0.01, 0.05);
     const dShR = sdRoundedCylinder(sub3(pUpper, v3(0.51, 0.56, 0)), 0.075, 0.01, 0.05);
     hit.add(Math.min(dStud, dShL, dShR), [250, 204, 21], 0.18, 4);
@@ -735,68 +1460,26 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
 
   if (driftMode === "none") {
     if (pal.hairColor) {
-      const dHair = evalHairSDF(pHeadLocal, pal.hairStyle, driftMode);
-      hit.add(dHair, pal.hairColor, 0.34, 5);
+      const hair = evalHairSDF(pHeadLocal, pal.hairStyle, pal.hairColor, driftMode);
+      hit.add(hair.d, hair.color, 0.34, 5);
       if (pal.hairStyle === "pigtails") {
-        const dTieL = sdSphere(sub3(pHeadLocal, v3(-0.23, 0.13, -0.01)), 0.048);
-        const dTieR = sdSphere(sub3(pHeadLocal, v3(0.23, 0.13, -0.01)), 0.048);
+        const dTieL = sdRoundedCylinder(rotZ(sub3(pHeadLocal, v3(-0.245, 0.115, -0.02)), Math.PI / 2), 0.046, 0.008, 0.018);
+        const dTieR = sdRoundedCylinder(rotZ(sub3(pHeadLocal, v3(0.245, 0.115, -0.02)), Math.PI / 2), 0.046, 0.008, 0.018);
         hit.add(Math.min(dTieL, dTieR), [244, 114, 182], 0.22, 5);
       }
     }
-    if (pal.hat === "cap_red") {
-      const dDome = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.165, 0)), 0.246, 0.075, 0.105);
-      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.105, 0.20)), 0.12), v3(0.185, 0.020, 0.125), 0.012);
-      hit.add(Math.min(dDome, dBrim), [225, 38, 38], 0.30, 5);
-    } else if (pal.hat === "hardhat_yellow") {
-      const dDome = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.17, 0)), 0.252, 0.085, 0.105);
-      const dRidge = sdRoundBox(sub3(pHeadLocal, v3(0, 0.265, 0)), v3(0.036, 0.028, 0.22), 0.012);
-      const dBrim = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.10, 0.03)), 0.278, 0.015, 0.018);
-      hit.add(Math.min(dDome, dRidge, dBrim), [250, 204, 21], 0.20, 5);
-    } else if (pal.hat === "crown") {
-      const dBase = Math.max(
-        sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.235, 0.01)), 0.158, 0.012, 0.035),
-        -sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.245, 0.01)), 0.122, 0.008, 0.055)
-      );
-      let dSpikes = dBase;
-      for (let k = 0; k < 5; k++) {
-        const a = (k * Math.PI * 2) / 5 + Math.PI / 2;
-        const bx = Math.cos(a) * 0.138;
-        const bz = Math.sin(a) * 0.138 + 0.01;
-        dSpikes = Math.min(dSpikes, sdTaperedCapsule(pHeadLocal, v3(bx, 0.24, bz), v3(bx * 1.06, 0.325, bz * 1.06), 0.034, 0.012));
-      }
-      hit.add(dSpikes, [250, 204, 21], 0.14, 5);
-    } else if (pal.hat === "toque_white") {
-      const dBand = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.19, 0)), 0.228, 0.02, 0.058);
-      const dPuff = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.31, 0)), 0.268, 0.082, 0.115);
-      hit.add(Math.min(dBand, dPuff), [255, 255, 255], 0.28, 5);
-    } else if (pal.hat === "cap_navy") {
-      const dDome = sdRoundedCylinder(sub3(pHeadLocal, v3(0, 0.168, 0)), 0.248, 0.068, 0.102);
-      const dBrim = sdRoundBox(rotX(sub3(pHeadLocal, v3(0, 0.10, 0.20)), 0.14), v3(0.185, 0.020, 0.125), 0.012);
-      const dBadge = sdSphere(sub3(pHeadLocal, v3(0, 0.18, 0.238)), 0.032);
-      hit.add(dDome, [30, 58, 138], 0.32, 5);
-      hit.add(dBrim, [15, 23, 42], 0.20, 5);
-      hit.add(dBadge, [250, 204, 21], 0.14, 5);
-    }
+    if (pal.hat) addAvatarHat(hit, pHeadLocal, pal.hat);
   }
 
-  // 5. Left & Right Arms
+  // 5. Left & Right Arms (flush 1x2x1 blocks with the sleeve painted on)
   for (const side of [-1, 1]) {
     if (side === 1 && detachRightArm) continue;
     const pitch = side < 0 ? armLPitch : armRPitch;
     const pShoulder = sub3(pUpper, v3(side * 0.51, 0.38, 0));
     const pArmLocal = rotX(pShoulder, pitch);
     const pArm = sub3(pArmLocal, v3(0, -0.20, 0));
-
-    if (pal.sleeves === "long") {
-      hit.add(sdRoundBox(sub3(pArm, v3(0, 0.05, 0)), v3(0.164, 0.28, 0.164), bevel * 0.85), pal.top, 0.42, 6);
-      hit.add(sdRoundBox(sub3(pArm, v3(0, -0.21, 0)), v3(0.168, 0.032, 0.168), 0.012), pal.trim, 0.45, 6);
-      hit.add(sdRoundBox(sub3(pArm, v3(0, -0.28, 0)), v3(0.158, 0.065, 0.158), bevel * 0.8), pal.skin, 0.32, 7);
-    } else if (pal.sleeves === "short") {
-      hit.add(sdRoundBox(sub3(pArm, v3(0, 0.22, 0)), v3(0.172, 0.135, 0.172), bevel * 0.85), pal.top, 0.42, 6);
-      hit.add(sdRoundBox(sub3(pArm, v3(0, -0.02, 0)), v3(0.162, 0.32, 0.162), bevel * 0.85), pal.skin, 0.32, 6);
-    } else {
-      hit.add(sdRoundBox(pArm, v3(0.162, 0.34, 0.162), bevel * 0.85), pal.skin, 0.32, 6);
-    }
+    const dArm = sdRoundBox(pArm, v3(0.166, 0.34, 0.166), bevel * 0.85);
+    if (dArm < hit.d) hit.add(dArm, dArm < 0.015 ? evalArmClothing(pArm, pal) : pal.top, pArm.y < -0.205 ? 0.32 : 0.42, 6);
 
     if (pal.details.includes("speed_coil") && side === 1 && driftMode === "none") {
       for (const cy of [-0.08, -0.20, -0.32]) {
@@ -827,18 +1510,14 @@ export function evalAvatarSDF(pWorld, cfg = {}) {
     }
   }
 
-  // 6. Left & Right Legs
+  // 6. Left & Right Legs (classic pants with flush painted sneakers)
   for (const side of [-1, 1]) {
     const pitch = side < 0 ? legLPitch : legRPitch;
     const pHip = sub3(p, v3(side * 0.172, -0.16, 0));
     const pLegLocal = rotX(pHip, pitch);
     const pLeg = sub3(pLegLocal, v3(0, -0.34, 0));
-    hit.add(sdRoundBox(pLeg, v3(0.165, 0.34, 0.168), bevel * 0.85), pal.pants, 0.45, 9);
-
-    if (pal.shoes) {
-      const pShoe = sub3(pLegLocal, v3(0, -0.63, 0.012));
-      hit.add(sdRoundBox(pShoe, v3(0.172, 0.058, 0.182), 0.022), pal.shoes, 0.32, 10);
-    }
+    const dLeg = sdRoundBox(pLeg, v3(0.167, 0.34, 0.167), bevel * 0.85);
+    if (dLeg < hit.d) hit.add(dLeg, dLeg < 0.015 ? evalLegClothing(pLeg, pal) : pal.pants, 0.45, 9);
   }
 
   return hit;
@@ -930,6 +1609,18 @@ function evalFloorSurface(fp, floorStyle, col1, col2, phase = 0.5) {
   return isSeam ? [base[0] * 0.88, base[1] * 0.88, base[2] * 0.88] : base;
 }
 
+/**
+ * Ray-march one viewport into an RGBA buffer.
+ *
+ * camCfg options beyond the camera itself:
+ * - roll      camera roll in radians (dutch angle / handheld roll)
+ * - adaptive  trace a 2px coarse grid first and only trace the remaining pixels whose
+ *             surrounding samples disagree (object id or colour). Flat plastic surfaces
+ *             interpolate exactly, edges and decal strokes are still traced (~2-3x faster).
+ * - aa        supersample pixels on object silhouettes (4 extra rays) to remove stair-steps
+ *             before the delivery upscale.
+ * - maxSteps  ray-march step budget.
+ */
 export function render3DViewport(width, height, sceneFn, camCfg = {}) {
   const buf = new Uint8Array(width * height * 4);
   const ro = camCfg.ro || v3(0, 0.32, 3.15);
@@ -942,10 +1633,19 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
   const floorPhase = camCfg.phase ?? 0.5;
   const floorColor1 = camCfg.floorColor1 || [154, 168, 188];
   const floorColor2 = camCfg.floorColor2 || [142, 156, 178];
+  const maxSteps = camCfg.maxSteps || 34;
+  const roll = Number(camCfg.roll) || 0;
 
   const fw = norm3(sub3(ta, ro));
-  const rt = norm3(cross3(fw, v3(0, 1, 0)));
-  const up = cross3(rt, fw);
+  let rt = norm3(cross3(fw, v3(0, 1, 0)));
+  let up = cross3(rt, fw);
+  if (roll !== 0) {
+    const c = Math.cos(roll);
+    const s = Math.sin(roll);
+    const rt2 = add3(mul3(rt, c), mul3(up, s));
+    up = add3(mul3(up, c), mul3(rt, -s));
+    rt = rt2;
+  }
 
   const keyLight = norm3(v3(0.58, 0.82, 0.68));
   const fillLight = norm3(v3(-0.65, 0.35, 0.55));
@@ -966,109 +1666,254 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
     return clamp(0.56 + 0.44 * Math.min(h1 * 8.0, h2 * 4.5), 0.56, 1.0);
   };
 
-  for (let py = 0; py < height; py++) {
-    const ny = 1 - (2 * (py + 0.5)) / height;
-    const vGrad = py / height;
-    for (let px = 0; px < width; px++) {
-      const nx = ((2 * (px + 0.5)) / width - 1) * (width / height);
-      const rd = norm3(add3(add3(mul3(rt, nx), mul3(up, ny)), mul3(fw, fov)));
+  const aspect = width / height;
+  const ocx = ro.x;
+  const ocy = ro.y - 0.05;
+  const ocz = ro.z;
+  const cSphere = ocx * ocx + ocy * ocy + ocz * ocz - 4.4 * 4.4;
 
-      let r = mix(bgTop[0], bgBot[0], vGrad);
-      let g = mix(bgTop[1], bgBot[1], vGrad);
-      let b = mix(bgTop[2], bgBot[2], vGrad);
+  // Shade one continuous pixel position (fx, fy measured in pixels, pixel centres at +0.5).
+  // Writes [r, g, b] into out and returns a surface id (-1 sky, -2 floor, >0 object id).
+  const shade = (fx, fy, out) => {
+    const ny = 1 - (2 * fy) / height;
+    const vGrad = clamp((fy - 0.5) / height, 0, 1);
+    const nx = ((2 * fx) / width - 1) * aspect;
+    const rd = norm3(add3(add3(mul3(rt, nx), mul3(up, ny)), mul3(fw, fov)));
 
-      const ocx = ro.x;
-      const ocy = ro.y - 0.05;
-      const ocz = ro.z;
-      const bSphere = ocx * rd.x + ocy * rd.y + ocz * rd.z;
-      const cSphere = ocx * ocx + ocy * ocy + ocz * ocz - 4.4 * 4.4;
-      const disc = bSphere * bSphere - cSphere;
+    let r = mix(bgTop[0], bgBot[0], vGrad);
+    let g = mix(bgTop[1], bgBot[1], vGrad);
+    let b = mix(bgTop[2], bgBot[2], vGrad);
+    let surfaceId = -1;
 
-      let t = disc > 0 ? Math.max(0.2, -bSphere - Math.sqrt(disc)) : 99.0;
-      let tMax = disc > 0 ? Math.min(9.5, -bSphere + Math.sqrt(disc)) : 0.0;
-      let tf = -1;
-      if (floorY !== null && rd.y < -0.001) {
-        tf = (floorY - ro.y) / rd.y;
-        if (tf > 0 && tf < tMax) {
-          tMax = tf + 0.01;
-        }
+    const bSphere = ocx * rd.x + ocy * rd.y + ocz * rd.z;
+    const disc = bSphere * bSphere - cSphere;
+
+    let t = disc > 0 ? Math.max(0.2, -bSphere - Math.sqrt(disc)) : 99.0;
+    let tMax = disc > 0 ? Math.min(9.5, -bSphere + Math.sqrt(disc)) : 0.0;
+    let tf = -1;
+    if (floorY !== null && rd.y < -0.001) {
+      tf = (floorY - ro.y) / rd.y;
+      if (tf > 0 && tf < tMax) {
+        tMax = tf + 0.01;
       }
+    }
 
-      let hit = null;
-      const maxSteps = camCfg.maxSteps || 34;
-      if (disc > 0 && tMax > 0.2) {
-        for (let step = 0; step < maxSteps; step++) {
-          if (t > tMax) break;
+    let hit = null;
+    if (disc > 0 && tMax > 0.2) {
+      let exhausted = true;
+      for (let step = 0; step < maxSteps; step++) {
+        if (t > tMax) {
+          exhausted = false;
+          break;
+        }
+        const pos = add3(ro, mul3(rd, t));
+        const res = sceneFn(pos);
+        if (res.d < 0.0045) {
+          hit = { pos, res, t };
+          exhausted = false;
+          break;
+        }
+        t += res.d;
+      }
+      // A ray that grazes a silhouette creeps along the surface in tiny steps and runs out of
+      // budget before reaching the wall behind it; drawing the sky colour there is what produced
+      // the dark outline around characters. Keep marching with a minimum step so the ray escapes
+      // the grazing zone and lands on whatever is really behind the edge.
+      if (exhausted && !hit) {
+        for (let extra = 0; extra < 48 && t <= tMax; extra++) {
           const pos = add3(ro, mul3(rd, t));
           const res = sceneFn(pos);
           if (res.d < 0.0045) {
             hit = { pos, res, t };
             break;
           }
-          t += res.d;
+          t += Math.max(res.d, 0.006 + 0.0025 * t);
         }
       }
+    }
 
-      if (hit && (tf <= 0 || hit.t <= tf)) {
-        const rough = hit.res.roughness ?? 0.32;
-        if (rough <= 0.06) {
-          const base = hit.res.color;
-          r = clamp(base[0] * 1.06 + 18, 0, 255);
-          g = clamp(base[1] * 1.06 + 18, 0, 255);
-          b = clamp(base[2] * 1.06 + 18, 0, 255);
-        } else if (hit.res.id === 19 || hit.res.id === 38 || hit.res.id === 44 || hit.res.id === 63 || hit.res.id === 89 || hit.res.id === 114 || hit.res.id === 121) {
-          // Flat architectural backdrop walls: fast analytical +Z normal lighting (skips 4 extra SDF evaluations per pixel!)
-          const sh = calcSoftShadow(v3(hit.pos.x, hit.pos.y, hit.pos.z + 0.03), keyLight);
-          const wallLit = 0.52 + 0.44 * sh;
-          const base = hit.res.color;
-          r = clamp(base[0] * wallLit, 0, 255);
-          g = clamp(base[1] * wallLit, 0, 255);
-          b = clamp(base[2] * wallLit, 0, 255);
+    if (hit && (tf <= 0 || hit.t <= tf)) {
+      surfaceId = hit.res.id || 1;
+      const rough = hit.res.roughness ?? 0.32;
+      if (rough <= 0.06) {
+        const base = hit.res.color;
+        r = clamp(base[0] * 1.06 + 18, 0, 255);
+        g = clamp(base[1] * 1.06 + 18, 0, 255);
+        b = clamp(base[2] * 1.06 + 18, 0, 255);
+      } else if (hit.res.id === 19 || hit.res.id === 38 || hit.res.id === 44 || hit.res.id === 63 || hit.res.id === 89 || hit.res.id === 114 || hit.res.id === 121) {
+        // Flat architectural backdrop walls: fast analytical +Z normal lighting (skips 4 extra SDF evaluations per pixel!)
+        const sh = calcSoftShadow(v3(hit.pos.x, hit.pos.y, hit.pos.z + 0.03), keyLight);
+        const wallLit = 0.52 + 0.44 * sh;
+        const base = hit.res.color;
+        r = clamp(base[0] * wallLit, 0, 255);
+        g = clamp(base[1] * wallLit, 0, 255);
+        b = clamp(base[2] * wallLit, 0, 255);
+      } else {
+        const N = calcNormal(hit.pos, hit.res.d);
+        const V = mul3(rd, -1);
+        const sh = dot3(N, keyLight) > 0 ? calcSoftShadow(add3(hit.pos, mul3(N, 0.015)), keyLight) : 0.56;
+        const keyDiff = Math.max(0, dot3(N, keyLight)) * sh;
+        const fillDiff = Math.max(0, dot3(N, fillLight)) * 0.28;
+        const skyAmb = 0.38 + 0.14 * (0.5 + 0.5 * N.y);
+        const aoSample = sceneFn(add3(hit.pos, mul3(N, 0.065))).d / 0.065;
+        const ao = clamp(0.68 + 0.32 * aoSample, 0.62, 1.0);
+
+        const lighting = (skyAmb + keyDiff * 0.62 + fillDiff) * ao;
+
+        const H = norm3(add3(keyLight, V));
+        const specPow = rough < 0.25 ? 36 : 18;
+        const specStrength = (rough < 0.25 ? 0.36 : 0.15) * sh;
+        const spec = Math.pow(Math.max(0, dot3(N, H)), specPow) * specStrength;
+
+        const fresnel = Math.pow(1 - Math.max(0, dot3(N, V)), 3.0);
+        const rim = fresnel * Math.max(0, dot3(N, rimLight)) * 0.26;
+
+        const base = hit.res.color;
+        r = clamp(base[0] * lighting + 255 * spec + 245 * rim, 0, 255);
+        g = clamp(base[1] * lighting + 252 * spec + 248 * rim, 0, 255);
+        b = clamp(base[2] * lighting + 245 * spec + 255 * rim, 0, 255);
+      }
+    } else if (tf > 0 && tf < 14.0 && floorY !== null) {
+      surfaceId = -2;
+      const fp = add3(ro, mul3(rd, tf));
+      const tileCol = evalFloorSurface(fp, floorStyle, floorColor1, floorColor2, floorPhase);
+      const floorShadow =
+        floorStyle === "molten_lava"
+          ? 1.0
+          : Math.abs(fp.x) < 1.8 && Math.abs(fp.z) < 1.6
+          ? calcSoftShadow(v3(fp.x, floorY + 0.02, fp.z), keyLight)
+          : 1.0;
+      const fade = Math.exp(-0.052 * tf * tf);
+      r = mix(r, clamp(tileCol[0] * floorShadow, 0, 255), fade);
+      g = mix(g, clamp(tileCol[1] * floorShadow, 0, 255), fade);
+      b = mix(b, clamp(tileCol[2] * floorShadow, 0, 255), fade);
+    }
+
+    out[0] = r;
+    out[1] = g;
+    out[2] = b;
+    return surfaceId;
+  };
+
+  const ids = new Int32Array(width * height);
+  const px3 = [0, 0, 0];
+  const writePixel = (px, py, id) => {
+    const idx = (py * width + px) * 4;
+    buf[idx] = px3[0];
+    buf[idx + 1] = px3[1];
+    buf[idx + 2] = px3[2];
+    buf[idx + 3] = 255;
+    ids[py * width + px] = id;
+  };
+
+  const adaptive = Boolean(camCfg.adaptive) && width >= 8 && height >= 8;
+  if (!adaptive) {
+    for (let py = 0; py < height; py++) {
+      for (let px = 0; px < width; px++) {
+        const id = shade(px + 0.5, py + 0.5, px3);
+        writePixel(px, py, id);
+      }
+    }
+  } else {
+    const xs = [];
+    for (let x = 0; x < width; x += 2) xs.push(x);
+    if (xs[xs.length - 1] !== width - 1) xs.push(width - 1);
+    const ys = [];
+    for (let y = 0; y < height; y += 2) ys.push(y);
+    if (ys[ys.length - 1] !== height - 1) ys.push(height - 1);
+    const onGridX = new Uint8Array(width);
+    const onGridY = new Uint8Array(height);
+    for (const x of xs) onGridX[x] = 1;
+    for (const y of ys) onGridY[y] = 1;
+
+    for (const py of ys) {
+      for (const px of xs) {
+        const id = shade(px + 0.5, py + 0.5, px3);
+        writePixel(px, py, id);
+      }
+    }
+
+    const threshold = Number(camCfg.adaptiveThreshold) || 9;
+    for (let py = 0; py < height; py++) {
+      const j = Math.min(Math.floor(py / 2), ys.length - 2);
+      const y0 = ys[j];
+      const y1 = ys[j + 1];
+      const wy = y1 > y0 ? (py - y0) / (y1 - y0) : 0;
+      for (let px = 0; px < width; px++) {
+        if (onGridX[px] && onGridY[py]) continue;
+        const i = Math.min(Math.floor(px / 2), xs.length - 2);
+        const x0 = xs[i];
+        const x1 = xs[i + 1];
+        const wx = x1 > x0 ? (px - x0) / (x1 - x0) : 0;
+        const k00 = y0 * width + x0;
+        const k10 = y0 * width + x1;
+        const k01 = y1 * width + x0;
+        const k11 = y1 * width + x1;
+        const id = ids[k00];
+        let uniform = ids[k10] === id && ids[k01] === id && ids[k11] === id;
+        if (uniform) {
+          for (let c = 0; c < 3 && uniform; c++) {
+            const a = buf[k00 * 4 + c];
+            const b2 = buf[k10 * 4 + c];
+            const c2 = buf[k01 * 4 + c];
+            const d2 = buf[k11 * 4 + c];
+            const hi = Math.max(a, b2, c2, d2);
+            const lo = Math.min(a, b2, c2, d2);
+            if (hi - lo > threshold) uniform = false;
+          }
+        }
+        if (uniform) {
+          for (let c = 0; c < 3; c++) {
+            const top = buf[k00 * 4 + c] * (1 - wx) + buf[k10 * 4 + c] * wx;
+            const bot = buf[k01 * 4 + c] * (1 - wx) + buf[k11 * 4 + c] * wx;
+            px3[c] = top * (1 - wy) + bot * wy;
+          }
+          writePixel(px, py, id);
         } else {
-          const N = calcNormal(hit.pos, hit.res.d);
-          const V = mul3(rd, -1);
-          const sh = dot3(N, keyLight) > 0 ? calcSoftShadow(add3(hit.pos, mul3(N, 0.015)), keyLight) : 0.56;
-          const keyDiff = Math.max(0, dot3(N, keyLight)) * sh;
-          const fillDiff = Math.max(0, dot3(N, fillLight)) * 0.28;
-          const skyAmb = 0.38 + 0.14 * (0.5 + 0.5 * N.y);
-          const aoSample = sceneFn(add3(hit.pos, mul3(N, 0.065))).d / 0.065;
-          const ao = clamp(0.68 + 0.32 * aoSample, 0.62, 1.0);
-
-          const lighting = (skyAmb + keyDiff * 0.62 + fillDiff) * ao;
-
-          const H = norm3(add3(keyLight, V));
-          const specPow = rough < 0.25 ? 36 : 18;
-          const specStrength = (rough < 0.25 ? 0.36 : 0.15) * sh;
-          const spec = Math.pow(Math.max(0, dot3(N, H)), specPow) * specStrength;
-
-          const fresnel = Math.pow(1 - Math.max(0, dot3(N, V)), 3.0);
-          const rim = fresnel * Math.max(0, dot3(N, rimLight)) * 0.26;
-
-          const base = hit.res.color;
-          r = clamp(base[0] * lighting + 255 * spec + 245 * rim, 0, 255);
-          g = clamp(base[1] * lighting + 252 * spec + 248 * rim, 0, 255);
-          b = clamp(base[2] * lighting + 245 * spec + 255 * rim, 0, 255);
+          const sid = shade(px + 0.5, py + 0.5, px3);
+          writePixel(px, py, sid);
         }
-      } else if (tf > 0 && tf < 14.0 && floorY !== null) {
-        const fp = add3(ro, mul3(rd, tf));
-        const tileCol = evalFloorSurface(fp, floorStyle, floorColor1, floorColor2, floorPhase);
-        const floorShadow =
-          floorStyle === "molten_lava"
-            ? 1.0
-            : Math.abs(fp.x) < 1.8 && Math.abs(fp.z) < 1.6
-            ? calcSoftShadow(v3(fp.x, floorY + 0.02, fp.z), keyLight)
-            : 1.0;
-        const fade = Math.exp(-0.052 * tf * tf);
-        r = mix(r, clamp(tileCol[0] * floorShadow, 0, 255), fade);
-        g = mix(g, clamp(tileCol[1] * floorShadow, 0, 255), fade);
-        b = mix(b, clamp(tileCol[2] * floorShadow, 0, 255), fade);
       }
+    }
+  }
 
-      const idx = (py * width + px) * 4;
-      buf[idx] = r;
-      buf[idx + 1] = g;
-      buf[idx + 2] = b;
-      buf[idx + 3] = 255;
+  if (camCfg.aa) {
+    // Silhouette-only supersampling: average 4 jittered rays where the surface id changes.
+    const acc = [0, 0, 0];
+    const sub = [0, 0, 0];
+    const offsets = [
+      [-0.25, -0.25],
+      [0.25, -0.25],
+      [-0.25, 0.25],
+      [0.25, 0.25]
+    ];
+    const edge = new Uint8Array(width * height);
+    for (let py = 0; py < height; py++) {
+      for (let px = 0; px < width; px++) {
+        const k = py * width + px;
+        const id = ids[k];
+        if ((px > 0 && ids[k - 1] !== id) || (px < width - 1 && ids[k + 1] !== id) || (py > 0 && ids[k - width] !== id) || (py < height - 1 && ids[k + width] !== id)) {
+          edge[k] = 1;
+        }
+      }
+    }
+    for (let py = 0; py < height; py++) {
+      for (let px = 0; px < width; px++) {
+        const k = py * width + px;
+        if (!edge[k]) continue;
+        acc[0] = buf[k * 4];
+        acc[1] = buf[k * 4 + 1];
+        acc[2] = buf[k * 4 + 2];
+        for (const [ox, oy] of offsets) {
+          shade(px + 0.5 + ox, py + 0.5 + oy, sub);
+          acc[0] += sub[0];
+          acc[1] += sub[1];
+          acc[2] += sub[2];
+        }
+        buf[k * 4] = acc[0] / 5;
+        buf[k * 4 + 1] = acc[1] / 5;
+        buf[k * 4 + 2] = acc[2] / 5;
+      }
     }
   }
   return buf;
@@ -1184,7 +2029,7 @@ function addTwinBellAlarmClock(hit, p, center, squash = 1.0, tilt = 0.0) {
   if (dDial < hit.d) {
     let dCol = [255, 255, 255];
     if (qs.z > 0.05) {
-      const r = Math.hypot(qs.x, qs.y);
+      const r = hyp2(qs.x, qs.y);
       const handMin = Math.abs(qs.x) < 0.015 && qs.y > -0.01 && qs.y < 0.105;
       const handHr = Math.abs(qs.x * 0.65 - qs.y * 0.76) < 0.016 && qs.x < 0.01 && qs.y < 0.01 && r < 0.084;
       const ticks = r > 0.106 && r < 0.126 && (Math.abs(qs.x) < 0.015 || Math.abs(qs.y) < 0.015);
@@ -2229,7 +3074,9 @@ export function renderRawPanelSet(tmpDir, force = false, shardIdx = 0, shardCoun
     ["face_shocked.png", "shocked"],
     ["face_tears.png", "tears"],
     ["face_angry.png", "angry"],
-    ["face_dizzy.png", "dizzy"]
+    ["face_dizzy.png", "dizzy"],
+    ["face_chill.png", "chill"],
+    ["face_man_face.png", "man_face"]
   ];
   for (const [fname, expr] of classicFaces) {
     writePng(fname, 220, 220, () =>
@@ -2237,7 +3084,7 @@ export function renderRawPanelSet(tmpDir, force = false, shardIdx = 0, shardCoun
         220,
         220,
         (p) => evalAvatarSDF(p, { yaw: 0.12, theme: "noob", expression: expr }),
-        { ...studioCam, ro: v3(0, 0.76, 1.28), ta: v3(0, 0.74, 0), floorY: null }
+        { ...studioCam, ro: v3(0, 0.72, 1.28), ta: v3(0, 0.69, 0), floorY: null }
       )
     );
   }
@@ -2340,13 +3187,15 @@ export function buildBoardsManifest(rawDir) {
       ],
       faces: [
         { file: "face_smile.png", labelZh: "Default Smile · 默认笑脸", labelEn: "Default Smile :)" },
-        { file: "face_deadpan.png", labelZh: "Chill · 死鱼眼", labelEn: "Chill -_-" },
+        { file: "face_deadpan.png", labelZh: "Stare · 面无表情", labelEn: "Stare (deadpan)" },
         { file: "face_smirk.png", labelZh: "Check It · 挑眉坏笑", labelEn: "Check It Smirk" },
         { file: "face_grin.png", labelZh: "Winning Grin · 露齿笑", labelEn: "Winning Grin :D" },
         { file: "face_shocked.png", labelZh: "Shocked · 震惊大眼", labelEn: "Shocked O_O" },
         { file: "face_tears.png", labelZh: "Crying · 瀑布流泪", labelEn: "Waterfall Tears" },
-        { file: "face_angry.png", labelZh: "Bloxxer · 愤怒皱眉", labelEn: "Angry Bloxxer" },
-        { file: "face_dizzy.png", labelZh: "KO Dizzy · 眩晕击败", labelEn: "KO Dizzy X_X" }
+        { file: "face_angry.png", labelZh: "Meanie · 愤怒皱眉", labelEn: "Meanie (angry)" },
+        { file: "face_dizzy.png", labelZh: "Dizzy · 眩晕", labelEn: "Dizzy" },
+        { file: "face_chill.png", labelZh: "Chill · 半眯眼", labelEn: "Chill" },
+        { file: "face_man_face.png", labelZh: "Man Face · 男人脸", labelEn: "Man Face" }
       ]
     },
     cases: [
@@ -2801,11 +3650,25 @@ function addDeclarativeProp(hit, p, prop, phase = 0.5) {
   }
 }
 
-function resolveActorMotion(actor = {}, phase = 0.5) {
+const CYCLE_HZ = { walk: 0.95, run: 1.5, sprint: 1.9, push_cart: 0.9, zombie_walk: 0.6 };
+
+/**
+ * Resolve one actor's pose at a moment of the shot.
+ * phase = normalized shot time (eased one-shot actions), tSec = seconds since the shot
+ * started (cyclic motion, breathing, blinks). When tSec is omitted the legacy phase-only
+ * behaviour is kept for backward compatibility.
+ */
+function resolveActorMotion(actor = {}, phase = 0.5, tSec = null, shotCtx = null) {
+  const timeBased = tSec !== null && tSec !== undefined && Number.isFinite(Number(tSec));
+  const t = timeBased ? Number(tSec) * clamp(Number(actor.slowmo ?? 1) || 1, 0.1, 2) : 0;
+  const seed = hash01(actor.castId || actor.id || "actor");
+  const moveWin = Array.isArray(actor.moveWindow) ? actor.moveWindow : [0, 1];
+  const moveU = clamp((phase - Number(moveWin[0] || 0)) / Math.max(0.05, Number(moveWin[1] ?? 1) - Number(moveWin[0] || 0)), 0, 1);
   const pStart = vecFromArr(actor.fromPos || actor.pos, v3(0, 0, 0));
   const pEnd = vecFromArr(actor.toPos || actor.pos, pStart);
-  const pos = lerpVec(pStart, pEnd, smoothstep(0, 1, phase));
-  const yaw = mix(Number(actor.fromYaw ?? actor.yaw ?? 0), Number(actor.toYaw ?? actor.yaw ?? 0), phase);
+  const travel = len3(sub3(pEnd, pStart));
+  const pos = lerpVec(pStart, pEnd, smoothstep(0, 1, moveU));
+  const yaw = mix(Number(actor.fromYaw ?? actor.yaw ?? 0), Number(actor.toYaw ?? actor.yaw ?? 0), smoothstep(0, 1, phase));
   let roll = mix(Number(actor.fromRoll ?? actor.roll ?? 0), Number(actor.toRoll ?? actor.roll ?? 0), smoothstep(0, 1, phase));
   let waistPitch = Number(actor.waistPitch) || 0;
   let headYaw = Number(actor.headYaw) || 0;
@@ -2815,14 +3678,19 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
   let legLPitch = 0;
   let legRPitch = 0;
 
-  const pose = actor.pose || "idle";
-  const cyc = Math.sin(phase * Math.PI * 4);
+  let pose = actor.pose || "idle";
+  // An idle actor that is told to travel walks there instead of gliding.
+  const moving = travel > 0.15 && moveU > 0 && moveU < 1;
+  if (pose === "idle" && moving) pose = travel / Math.max(0.3, (Number(moveWin[1] ?? 1) - Number(moveWin[0] || 0))) > 1.6 ? "run" : "walk";
+  const cycHz = CYCLE_HZ[pose] || 1.0;
+  const cyc = timeBased ? Math.sin(2 * Math.PI * cycHz * t + seed * 6.28) : Math.sin(phase * Math.PI * 4);
   if (pose === "walk" || pose === "run" || pose === "sprint") {
     const amp = pose === "walk" ? 0.45 : 0.75;
     armLPitch = cyc * amp;
     armRPitch = -cyc * amp;
     legLPitch = -cyc * amp;
     legRPitch = cyc * amp;
+    if (timeBased) pos.y += Math.abs(Math.sin(2 * Math.PI * cycHz * t + seed * 6.28)) * (pose === "walk" ? 0.02 : 0.045);
   } else if (pose === "jump" || pose === "hop") {
     pos.y += Math.sin(phase * Math.PI) * 0.42;
     armLPitch = -0.85;
@@ -2832,9 +3700,9 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
   } else if (pose === "cheer") {
     armLPitch = 2.65;
     armRPitch = 2.65;
-    pos.y += Math.abs(Math.sin(phase * Math.PI * 2)) * 0.12;
+    pos.y += Math.abs(timeBased ? Math.sin(2 * Math.PI * 1.1 * t) : Math.sin(phase * Math.PI * 2)) * 0.12;
   } else if (pose === "wave" || pose === "swat") {
-    armRPitch = 1.95 + Math.sin(phase * Math.PI * 6) * 0.38;
+    armRPitch = 1.95 + (timeBased ? Math.sin(2 * Math.PI * 1.7 * t) : Math.sin(phase * Math.PI * 6)) * 0.38;
   } else if (pose === "slam") {
     const t = smoothstep(0.1, 0.7, phase);
     armRPitch = mix(2.1, 0.85, t);
@@ -2870,7 +3738,7 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
     legLPitch = -cyc * 0.35;
     legRPitch = cyc * 0.35;
   } else if (pose === "hang_strap") {
-    const sw = Math.sin(phase * Math.PI * 2) * 0.14;
+    const sw = (timeBased ? Math.sin(2 * Math.PI * 0.45 * t + seed * 6.28) : Math.sin(phase * Math.PI * 2)) * 0.14;
     pos.y += 0.30;
     roll += sw;
     armRPitch = 3.12;
@@ -2911,7 +3779,29 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
     armRPitch = 1.28 + Math.sin(phase * Math.PI * 2) * 0.32;
   }
 
-  return {
+  // Secondary "alive" motion so no frame is ever a frozen still: breathing, weight shift,
+  // micro head movement and blinks. Skipped for poses that are mid-fall.
+  let blink = 0;
+  if (timeBased && actor.life !== false) {
+    const calmPose = !["faceplant", "plank_fall", "fall_rigid", "one_leg_freeze"].includes(pose);
+    if (calmPose) {
+      const breathe = Math.sin(2 * Math.PI * 0.32 * t + seed * 6.28);
+      pos.y += breathe * 0.007;
+      armLPitch += breathe * 0.025;
+      armRPitch -= breathe * 0.02;
+      if (pose === "idle" && actor.headYaw === undefined) {
+        headYaw += Math.sin(2 * Math.PI * 0.21 * t + seed * 3.1) * 0.045;
+        headPitch += Math.sin(2 * Math.PI * 0.17 * t + seed * 5.3) * 0.02;
+      }
+    }
+    const blinkPeriod = 2.6 + seed * 1.9;
+    if (((t + seed * 7) % blinkPeriod) < 0.11) blink = 1;
+  }
+
+  const exprAt = clamp(Number(actor.expressionAt ?? 0.5), 0, 1);
+  const expressionOverride = actor.expressionTo && phase >= exprAt ? actor.expressionTo : null;
+
+  const mot = {
     pos,
     yaw,
     roll,
@@ -2919,11 +3809,26 @@ function resolveActorMotion(actor = {}, phase = 0.5) {
     waistPitch,
     headYaw,
     headPitch,
+    headRoll: Number(actor.headRoll) || 0,
     armLPitch,
     armRPitch,
+    armLRoll: Number(actor.armLRoll) || 0,
+    armRRoll: Number(actor.armRRoll) || 0,
     legLPitch,
-    legRPitch
+    legRPitch,
+    blink,
+    mouth: 0,
+    expressionOverride
   };
+  // Acting layer: talking gestures + lip flap, listening, reaction takes, gesture poses.
+  if (timeBased) {
+    // The camera frames the actor's mark, not the bounce of the performance on top of it.
+    mot.framePos = v3(pos.x, pos.y, pos.z);
+    mot.__moving = moving;
+    perform(mot, actor, { t, tRaw: Number(tSec), phase, seed, dur: shotCtx?.dur, speech: shotCtx?.speech });
+    delete mot.__moving;
+  }
+  return mot;
 }
 
 function resolveDeclarativeCamera(shot = {}, backdrop = "studio", phase = 0.5) {
@@ -2932,6 +3837,9 @@ function resolveDeclarativeCamera(shot = {}, backdrop = "studio", phase = 0.5) {
   let ro = v3(0, 0.36, 3.18);
   let ta = v3(0, 0.10, 0);
   let fov = Number(camSpec.fov) || 1.9;
+  const rawPhase = phase;
+  // Legacy presets used linear lerps that start and stop abruptly; ease them like a real dolly.
+  phase = ease(camSpec.ease || "inOut", phase);
 
   if (preset === "close_up") {
     ro = v3(0, 0.46, 2.32);
@@ -3000,7 +3908,8 @@ function resolveDeclarativeCamera(shot = {}, backdrop = "studio", phase = 0.5) {
     ro,
     ta,
     fov,
-    phase,
+    roll: Number(camSpec.rollDeg || 0) * (Math.PI / 180),
+    phase: rawPhase,
     bgTop: camSpec.bgTop || stageTheme.bgTop,
     bgBot: camSpec.bgBot || stageTheme.bgBot,
     floorY: camSpec.floorY !== undefined ? camSpec.floorY : stageTheme.floorY,
@@ -3139,10 +4048,10 @@ function applyActingAndInteractionToMotion(ac = {}, isLeadActor = false, baseMot
     mot.gazeY = clamp(Number(gazeObj.vertical) || 0, -1, 1);
   } else if (targetId && targetId !== ac.castId && targetMap.has(targetId)) {
     const tgt = targetMap.get(targetId);
-    const headWorld = v3(mot.pos.x, mot.pos.y + 0.75, mot.pos.z);
+    const headWorld = v3(mot.pos.x, mot.pos.y + AVATAR_HEAD_Y, mot.pos.z);
     const relLocal = rotY(sub3(tgt, headWorld), -mot.yaw);
     const forwardRef = Math.max(0.65, Math.abs(relLocal.z));
-    mot.gazeX = clamp(relLocal.x / Math.hypot(relLocal.x, forwardRef), -0.95, 0.95);
+    mot.gazeX = clamp(relLocal.x / hyp2(relLocal.x, forwardRef), -0.95, 0.95);
     mot.gazeY = clamp(relLocal.y / 1.15, -0.85, 0.85);
     if (ac.pose !== "head_turn" && ac.headYaw === undefined) {
       mot.headYaw += clamp(mot.gazeX * 0.24, -0.28, 0.28);
@@ -3158,16 +4067,26 @@ function applyActingAndInteractionToMotion(ac = {}, isLeadActor = false, baseMot
     const hand = String(inter.hand || "right").toLowerCase();
     const intent = String(inter.intent || "hold").toLowerCase();
     let targetPitch = null;
-    if (intent === "point") targetPitch = 1.42;
-    else if (intent === "present") targetPitch = 1.18;
-    else if (intent === "hold" || intent === "receive") targetPitch = 1.06;
+    if (intent === "point") targetPitch = 1.42 + 0.07 * Math.sin(phase * Math.PI * 7) * smoothstep(0.15, 0.3, phase);
+    else if (intent === "present") {
+      // Lift the item into view with a little overshoot, then show it off.
+      const up = smoothstep(0.03, 0.3, phase);
+      targetPitch = mix(0.2, 1.22, up) + 0.16 * Math.sin(Math.PI * clamp((phase - 0.16) / 0.3, 0, 1)) + 0.05 * Math.sin(phase * Math.PI * 5) * up;
+    } else if (intent === "hold" || intent === "receive") targetPitch = 1.06 + 0.04 * Math.sin(phase * Math.PI * 3);
     else if (intent === "tap") targetPitch = mix(1.34, 0.96, smoothstep(0.15, 0.75, phase));
     else if (intent === "slam") targetPitch = mix(2.05, 0.82, smoothstep(0.10, 0.70, phase));
     else if (intent === "drop") targetPitch = mix(1.18, 0.62, smoothstep(0.20, 0.80, phase));
 
     if (targetPitch !== null) {
-      if (hand === "left" || hand === "both") mot.armLPitch = targetPitch;
-      if (hand === "right" || hand === "both") mot.armRPitch = targetPitch;
+      // The working arm comes in front of the body (no side raise while it holds something).
+      if (hand === "left" || hand === "both") {
+        mot.armLPitch = targetPitch;
+        mot.armLRoll = (mot.armLRoll || 0) * 0.15;
+      }
+      if (hand === "right" || hand === "both") {
+        mot.armRPitch = targetPitch;
+        mot.armRRoll = (mot.armRRoll || 0) * 0.15;
+      }
     }
   }
 
@@ -3237,7 +4156,43 @@ function resolveSignatureActingPose(castEntry = {}, idx = 0) {
   };
 }
 
+const BUILTIN_HAND_PROPS = new Set(["mug", "cola", "boba", "flashlight", "sword", "pencil", "kettle", "ramen_cup", "mystery_egg", "soda_pack", "price_tag"]);
+
+/** A held item that is a free-form asset (library name or inline parts) rather than a built-in prop. */
+function heldIsAsset(v, lib) {
+  if (!v) return false;
+  if (typeof v === "object") return true;
+  return typeof v === "string" && !BUILTIN_HAND_PROPS.has(v) && Boolean(lib && lib[v]);
+}
+
+/** Compile accessories / held assets into per-body-part instance lists for the avatar rig. */
+function buildActorAttachments(items, lib) {
+  const att = { head: [], torso: [], hand_l: [], hand_r: [], reach: 0 };
+  let n = 0;
+  for (const [def, point] of items) {
+    const c = compileAttachment(def, lib, point);
+    if (!c) continue;
+    att[c.point].push(c.inst);
+    att.reach = Math.max(att.reach, c.reach);
+    n++;
+  }
+  return n ? att : null;
+}
+
+/** spec.dressing entries that apply to this shot (by backdrop, scene number or shot list). */
+function dressingFor(specData, shot, sIdx, backdrop) {
+  const list = Array.isArray(specData.dressing) ? specData.dressing : [];
+  return list.filter((d) => {
+    if (!d || typeof d !== "object") return false;
+    if (d.backdrop && d.backdrop !== backdrop) return false;
+    if (d.scene !== undefined && Number(d.scene) !== Number(shot.scene)) return false;
+    if (Array.isArray(d.shots) && !d.shots.some((x) => x === sIdx + 1 || x === shot.id)) return false;
+    return true;
+  });
+}
+
 export function buildDeclarativeEpisodeBuilder(specData = {}) {
+  const assetLib = specData.assets && typeof specData.assets === "object" ? specData.assets : {};
   const castList = Array.isArray(specData.cast) && specData.cast.length > 0
     ? specData.cast
     : [{ id: "hero", name: "Hero", archetype: "chibi-plush", theme3d: "theo" }];
@@ -3246,12 +4201,28 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
     const vis = c.visualDNA && typeof c.visualDNA === "object" ? c.visualDNA : {};
     const perf = c.performanceDNA && typeof c.performanceDNA === "object" ? c.performanceDNA : {};
     const noAcc = Boolean(vis.noAccessories ?? c.noAccessories);
+    const theme = mapArchetypeTo3DTheme(vis.archetype || c.archetype, vis.theme3d || c.theme3d || c.theme);
+    // Free colours / outfit: customPalette plus friendly colors ({ shirt: "#f472b6", pants: "navy",
+    // hair: "brown" | "messy", hat: "crown" | <asset name> }) - any colour, not just presets.
+    const rawPal = { ...(vis.customPalette || c.customPalette || {}), ...(vis.colors || {}), ...(c.colors || c.palette || {}) };
+    const pal = Object.keys(rawPal).length ? normalizePalette(rawPal) : null;
+    const accessories = [...(Array.isArray(vis.accessories) ? vis.accessories : []), ...(Array.isArray(c.accessories) ? c.accessories : [])];
+    if (pal && typeof pal.hat === "string" && assetLib[pal.hat]) {
+      accessories.push({ asset: pal.hat, attach: "hat" });
+      pal.hat = null;
+    }
+    if (pal && pal.hairColor && !pal.hairStyle) {
+      const base = getCastPreset(theme);
+      if (!base.hairStyle || base.hairStyle === "bald") pal.hairStyle = "messy";
+    }
     return {
       id,
       name: c.name || id,
       rig: vis.rig || c.rig || specData.rig || "r6",
-      theme: mapArchetypeTo3DTheme(vis.archetype || c.archetype, vis.theme3d || c.theme3d || c.theme),
-      customPalette: vis.customPalette || c.customPalette || null,
+      theme,
+      customPalette: pal,
+      accessories,
+      holds: c.holds || c.hold || vis.holds || null,
       noAccessories: noAcc,
       defaultFace: vis.face || c.face || "smile",
       defaultBackProp: noAcc ? null : vis.backProp || c.backProp || null,
@@ -3261,10 +4232,57 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
   const castMap = new Map(castEntries.map((e) => [e.id, e]));
   const primaryCast = castEntries[0];
 
-  const buildShotScene = (shotIdx, phase = 0.5) => {
-    const shot = specData.shots[clamp(shotIdx, 0, specData.shots.length - 1)] || {};
+  const { shotDurations } = computeEpisodeTimingPlan(specData);
+
+  /**
+   * phase = normalized shot time [0, 1] (eased one-shot actions and camera moves);
+   * tSec  = seconds since the shot started (walk cycles, breathing, blinks). Defaults to
+   *         phase * shot duration so stills and legacy callers stay consistent.
+   */
+  const buildShotScene = (shotIdx, phase = 0.5, tSec = null) => {
+    const sIdx = clamp(shotIdx, 0, specData.shots.length - 1);
+    const shot = specData.shots[sIdx] || {};
     const backdrop = shot.backdrop || specData.backdrop || "studio";
-    const cam = resolveDeclarativeCamera(shot, backdrop, phase);
+    const customSet = resolveCustomBackdrop(backdrop, specData);
+    const baseBackdrop = customSet ? String(customSet.base || "none") : backdrop;
+    const tLocal = tSec === null || tSec === undefined ? phase * (shotDurations[sIdx] || 3) : Number(tSec);
+    let cam = resolveDeclarativeCamera(shot, baseBackdrop, phase);
+    if (customSet) {
+      const env = customBackdropEnv(customSet);
+      const camSpecRaw = shot.camera && typeof shot.camera === "object" ? shot.camera : {};
+      cam = { ...cam };
+      for (const [k, v] of Object.entries(env)) if (camSpecRaw[k] === undefined) cam[k] = v;
+    }
+
+    // Free-form set pieces: the custom set's wall/parts, spec.dressing and asset props.
+    const floorY = cam.floorY === null || cam.floorY === undefined ? FLOOR_Y : cam.floorY;
+    const placementDefs = [
+      ...(customSet ? customBackdropPlacements(customSet) : []),
+      ...dressingFor(specData, shot, sIdx, backdrop),
+      ...(Array.isArray(shot.props) ? shot.props.filter((pr) => isAssetPlacement(pr, assetLib)) : [])
+    ];
+    const instances = [];
+    const extraTargets = new Map();
+    placementDefs.forEach((pl, i) => {
+      const inst = placeInstance(pl, assetLib, { phase, tSec: tLocal, floorY, id: 130 + (i % 90) });
+      if (!inst) return;
+      instances.push(inst);
+      // Placed pieces are camera / gaze targets by id, or by asset name when they have no id.
+      const key = pl.id || (typeof pl.asset === "string" ? pl.asset : null);
+      if (key && key !== "__wall" && (pl.id || !extraTargets.has(key))) {
+        const c = instanceFocus(inst);
+        extraTargets.set(key, v3(c[0], c[1], c[2]));
+      }
+    });
+    if (customSet && customSet.landmarks && typeof customSet.landmarks === "object") {
+      for (const [k, arr] of Object.entries(customSet.landmarks)) {
+        if (Array.isArray(arr)) extraTargets.set(k, v3(Number(arr[0]) || 0, (Number(arr[1]) || 0) + floorY, Number(arr[2]) || 0));
+      }
+    }
+    const withExtraTargets = (targets) => {
+      for (const [k, v] of extraTargets) targets.set(k, v);
+      return targets;
+    };
 
     // Normalize actors[] (or shorthand pose3d from custom_story_spec.json)
     let actors = Array.isArray(shot.actors) ? shot.actors : null;
@@ -3300,48 +4318,140 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
       }
     }
 
-    const props = Array.isArray(shot.props) ? shot.props : [];
+    const props = Array.isArray(shot.props) ? shot.props.filter((pr) => pr && !isAssetPlacement(pr, assetLib)) : [];
     const blocks = Array.isArray(shot.blocks) ? shot.blocks : [];
 
     // Precompute actor base motions & 3D stage targets so every actor's pupil gaze & interaction resolve deterministically
-    const baseMotList = actors.map((ac) => resolveActorMotion(ac, phase));
+    const shotCtx = { dur: shotDurations[sIdx] || 3, speech: speakingWindows(shot, shotDurations[sIdx] || 3) };
+    const baseMotList = actors.map((ac) => resolveActorMotion(ac, phase, tLocal, shotCtx));
     const actorMotById = new Map();
     actors.forEach((ac, idx) => {
       if (ac.castId) actorMotById.set(ac.castId, baseMotList[idx]);
     });
-    const targetMap = resolveStageTargetMap(shot, specData, actorMotById, backdrop, cam, phase);
-    const resolvedActors = actors.map((ac, idx) => ({
-      ac,
-      mot: applyActingAndInteractionToMotion(ac, idx === 0, baseMotList[idx], shot, targetMap, phase)
-    }));
+
+    // Film-grammar cameras (size / subject / angle / move / lens) are solved against the
+    // actors' positions at this exact moment, so framing follows the blocking.
+    let aimPoint = cam.ta;
+    const hiddenActors = new Set();
+    if (isCinematicCamera(shot.camera)) {
+      const staticTargets = withExtraTargets(resolveStageTargetMap(shot, specData, new Map(), baseBackdrop, cam, phase));
+      const rawSubj = shot.camera.subject;
+      const subjIds = new Set((Array.isArray(rawSubj) ? rawSubj : [rawSubj]).filter((x) => typeof x === "string"));
+      // Insert unit: a prop insert is shot the way sets do it, without performers standing
+      // between the lens and the prop ("keepActors": true keeps everyone in frame).
+      const insertUnit = shot.camera.size === "insert" && !shot.camera.keepActors && subjIds.size > 0 && ![...subjIds].some((id) => actorMotById.has(String(id).split(":")[0]));
+      const occluders =
+        subjIds.size > 0 && !insertUnit
+          ? actors.filter((ac) => ac.castId && !subjIds.has(ac.castId) && actorMotById.has(ac.castId)).map((ac) => actorMotById.get(ac.castId).pos)
+          : [];
+      const solved = solveCinematicCamera(
+        shot.camera,
+        {
+          floorY: cam.floorY,
+          occluders,
+          defaultSubjects: actors.map((ac) => ac.castId).filter(Boolean),
+          resolveSubject: (id) => {
+            // "mo:hand_r" / "mo:hand_l": the object held out in that hand (prop beats frame it).
+            const hm = typeof id === "string" ? id.match(/^(.+):(hand_[lr])$/) : null;
+            if (hm && actorMotById.has(hm[1])) {
+              const m = actorMotById.get(hm[1]);
+              const lx = hm[2] === "hand_r" ? 0.42 : -0.42;
+              const lz = 0.5;
+              const yaw = Number(m.yaw) || 0;
+              return { kind: "point", pos: v3(m.pos.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), m.pos.y + 0.2, m.pos.z - lx * Math.sin(yaw) + lz * Math.cos(yaw)) };
+            }
+            if (actorMotById.has(id)) {
+              const m = actorMotById.get(id);
+              return { kind: "actor", pos: m.framePos || m.pos, yaw: m.yaw };
+            }
+            if (staticTargets.has(id)) return { kind: "point", pos: staticTargets.get(id) };
+            return null;
+          }
+        },
+        phase
+      );
+      cam = { ...cam, ro: solved.ro, ta: solved.ta, fov: solved.fov, roll: solved.roll };
+      aimPoint = solved.aim;
+      if (insertUnit) {
+        const ax = solved.aim.x - solved.ro.x;
+        const az = solved.aim.z - solved.ro.z;
+        const len2 = ax * ax + az * az || 1;
+        for (const [aid, mot] of actorMotById.entries()) {
+          const t = clamp(((mot.pos.x - solved.ro.x) * ax + (mot.pos.z - solved.ro.z) * az) / len2, 0, 1);
+          const dx = solved.ro.x + ax * t - mot.pos.x;
+          const dz = solved.ro.z + az * t - mot.pos.z;
+          if (t < 0.97 && Math.hypot(dx, dz) < 0.95) hiddenActors.add(aid);
+        }
+      }
+    }
+    const targetMap = withExtraTargets(resolveStageTargetMap(shot, specData, actorMotById, baseBackdrop, cam, phase));
+    for (const [aid, mot] of actorMotById.entries()) targetMap.set(aid, v3(mot.pos.x, mot.pos.y + 0.65, mot.pos.z));
+    const resolvedActors = actors
+      .map((ac, idx) => ({
+        ac,
+        mot: applyActingAndInteractionToMotion(ac, idx === 0, baseMotList[idx], shot, targetMap, phase)
+      }))
+      .filter(({ ac }) => !hiddenActors.has(ac.castId));
 
     const leadMot = resolvedActors.length > 0 ? resolvedActors[0].mot : { pos: v3(0, 0, 0) };
     const autoBubble = projectHeadToCardBubble(leadMot.pos, cam);
 
+    // Build each actor's avatar config once per frame (not once per SDF sample).
+    const actorCfgs = resolvedActors.map(({ ac, mot }) => {
+      const castDef = castMap.get(ac.castId) || primaryCast;
+      const theme = ac.theme ? mapArchetypeTo3DTheme(ac.theme, ac.theme) : castDef.theme;
+      const customPalette = ac.customPalette || castDef.customPalette;
+      const noAccessories = ac.noAccessories !== undefined ? Boolean(ac.noAccessories) : castDef.noAccessories;
+      // Held items and accessories: built-in prop names or any free-form asset / inline parts.
+      const holds = castDef.holds;
+      const holdsSplit = holds && typeof holds === "object" && !Array.isArray(holds) && !holds.parts && !holds.asset && !holds.shape;
+      let handPropL = ac.handPropL !== undefined ? ac.handPropL : holdsSplit ? holds.left ?? null : null;
+      let handPropR = ac.handPropR !== undefined ? ac.handPropR : holdsSplit ? holds.right ?? null : holds || null;
+      const items = [];
+      if (!noAccessories) for (const acc of castDef.accessories || []) items.push([acc, "torso"]);
+      for (const acc of Array.isArray(ac.accessories) ? ac.accessories : []) items.push([acc, "torso"]);
+      if (heldIsAsset(handPropL, assetLib)) {
+        items.push([handPropL, "hand_l"]);
+        handPropL = null;
+      }
+      if (heldIsAsset(handPropR, assetLib)) {
+        items.push([handPropR, "hand_r"]);
+        handPropR = null;
+      }
+      return {
+        ...mot,
+        theme,
+        customPalette,
+        noAccessories,
+        __pal: resolveAvatarPalette(theme, customPalette, noAccessories),
+        __attach: buildActorAttachments(items, assetLib),
+        expression: mot.expressionOverride || ac.expression || shot.expressionPrimary || castDef.defaultFace || "smile",
+        handPropL: handPropL || null,
+        handPropR: handPropR || null,
+        backProp: ac.backProp !== undefined ? ac.backProp : castDef.defaultBackProp
+      };
+    });
+    for (const cfg of actorCfgs) cfg.__rig = buildAvatarRig(cfg);
+
     return {
       cam,
+      aimPoint,
       autoBubble,
+      actorWorld: resolvedActors.map(({ ac, mot }) => ({ castId: ac.castId, pos: mot.pos, yaw: mot.yaw })),
+      // The same scene as data (avatar rigs, placed free-form instances, built-in backdrop /
+      // props / blocks) for other back ends such as the experimental GPU renderer.
+      scene: { actorCfgs, instances, backdrop: baseBackdrop, props, blocks },
       sceneFn: (p) => {
         const hit = new SceneHit();
-        for (const { ac, mot } of resolvedActors) {
-          const castDef = castMap.get(ac.castId) || primaryCast;
-          hit.merge(
-            evalAvatarSDF(p, {
-              ...mot,
-              theme: ac.theme ? mapArchetypeTo3DTheme(ac.theme, ac.theme) : castDef.theme,
-              customPalette: ac.customPalette || castDef.customPalette,
-              noAccessories: ac.noAccessories !== undefined ? Boolean(ac.noAccessories) : castDef.noAccessories,
-              expression: ac.expression || shot.expressionPrimary || castDef.defaultFace || "smile",
-              handPropL: ac.handPropL || null,
-              handPropR: ac.handPropR || null,
-              backProp: ac.backProp !== undefined ? ac.backProp : castDef.defaultBackProp
-            })
-          );
+        for (const cfg of actorCfgs) {
+          hit.merge(evalAvatarSDF(p, cfg));
         }
-        addDeclarativeBackdrop(hit, p, backdrop, phase);
+        // A custom set draws its base backdrop ("base=subway_car") under its own pieces.
+        addDeclarativeBackdrop(hit, p, baseBackdrop, phase);
         for (const pr of props) {
           addDeclarativeProp(hit, p, pr, phase);
         }
+        for (const inst of instances) evalInstance(hit, p.x, p.y, p.z, inst);
         for (const blk of blocks) {
           const b0 = vecFromArr(blk.pos, v3(0, 0, 0));
           const b1 = blk.moveTo ? vecFromArr(blk.moveTo, b0) : b0;
@@ -3369,7 +4479,30 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
     };
   };
 
-  return { primaryCast, castEntries, buildShotScene };
+  /** A rigged avatar config for a cast member (sheets / portraits), with accessories and held items. */
+  const castAvatarConfig = (ce, extra = {}) => {
+    const items = [];
+    if (!ce.noAccessories) for (const acc of ce.accessories || []) items.push([acc, "torso"]);
+    const holds = ce.holds;
+    const holdsSplit = holds && typeof holds === "object" && !Array.isArray(holds) && !holds.parts && !holds.asset && !holds.shape;
+    let handPropL = holdsSplit ? holds.left ?? null : null;
+    let handPropR = holdsSplit ? holds.right ?? null : holds || null;
+    if (heldIsAsset(handPropL, assetLib)) {
+      items.push([handPropL, "hand_l"]);
+      handPropL = null;
+    }
+    if (heldIsAsset(handPropR, assetLib)) {
+      items.push([handPropR, "hand_r"]);
+      handPropR = null;
+    }
+    const cfg = { theme: ce.theme, customPalette: ce.customPalette, noAccessories: ce.noAccessories, backProp: ce.defaultBackProp, handPropL, handPropR, ...extra };
+    cfg.__pal = resolveAvatarPalette(cfg.theme, cfg.customPalette, cfg.noAccessories);
+    cfg.__attach = buildActorAttachments(items, assetLib);
+    cfg.__rig = buildAvatarRig(cfg);
+    return cfg;
+  };
+
+  return { primaryCast, castEntries, buildShotScene, castAvatarConfig };
 }
 
 export function buildEpisodeWavBuffer(shots = [], shotDurationsOrScalar = 2.0) {
@@ -3441,10 +4574,88 @@ export function buildEpisodeWavBuffer(shots = [], shotDurationsOrScalar = 2.0) {
   return Buffer.concat([header, Buffer.from(pcm.buffer)]);
 }
 
-function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, outDir = "") {
-  const specData = JSON.parse(fs.readFileSync(specPath, "utf8").replace(/^\uFEFF/, ""));
-  const { primaryCast, castEntries, buildShotScene } = buildDeclarativeEpisodeBuilder(specData);
-  const { shotFrameCounts } = computeEpisodeTimingPlan(specData);
+function readSpecFile(specPath) {
+  return JSON.parse(fs.readFileSync(specPath, "utf8").replace(/^﻿/, ""));
+}
+
+function profileOverridesFromArgv(argv) {
+  const get = (flag) => {
+    const idx = argv.indexOf(flag);
+    return idx !== -1 && argv[idx + 1] ? argv[idx + 1] : undefined;
+  };
+  return { quality: get("--quality"), fps: get("--fps"), renderFps: get("--render-fps"), resolution: get("--resolution") };
+}
+
+/** Plate file name for shot s, plate k. */
+function plateName(prefix, s, k) {
+  return `${prefix}_s${String(s).padStart(3, "0")}_p${String(k).padStart(4, "0")}.png`;
+}
+
+// Bump when the renderer output changes so kept plates (--keep-tmp) are re-rendered.
+const PLATE_RENDERER_VERSION = "1.9.0-fullrate-noedge";
+
+/**
+ * Resumable renders reuse plates that already exist. A per-shot signature (renderer version,
+ * profile, global spec, the shot and its predecessor, exact plate times) makes sure a kept
+ * plate is only reused when it would render identically; stale shots are cleared.
+ */
+function syncPlateManifest(tmpRoot, prefix, specData, timeline, profile, extraDirs = []) {
+  const manifestPath = path.join(tmpRoot, "plates_manifest.json");
+  let prev = {};
+  try {
+    prev = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  } catch {
+    prev = {};
+  }
+  const { shots: _ignored, ...globalSpec } = specData;
+  const globalKey = JSON.stringify({ v: PLATE_RENDERER_VERSION, W: profile.renderW, H: profile.renderH, steps: profile.maxSteps, aa: profile.aa, adaptive: profile.adaptive, spec: globalSpec });
+  const globalSig = crypto.createHash("sha1").update(globalKey).digest("hex");
+  const next = { version: PLATE_RENDERER_VERSION, global: globalSig, shots: {} };
+  const existing = fs.existsSync(tmpRoot) ? fs.readdirSync(tmpRoot) : [];
+  let cleared = 0;
+  const drop = (dir, f) => {
+    const fp = path.join(dir, f);
+    if (fs.existsSync(fp)) {
+      fs.rmSync(fp, { force: true });
+      cleared++;
+    }
+  };
+  // Turnaround / cast cells depend on the cast and look only: redo them when those change.
+  if (prev.global !== globalSig) {
+    for (const f of existing) if (/^(turn_(front|3q|side)|cast_acting_\d+)\.png$/.test(f)) drop(tmpRoot, f);
+    for (const dir of extraDirs) if (dir && fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) if (f.endsWith("_avatar.png")) drop(dir, f);
+  }
+  for (const e of timeline.shots) {
+    const sig = crypto
+      .createHash("sha1")
+      .update(globalKey)
+      .update(JSON.stringify(specData.shots[e.index] || {}))
+      .update(JSON.stringify(specData.shots[e.index - 1] || {}))
+      .update(e.plateTimes.map((t) => t.toFixed(5)).join(","))
+      .digest("hex");
+    next.shots[e.index] = sig;
+    if (!prev.shots || prev.shots[e.index] !== sig) {
+      // The storyboard keyframe of a changed shot is stale too (not only its plates).
+      if (existing.includes(`${prefix}_shot_${e.index}.png`)) drop(tmpRoot, `${prefix}_shot_${e.index}.png`);
+      const stem = `${prefix}_s${String(e.index).padStart(3, "0")}_p`;
+      for (const f of existing) {
+        if (f.startsWith(stem) && f.endsWith(".png")) {
+          fs.rmSync(path.join(tmpRoot, f), { force: true });
+          cleared++;
+        }
+      }
+    }
+  }
+  fs.writeFileSync(manifestPath, JSON.stringify(next, null, 2), "utf8");
+  return cleared;
+}
+
+function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, outDir = "", overrides = {}) {
+  const specData = readSpecFile(specPath);
+  const { primaryCast, castEntries, buildShotScene, castAvatarConfig } = buildDeclarativeEpisodeBuilder(specData);
+  const { shotDurations } = computeEpisodeTimingPlan(specData);
+  const profile = resolveQualityProfile(specData, overrides);
+  const timeline = buildEditTimeline(specData, shotDurations, profile);
   const prefix = (specData.slug || path.basename(specPath, path.extname(specPath)) || "episode").replace(/[^a-z0-9_-]/gi, "_");
 
   fs.mkdirSync(rawDir, { recursive: true });
@@ -3452,12 +4663,14 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
   fs.mkdirSync(avatarsDir, { recursive: true });
 
   let taskCounter = 0;
+  let rendered = 0;
   const writePngTo = (targetDir, name, w, h, computeFn) => {
     const myTask = taskCounter++;
     if (myTask % shardCount !== shardIdx) return;
     const outPath = path.join(targetDir, name);
     if (!force && fs.existsSync(outPath) && fs.statSync(outPath).size > 1000) return;
     fs.writeFileSync(outPath, encodePNG(w, h, computeFn()));
+    rendered++;
   };
   const writePng = (name, w, h, computeFn) => writePngTo(rawDir, name, w, h, computeFn);
 
@@ -3488,92 +4701,114 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
     ["turn_3q.png", 0.68],
     ["turn_side.png", 1.52]
   ]) {
-    writePng(fname, 420, 520, () =>
-      render3DViewport(
-        420,
-        520,
-        (p) =>
-          evalAvatarSDF(p, {
-            yaw,
-            theme: primaryCast.theme,
-            customPalette: primaryCast.customPalette,
-            noAccessories: primaryCast.noAccessories,
-            expression: primaryCast.defaultFace || "smile",
-            backProp: primaryCast.defaultBackProp
-          }),
-        studioCam
-      )
-    );
+    writePng(fname, 420, 520, () => {
+      const cfg = castAvatarConfig(primaryCast, { yaw, expression: primaryCast.defaultFace || "smile" });
+      return render3DViewport(420, 520, (p) => evalAvatarSDF(p, cfg), { ...studioCam, adaptive: true, aa: true });
+    });
   }
 
   // 2. Cast Acting Sheet cells + 256x256 Avatar Crops (Identity + Signature Acting Moment)
   castEntries.forEach((ce, idx) => {
     const actPose = resolveSignatureActingPose(ce, idx);
-    writePng(`cast_acting_${idx}.png`, 380, 460, () =>
-      render3DViewport(
-        380,
-        460,
-        (p) =>
-          evalAvatarSDF(p, {
-            ...actPose,
-            theme: ce.theme,
-            customPalette: ce.customPalette,
-            noAccessories: ce.noAccessories,
-            backProp: ce.defaultBackProp
-          }),
-        studioCam
-      )
-    );
+    writePng(`cast_acting_${idx}.png`, 380, 460, () => {
+      const cfg = castAvatarConfig(ce, actPose);
+      return render3DViewport(380, 460, (p) => evalAvatarSDF(p, cfg), { ...studioCam, adaptive: true, aa: true });
+    });
     const safeId = String(ce.id || `cast_${idx}`).replace(/[^a-z0-9_-]/gi, "_");
-    writePngTo(avatarsDir, `${safeId}_avatar.png`, 256, 256, () =>
-      render3DViewport(
-        256,
-        256,
-        (p) =>
-          evalAvatarSDF(p, {
-            ...actPose,
-            pos: v3(0, 0, 0),
-            waistPitch: 0.05,
-            theme: ce.theme,
-            customPalette: ce.customPalette,
-            noAccessories: ce.noAccessories,
-            backProp: ce.defaultBackProp
-          }),
-        portraitCam
-      )
-    );
+    writePngTo(avatarsDir, `${safeId}_avatar.png`, 256, 256, () => {
+      const cfg = castAvatarConfig(ce, { ...actPose, pos: v3(0, 0, 0), waistPitch: 0.05 });
+      return render3DViewport(256, 256, (p) => evalAvatarSDF(p, cfg), portraitCam);
+    });
   });
 
+  // 3. Storyboard keyframes (one still per shot at the beat's key moment).
   const shotCount = specData.shots.length;
   for (let s = 0; s < shotCount; s++) {
     writePng(`${prefix}_shot_${s}.png`, 360, 640, () => {
       const { cam, sceneFn } = buildShotScene(s, 0.55);
-      return render3DViewport(360, 640, sceneFn, cam);
+      return render3DViewport(360, 640, sceneFn, { ...cam, adaptive: true, aa: true });
     });
   }
 
-  let frameIdx = 0;
-  for (let s = 0; s < shotCount; s++) {
-    const countForShot = shotFrameCounts[s];
-    for (let f = 0; f < countForShot; f++) {
-      const phase = (f + 0.5) / countForShot;
-      const idx = frameIdx++;
-      writePng(`${prefix}_anim_${String(idx).padStart(4, "0")}.png`, 270, 480, () => {
-        const { cam, sceneFn } = buildShotScene(s, phase);
-        return render3DViewport(270, 480, sceneFn, { ...cam, maxSteps: 26 });
+  // 4. Animation plates on the edit timeline grid (handles included for transitions).
+  const total = timeline.shots.reduce((acc, e) => acc + e.plateCount, 0);
+  const t0 = Date.now();
+  for (const e of timeline.shots) {
+    for (let k = 0; k < e.plateCount; k++) {
+      const t = e.plateTimes[k];
+      writePng(plateName(prefix, e.index, k), profile.renderW, profile.renderH, () => {
+        const { cam, sceneFn } = buildShotScene(e.index, clamp(t / e.dur, 0, 1), t);
+        return render3DViewport(profile.renderW, profile.renderH, sceneFn, {
+          ...cam,
+          maxSteps: profile.maxSteps,
+          adaptive: profile.adaptive,
+          aa: profile.aa
+        });
       });
+      if (rendered > 0 && rendered % 24 === 0 && taskCounter % shardCount === shardIdx) {
+        const mine = Math.ceil(total / shardCount);
+        const el = (Date.now() - t0) / 1000;
+        console.log(`[shard ${shardIdx + 1}/${shardCount}] ${rendered}/${mine} images · ${(el / rendered).toFixed(1)}s each`);
+      }
     }
   }
+}
+
+/** Write the review-friendly edit decision list next to the deliverables. */
+function writeEditDecisionList(outDir, specData, timeline, profile) {
+  const shots = specData.shots || [];
+  const edl = {
+    title: specData.titleZh || specData.titleEn || specData.slug || "episode",
+    durationSec: Number(timeline.totalSec.toFixed(3)),
+    fps: profile.fps,
+    render: { quality: profile.name, plates: `${profile.renderW}x${profile.renderH}@${profile.renderFps}fps`, delivery: `${profile.outW}x${profile.outH}@${profile.fps}fps` },
+    shots: timeline.shots.map((e) => {
+      const sh = shots[e.index] || {};
+      return {
+        shot: e.index + 1,
+        start: Number(e.start.toFixed(3)),
+        end: Number(e.end.toFixed(3)),
+        duration: Number(e.dur.toFixed(3)),
+        transitionIn: e.transIn,
+        role: sh.role || sh.beat || "",
+        camera: isCinematicCamera(sh.camera) ? describeCamera(sh.camera, "en") : sh.cameraEn || (sh.camera && sh.camera.preset) || "",
+        cameraZh: isCinematicCamera(sh.camera) ? describeCamera(sh.camera, "zh") : sh.cameraZh || "",
+        grade: sh.grade || (specData.look && specData.look.grade) || "",
+        dialogue: (sh.dialogue || []).map((d) => ({ speaker: d.speaker, zh: d.zh, en: d.en })),
+        plates: e.plateCount
+      };
+    })
+  };
+  fs.writeFileSync(path.join(outDir, "edit_decision_list.json"), JSON.stringify(edl, null, 2), "utf8");
+  return edl;
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]).endsWith("render_preview.mjs");
 if (isMain) {
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
     console.log(`Usage:
-  node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir> [--workers <n>] [--force]
+  node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir> [options]
   node scripts/render_preview.mjs [--raw-dir <dir>] [--force] [--only <prefixes>] [--shots-only]
 
-Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets, GIFs, and H.264 MP4 videos with audio.`);
+Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets and a
+finished, edited H.264 MP4 (smooth camera moves, transitions, captions, score, SFX).
+
+Episode options:
+  --quality <p>      draft | standard | high | ultra   (default: spec.quality or standard)
+                     every profile animates characters on every delivered frame
+                     draft    270x480 plates  -> 720x1280
+                     standard 360x640 plates  -> 1080x1920
+                     high     540x960 plates  -> 1080x1920 (+ edge anti-aliasing)
+                     ultra    720x1280 plates -> 1080x1920 (+ edge anti-aliasing)
+  --fps <n>          delivery frame rate (default 24; 30 for platforms that prefer it)
+  --render-fps <n>   faster blocking preview: animate characters at n fps (e.g. 12 = on twos);
+                     the camera still moves on every frame
+  --resolution <r>   720p | 1080p | 1440p delivery override
+  --workers <n>      parallel render processes (default: CPU cores - 1, max 8)
+  --music <file>     mix an external music bed (looped, ducked by loudness normalization)
+  --no-gif           skip the preview GIF
+  --keep-tmp         keep plates for inspection / resumable re-renders
+  --force            re-render plates that already exist`);
     process.exit(0);
   }
 
@@ -3586,6 +4821,7 @@ Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets,
   const outDirArg = getArg("--out-dir");
   const force = process.argv.includes("--force");
   const shardArg = getArg("--shard");
+  const overrides = profileOverridesFromArgv(process.argv);
 
   // Mode 1: Direct Custom Episode 3D Video Render (--spec <episode.json> --out-dir <dir>)
   if (specArg) {
@@ -3594,7 +4830,7 @@ Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets,
       console.error(`ERROR: Spec file not found: ${absSpec}`);
       process.exit(1);
     }
-    const specData = JSON.parse(fs.readFileSync(absSpec, "utf8").replace(/^\uFEFF/, ""));
+    const specData = readSpecFile(absSpec);
     if (!Array.isArray(specData.shots) || specData.shots.length === 0) {
       console.error(`ERROR: Spec file must contain a non-empty shots[] array`);
       process.exit(1);
@@ -3605,31 +4841,44 @@ Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets,
 
     if (shardArg) {
       const [sIdx, sTotal] = shardArg.split("/").map(Number);
-      renderCustomSpecShard(absSpec, tmpRoot, force, sIdx, sTotal, outDir);
+      renderCustomSpecShard(absSpec, tmpRoot, force, sIdx, sTotal, outDir, overrides);
       process.exit(0);
     }
 
     fs.mkdirSync(outDir, { recursive: true });
     fs.mkdirSync(tmpRoot, { recursive: true });
-    // Default to 2 workers per custom episode so multiple concurrent sessions never hit Windows heap limits
-    const workers = clamp(Number(getArg("--workers")) || 2, 1, 6);
+    const slug = (specData.slug || path.basename(absSpec, path.extname(absSpec))).replace(/[^a-z0-9_-]/gi, "_");
+    const { shotDurations } = computeEpisodeTimingPlan(specData);
+    const profile = resolveQualityProfile(specData, overrides);
+    const timeline = buildEditTimeline(specData, shotDurations, profile);
+    const plateTotal = timeline.shots.reduce((acc, e) => acc + e.plateCount, 0);
+    const workers = clamp(Number(getArg("--workers")) || Math.min(8, Math.max(1, os.cpus().length - 1)), 1, 16);
+    const stale = syncPlateManifest(tmpRoot, slug, specData, timeline, profile, [path.join(outDir, "avatars")]);
+    if (stale > 0) console.log(`Cleared ${stale} stale plates / keyframes (spec, profile or renderer changed)`);
+    console.log(
+      `Rendering "${slug}": ${timeline.shots.length} shots, ${timeline.totalSec.toFixed(1)}s, ${plateTotal} plates ` +
+        `(${profile.renderW}x${profile.renderH} @ ${profile.renderFps}fps) -> ${profile.outW}x${profile.outH} @ ${profile.fps}fps, ${workers} workers [${profile.name}]`
+    );
+    const renderStart = Date.now();
+    const passthrough = [];
+    for (const flag of ["--quality", "--fps", "--render-fps", "--resolution"]) {
+      if (getArg(flag)) passthrough.push(flag, getArg(flag));
+    }
     await Promise.all(
       Array.from({ length: workers }, (_, i) => {
         return new Promise((resolve, reject) => {
-          const args = [process.argv[1], "--spec", absSpec, "--out-dir", outDir, "--raw-dir", tmpRoot, "--shard", `${i}/${workers}`];
+          const args = [process.argv[1], "--spec", absSpec, "--out-dir", outDir, "--raw-dir", tmpRoot, "--shard", `${i}/${workers}`, ...passthrough];
           if (force) args.push("--force");
           const child = spawn(process.execPath, args, { stdio: "inherit" });
           child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`Custom shard ${i} exited ${code}`))));
         });
       })
     );
+    console.log(`Plates rendered in ${((Date.now() - renderStart) / 60000).toFixed(1)} min`);
 
-    const slug = (specData.slug || path.basename(absSpec, path.extname(absSpec))).replace(/[^a-z0-9_-]/gi, "_");
-    const { shotDurations, shotFrameCounts, totalFrames, inFps } = computeEpisodeTimingPlan(specData);
     const { castEntries, buildShotScene } = buildDeclarativeEpisodeBuilder(specData);
-    const wavPath = path.join(tmpRoot, `${slug}_audio.wav`);
-    fs.writeFileSync(wavPath, buildEpisodeWavBuffer(specData.shots, shotDurations));
 
+    // Boards (turnaround, cast acting sheet, storyboard contact sheet) via System.Drawing on Windows.
     const customManifest = {
       rootDir: outDir,
       rawDir: tmpRoot,
@@ -3665,23 +4914,20 @@ Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets,
         {
           prefix: slug,
           framePadWidth: 4,
-          totalFrames,
-          inFps,
-          wavPath,
+          totalFrames: 0,
           sheetZh: path.join(outDir, "storyboard_sheet.zh.png"),
           sheetEn: path.join(outDir, "storyboard_sheet.en.png"),
           sheetDefault: path.join(outDir, "storyboard_sheet.png"),
-          gifPath: path.join(outDir, `${slug}.gif`),
-          mp4Path: path.join(outDir, `${slug}.mp4`),
           shots: specData.shots.map((sh, idx) => {
             const num = String(idx + 1).padStart(2, "0");
             const { autoBubble } = buildShotScene(idx, 0.55);
+            const firstLine = Array.isArray(sh.dialogue) && sh.dialogue[0] ? sh.dialogue[0].en || "" : "";
             return {
-              frameCount: shotFrameCounts[idx],
+              frameCount: 0,
               labelZh: sh.labelZh || `${num} · ${sh.role || `镜头 ${num}`}`,
               labelEn: sh.labelEn || `${num} · ${(sh.role || `Shot ${num}`).split("/")[0].trim()}`,
               chatZh: sh.chatEn || "",
-              chatEn: sh.chatEn || "",
+              chatEn: sh.chatEn || (firstLine.split(/\s+/).length <= 4 ? firstLine : ""),
               bubbleX: sh.bubbleX ?? autoBubble.bubbleX,
               bubbleY: sh.bubbleY ?? autoBubble.bubbleY,
               savePath: path.join(outDir, `shot_${num}.png`)
@@ -3690,19 +4936,90 @@ Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets,
         }
       ]
     };
-
     const manifestPath = path.join(tmpRoot, "boards_manifest.json");
     fs.writeFileSync(manifestPath, JSON.stringify(customManifest, null, 2), "utf8");
     const ps1Path = path.join(ROOT, "scripts", "compose_boards.ps1");
-    if (process.platform === "win32" && fs.existsSync(ps1Path)) {
-      execFileSync("powershell", ["-ExecutionPolicy", "Bypass", "-File", ps1Path, "-ManifestPath", manifestPath], {
-        stdio: "inherit"
+    if (process.platform === "win32" && fs.existsSync(ps1Path) && !process.argv.includes("--no-boards")) {
+      try {
+        execFileSync("powershell", ["-ExecutionPolicy", "Bypass", "-File", ps1Path, "-ManifestPath", manifestPath], { stdio: "inherit" });
+      } catch (err) {
+        console.warn(`WARN: board composition failed (${err.message}); continuing with the video edit.`);
+      }
+    } else {
+      // Cross-platform fallback: keep the raw keyframes as shot_XX.png deliverables.
+      specData.shots.forEach((_, idx) => {
+        const src = path.join(tmpRoot, `${slug}_shot_${idx}.png`);
+        if (fs.existsSync(src)) fs.copyFileSync(src, path.join(outDir, `shot_${String(idx + 1).padStart(2, "0")}.png`));
       });
+    }
+
+    writeEditDecisionList(outDir, specData, timeline, profile);
+
+    if (!hasFfmpeg()) {
+      console.warn("WARN: ffmpeg not found on PATH: plates and boards are rendered, but the MP4 edit was skipped.");
+      process.exit(0);
+    }
+
+    // Edit: soundtrack + subtitles + composited frames -> MP4.
+    const cameraAt = (s, phase, t) => {
+      const sc = buildShotScene(s, phase, t);
+      return { cam: sc.cam, aimPoint: sc.aimPoint };
+    };
+    const headAnchor = (s, castId, phase) => {
+      const sc = buildShotScene(s, phase);
+      const who = sc.actorWorld.find((a) => a.castId === castId) || sc.actorWorld[0];
+      if (!who) return null;
+      return projectPoint(v3(who.pos.x, who.pos.y + 1.08, who.pos.z), sc.cam, profile.outW, profile.outH);
+    };
+    const nameOf = new Map((specData.cast || []).map((c) => [c.id, c.displayName || c.name || c.id]));
+    const assName = `${slug}.ass`;
+    fs.writeFileSync(
+      path.join(tmpRoot, assName),
+      buildAssSubtitles(specData, timeline, { outW: profile.outW, outH: profile.outH, headAnchor, speakerLabel: specData.captionSpeakers ? (id) => nameOf.get(id) || id : null }),
+      "utf8"
+    );
+    fs.copyFileSync(path.join(tmpRoot, assName), path.join(outDir, `${slug}.subtitles.ass`));
+    const wavName = `${slug}_audio.wav`;
+    fs.writeFileSync(path.join(tmpRoot, wavName), buildSoundtrack(specData, timeline, { baseDir: path.dirname(absSpec) }));
+
+    const frameSource = createFrameSource({
+      timeline,
+      spec: specData,
+      W: profile.renderW,
+      H: profile.renderH,
+      platePath: (s, k) => path.join(tmpRoot, plateName(slug, s, k)),
+      cameraAt
+    });
+    const mp4Path = path.join(outDir, `${slug}.mp4`);
+    const musicArg = getArg("--music") || (specData.audio && specData.audio.music ? path.resolve(path.dirname(absSpec), specData.audio.music) : null);
+    console.log(`Editing ${Math.round(timeline.totalSec * profile.fps)} frames -> ${mp4Path}`);
+    await encodeEpisode({
+      frameSource,
+      timeline,
+      W: profile.renderW,
+      H: profile.renderH,
+      profile,
+      workDir: tmpRoot,
+      assName,
+      wavName,
+      mp4Path,
+      musicFile: musicArg,
+      musicVolume: specData.audio && specData.audio.musicVolume,
+      onProgress: (f, n, ms) => {
+        if (f > 0) console.log(`  edit ${f}/${n} frames (${((ms / f) * (n - f) / 1000).toFixed(0)}s left)`);
+      }
+    });
+    if (!process.argv.includes("--no-gif")) {
+      try {
+        makePreviewGif(mp4Path, path.join(outDir, `${slug}.gif`), { maxSec: timeline.totalSec > 20 ? 12 : 20 });
+      } catch (err) {
+        console.warn(`WARN: preview GIF failed: ${err.message}`);
+      }
     }
     if (!process.argv.includes("--keep-tmp")) {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
-    console.log(`Rendered custom episode video: ${path.join(outDir, `${slug}.mp4`)}`);
+    console.log(`Rendered custom episode video: ${mp4Path} (${timeline.totalSec.toFixed(1)}s, total ${((Date.now() - renderStart) / 60000).toFixed(1)} min)`);
     process.exit(0);
   }
 

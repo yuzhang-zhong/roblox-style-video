@@ -1,0 +1,36 @@
+{
+  "titleZh": "便利店最后一杯奶茶",
+  "titleEn": "The Last Boba",
+  "tone": "comedy",
+  "targetSec": 40,
+  "hook": "auto",
+  "hookText": { "zh": "最后一杯奶茶归谁？", "en": "Who gets the last boba?" },
+  "quality": "standard",
+  "captions": "zh+en",
+  "pacing": "standard",
+  "cast": [
+    { "id": "theo", "name": "Theo", "theme3d": "theo", "face": "smile" },
+    { "id": "clerk", "name": "Clerk", "theme3d": "clerk", "face": "deadpan" }
+  ],
+  "scenes": [
+    {
+      "set": "convenience_store",
+      "heading": { "zh": "深夜 23:58", "en": "11:58 PM" },
+      "blocking": { "theo": "left", "clerk": "right" },
+      "beats": [
+        { "type": "establish" },
+        { "type": "line", "speaker": "theo", "zh": "还有珍珠奶茶吗？", "en": "Any boba left?", "emotion": "excited" },
+        { "type": "insert", "target": "counter_top" },
+        { "type": "line", "speaker": "clerk", "zh": "最后一杯。", "en": "Last one.", "emotion": "deadpan" },
+        { "type": "realize", "actor": "theo", "expression": "shocked" },
+        { "type": "line", "speaker": "theo", "zh": "我要了！我今天加班到现在！", "en": "I'll take it! I worked overtime all day!", "emotion": "panic" },
+        { "type": "reaction", "actor": "clerk", "expression": "smirk" },
+        { "type": "line", "speaker": "clerk", "zh": "可是我也加班了。", "en": "But I worked overtime too.", "emotion": "smug" },
+        { "type": "standoff", "actors": ["theo", "clerk"] },
+        { "type": "gag", "actor": "theo", "pose": "faceplant" },
+        { "type": "button", "actor": "clerk", "expression": "grin" },
+        { "type": "cta", "zh": "你会让给店员吗？", "en": "Would you let the clerk have it?" }
+      ]
+    }
+  ]
+}

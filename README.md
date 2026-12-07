@@ -39,6 +39,13 @@ When invoked in an AI coding agent, this skill turns a short-video idea into a 1
   <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="134" alt="Red Light Freeze 9:16 animated preview" /></a>
 </p>
 
+**1–2 minute director shorts** (`scripts/director.mjs` from a plain-text script; every frame animated): [The Last Subway Seat](examples/director-subway-seat-war/) (80 s, 33 shots) and [The Last Cake](examples/director-last-cake/) (45 s, free-form set, props and outfits).
+
+<p align="center">
+  <a href="examples/director-subway-seat-war/assets/the_last_subway_seat.mp4"><img src="examples/director-subway-seat-war/assets/the_last_subway_seat.gif" width="180" alt="The Last Subway Seat 80-second director short" /></a>
+  <a href="examples/director-last-cake/assets/the_last_cake.mp4"><img src="examples/director-last-cake/assets/the_last_cake.gif" width="180" alt="The Last Cake 45-second free-form director short" /></a>
+</p>
+
 ## Scene boards and shot pacing
 
 Video models break rigid blocky limbs when a single 4–5 second prompt stacks three or four sequential verbs. Each short splits the story into four single-action beats (`0–3.5s` hook, two escalation shots, and a `11.5–15s` payoff or loop return):
@@ -97,6 +104,31 @@ node scripts/shot_compiler.mjs --spec templates/custom_story_spec.json --engine 
 node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine local3d --lang en
 ```
 
+### 1–2 minute shorts: script → director → render
+
+Write the story as beats (dialogue, reactions, gags, reveals) and let `director.mjs` choose coverage, shot sizes, camera moves, blocking, pacing, transitions and sound. Render a fast draft, then the delivery quality, or send the shots to an external engine and assemble the clips:
+
+```bash
+node scripts/director.mjs --script templates/screenplay_template.txt --out out/seat-war/episode.json   # + shotlist.md
+node scripts/render_preview.mjs --spec out/seat-war/episode.json --out-dir out/seat-war/draft --quality draft
+node scripts/render_preview.mjs --spec out/seat-war/episode.json --out-dir out/seat-war/final --quality high
+node scripts/shot_compiler.mjs --spec out/seat-war/episode.json --engine kling --lang zh-en --out out/seat-war/kling.md
+node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/seat-war/clips --out out/seat-war/final.mp4
+```
+
+Quality profiles: `draft` (720p), `standard` and `high` (1080×1920, 24 fps); characters and camera animate on every delivered frame, with no black outlines around the avatars. See [cinematography and editing](references/cinematography-and-editing.md) and the [80-second example](examples/director-subway-seat-war/).
+
+**Free-form props, sets and looks.** Nothing has to come from a preset: build props from primitive parts (any size, colour, material, pattern), make your own set (sky, floor, wall, set pieces that actors walk to, sit on or put things on), dress the cast in any colours and worn or held items, and hand objects over with `[give]` / `[drop]` beats — all in the script:
+
+```text
+PROP cake "草莓蛋糕 / strawberry cake": cylinder 0.34x0.2 cream | cylinder 0.36x0.04 pink @0,0.21,0 | sphere 0.07 red glossy @0,0.27,0
+SET cafe: base=none sky=#fde68a,#fff7ed floor=wood_planks:#c69260,#b6824f wall=#fef3c7,#fde68a
+PLACE counter @0,0,-0.7 id=counter set=cafe
+CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown
+```
+
+See the [free-form example](examples/director-last-cake/) and [§8 of the guide](references/cinematography-and-editing.md#8-free-form-props-sets-and-looks--自由道具场景与造型).
+
 ## Skill scripts, anti-drift checks, and references
 
 Generic video prompts often produce human fingers, circular Lego floor/head studs and C-claws, or Minecraft voxel cubes instead of clean blocky R6 geometry (`2x2x1` torso, flush `1x2x1` legs, solid block hands, `1:1` barrel head, smooth architectural floors, and multi-part props). The skill's `drift_check.mjs` linter flags these failure modes before generation:
@@ -107,13 +139,16 @@ Generic video prompts often produce human fingers, circular Lego floor/head stud
 
 | Skill component | Output |
 | --- | --- |
-| [`SKILL.md`](skills/roblox-style-video/SKILL.md) | Main Agent Skill entry point defining the 6 production modes (`Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`) and 8 geometry invariants. |
+| [`SKILL.md`](skills/roblox-style-video/SKILL.md) | Main Agent Skill entry point defining the 7 production modes (`Direct`, `Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`) and 8 geometry invariants. |
+| [`director.mjs`](scripts/director.mjs) | Script → shot list for 1–2 minute shorts: coverage, film-grammar cameras, blocking, anti jump-cut, hooks, pacing to a target duration, music and SFX cues, plus a director's shot list. Reads free-form `PROP` / `SET` / `PLACE` lines, custom cast looks and `[give]` / `[drop]` beats. |
+| [`scene_kit.mjs`](scripts/scene_kit.mjs) | Free-form props, sets, worn / held items and character colours built from primitive parts, plus their prompt descriptions for external engines. |
+| [`assemble_clips.mjs`](scripts/assemble_clips.mjs) | Conforms and edits external AI clips (Kling, Seedance, Hailuo, Wan, Sora, Runway) with the same transitions, captions and soundtrack as the local renderer. |
 | [`shot_compiler.mjs`](scripts/shot_compiler.mjs) | Acting-prioritized prompt compiler (`Beat Intent -> Gaze -> Camera-Facing Interaction -> Character DNA -> Single Action -> Geometry Guard`) for custom `--spec <episode.json>` stories or 12 built-in templates across `local3d`, Kling, Seedance, Hailuo, Wan, Sora, and Runway. |
 | [`avatar_spec.mjs`](scripts/avatar_spec.mjs) | Two-layer Character DNA (`Visual DNA` + `Performance DNA`), `--cast` multi-character locks, optional shared-canvas **Cast Acting Sheet** prompts, `--companion` blocky pets, and [three-view turnaround](assets/showcase/momo_turnaround_sheet.en.png) prompts. |
-| [`drift_check.mjs`](scripts/drift_check.mjs) | 10-gate Unicode-safe linter reporting separate **Geometry Gates (1–8)** and **Acting & Readability Gates (9–10)** (`gazeTarget`, camera-facing prop `interaction`, 9:16 safe zone, and `64×64` PNG thumbnail contrast via `--assets-dir`). |
+| [`drift_check.mjs`](scripts/drift_check.mjs) | 11-gate Unicode-safe linter reporting separate **Geometry Gates (1–8)**, **Acting & Readability Gates (9–10)** and the **Cinematic Grammar Gate (11)** (hook, establishing shots, jump cuts, shot variety, reading time, smooth motion); (`gazeTarget`, camera-facing prop `interaction`, 9:16 safe zone, and `64×64` PNG thumbnail contrast via `--assets-dir`). |
 | [`render_preview.mjs`](scripts/render_preview.mjs) | Direct local 3D `.mp4` / `.gif` renderer (`--spec <episode.json> --out-dir <dir>`) with 1st-class 2D pupil tracking, asymmetrical brows, Cast Acting Sheets, `256×256` avatar crops, and exact per-shot timing (see [controlled A/B acting study](examples/subway-acting-versus-baseline/)). |
 
-[Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md)
+[Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md) · [Cinematography and editing](references/cinematography-and-editing.md)
 
 ## Frequently asked
 
@@ -148,7 +183,7 @@ See [the discovery evaluation protocol](docs/discovery-evaluation.md) and [fixed
 
 ## 中文简介
 
-`roblox-style-video`（v1.7.0）是面向 GitHub Copilot、Claude Code、Codex 与 Cursor 的**罗布乐思（Roblox）R6/R15 方块人（方块小人）9:16 竖屏短视频生成与 AI 视频防串味 Agent Skill 及零依赖 Node.js 本地 3D 动画引擎**（无需安装 Roblox Studio 或手动 K 帧，无需任何视频模型账号或 API Key，轻松制作 Roblox R6/R15 抽象小剧场与 TikTok/抖音爆款短片）。内置 12 套爆款竖屏模板（Obby 跑酷、Bacon Hair / 萌新与大佬反差小剧场、Brookhaven 警察追逐、DOORS 恐怖酒店走廊、双人剑斗、灾难塔龙卷风等）、2D 贴花瞳孔视线追踪（`gazeTarget`）与群像表演卡（Cast Acting Sheet），通过 **10 门几何防串味与表演可读性检查（`drift_check.mjs`）**拦截 AI 视频常见的「方块手长出五根人类手指、乐高积木圆凸点与 C 型爪、MC 体素方块头串味、眼神呆滞木讷」等翻车问题，并支持导出本地 MP4/GIF 动态分镜或编译可灵（Kling）、即梦（Seedance）、海螺（Hailuo）、通义万相（Wan）、Sora、Runway 图生视频/文生视频提示词。详见[简体中文完整说明](README.zh-CN.md)与 [`llms.txt`](llms.txt)。
+`roblox-style-video`（v1.8.0）是面向 GitHub Copilot、Claude Code、Codex 与 Cursor 的**罗布乐思（Roblox）R6/R15 方块人（方块小人）9:16 竖屏短视频生成与 AI 视频防串味 Agent Skill 及零依赖 Node.js 本地 3D 动画引擎**（无需安装 Roblox Studio 或手动 K 帧，无需任何视频模型账号或 API Key，轻松制作 Roblox R6/R15 抽象小剧场与 TikTok/抖音爆款短片）。内置 12 套爆款竖屏模板（Obby 跑酷、Bacon Hair / 萌新与大佬反差小剧场、Brookhaven 警察追逐、DOORS 恐怖酒店走廊、双人剑斗、灾难塔龙卷风等）、2D 贴花瞳孔视线追踪（`gazeTarget`）与群像表演卡（Cast Acting Sheet），通过 **10 门几何防串味与表演可读性检查（`drift_check.mjs`）**拦截 AI 视频常见的「方块手长出五根人类手指、乐高积木圆凸点与 C 型爪、MC 体素方块头串味、眼神呆滞木讷」等翻车问题，并支持导出本地 MP4/GIF 动态分镜或编译可灵（Kling）、即梦（Seedance）、海螺（Hailuo）、通义万相（Wan）、Sora、Runway 图生视频/文生视频提示词。详见[简体中文完整说明](README.zh-CN.md)与 [`llms.txt`](llms.txt)。
 
 ## Languages
 

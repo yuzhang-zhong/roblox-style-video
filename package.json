@@ -1,6 +1,6 @@
 {
   "name": "roblox-style-video",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": false,
   "type": "module",
   "description": "Roblox video generation for R6/R15 blocky avatars: generate 9:16 shorts, storyboards, offline MP4/GIF animatics, I2V/T2V prompts, and anti-drift checks.",
@@ -35,6 +35,8 @@
     "compile": "node scripts/shot_compiler.mjs",
     "check": "node scripts/drift_check.mjs",
     "render": "node scripts/render_preview.mjs",
+    "direct": "node scripts/director.mjs",
+    "assemble": "node scripts/assemble_clips.mjs",
     "sync:skill": "node scripts/sync_skill_bundle.mjs",
     "test:discovery": "node scripts/discovery_audit.mjs",
     "test:discovery:remote": "node scripts/discovery_audit.mjs --remote",

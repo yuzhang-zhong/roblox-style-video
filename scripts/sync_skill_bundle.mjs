@@ -37,8 +37,14 @@ export const BUNDLE_FILES = [
   ...walkFiles("templates"),
   "scripts/avatar_spec.mjs",
   "scripts/shot_compiler.mjs",
+  "scripts/scene_kit.mjs",
   "scripts/drift_check.mjs",
   "scripts/render_preview.mjs",
+  "scripts/cinema_rig.mjs",
+  "scripts/acting.mjs",
+  "scripts/edit_pipeline.mjs",
+  "scripts/director.mjs",
+  "scripts/assemble_clips.mjs",
   "scripts/compose_boards.ps1"
 ]
   .map(normalizeRelativePath)

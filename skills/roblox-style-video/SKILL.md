@@ -6,7 +6,7 @@ description: |
   中文触发词包括 Roblox 视频生成、罗布乐思方块人短视频、R6/R15 动画、Obby 跑酷与 Bacon Hair 小剧场、竖屏剧情分镜、角色一致性、眼神表演控制、防长五根人类手指/乐高积木凸点C型爪与 AI 视频防串味。
 license: MIT
 metadata:
-  version: "1.7.0"
+  version: "1.8.0"
 ---
 
 # Roblox Style Video Skill
@@ -38,9 +38,11 @@ General video diffusion models default to human anatomy, Lego minifigures, or Mi
 8. **First-Frame I2V Anchor**:
    - Generate or render a static character turnaround sheet and shot keyframes before running video diffusion whenever multi-shot clothing or face consistency is required.
 
-## Six Production Modes / 六种工作模式
+## Seven Production Modes / 七种工作模式
 
 Select the mode that matches the user's current stage, or chain them end-to-end for a full episode:
+
+0. **Direct · 导演分镜 (1–2 minute shorts / 短剧)**: turn a script or story beats into a fully covered, blocked and paced episode spec plus a director's shot list (`scripts/director.mjs`, `references/cinematography-and-editing.md`). Use this first for anything longer than ~20 s or with dialogue.
 
 1. **Avatar · 捏人设定**: build an authentic Roblox Character DNA card (`BrickColor` codes, `2×2×1` / `1×2×1` stud lock, 3D UGC hair/gear) and a 3-view turnaround image prompt (`scripts/avatar_spec.mjs`).
 2. **Storyboard · 黄金分镜**: break a 15s, 30s, or 45s vertical 9:16 idea into a 0 to 3s hook, escalation shots, overhead Roblox chat bubble lines, and a payoff or seamless loop (`references/short-video-beats-and-audio.md`).
@@ -68,8 +70,49 @@ Key inputs:
 Default assumptions when unspecified:
 
 - **Primary execution path (`local3d` — Direct Video Generation)**: Whenever the user asks to create, test, or generate a Roblox-style short video, **always render the actual `.mp4` + `.gif` + storyboard `.png` + turnaround `.png` video package directly** using `node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir>`! Do **not** stop at text-only prompts or claim an external platform (Kling/快手, Seedance/即梦, Hailuo, Wan, Sora, Runway) is required. Include external engine prompts via `shot_compiler.mjs --spec <episode.json>` only as a companion file or when explicitly requested.
+- **Characters must act, not stand**: every speaker needs a `dialogue[]` line (`{ "speaker": "mo", "zh": "…", "en": "…", "emotion": "excited" }`) — the renderer's acting layer then plays Roblox-style talking: rigid R6 arms swing at the shoulders, head nods / tilts, and the face swaps to half-open / open mouth decals on every syllable. Listeners nod, an `expressionTo` change lands with a body take, and a held face shows in the body (tears slump, grin bounces, angry folds the arms). Give non-dialogue beats a gesture `pose` (`shrug`, `facepalm`, `point`, `dance` … below) instead of `idle`. Faces stay the flat Roblox decal set; nothing bends (no elbows, no fingers).
 - **UTF-8 file safety**: Always pass `--out <file>` to `avatar_spec.mjs`, `shot_compiler.mjs`, and `drift_check.mjs` instead of shell `>` redirection (which writes UTF-16 LE BOM in Windows PowerShell).
-- **Aspect ratio & pacing**: `9:16` vertical (`540x960` local H.264 `24fps` MP4 + synthesized multi-shot WAV audio), `4` shots (`15s` story) or `8` unique shots (`30s` story, zero repeated beats).
+- **Aspect ratio & pacing**: `9:16` vertical, `quality: standard` (360×640 animation plates, characters and camera animated on every delivered frame, delivered as 1080×1920 H.264 24 fps with captions, score, SFX and -14 LUFS audio). Use `--quality draft` for fast timing reviews and `high` for the final upload. `4` shots for `15s`, `8` for `30s`; for 60–120 s stories use the director (Mode 0), which typically produces 25–45 shots at a 2–3 s average shot length.
+
+## 1–2 Minute Episodes: Script → Director → Render / 长短剧：剧本 → 导演 → 渲染
+
+Long shorts fail when every beat is one static slot. Write the story as beats and let the director pick coverage, camera, blocking, rhythm and sound, then render or send the shots to an external engine:
+
+```bash
+# 1. Script (templates/screenplay_template.txt) or story JSON (templates/story_template.json) -> episode spec + shot list
+node scripts/director.mjs --script ./my-episode/script.txt --target 90 --out ./my-episode/episode.json --notes ./my-episode/shotlist.md
+# 2. Gate 1-11 audit (gate 11 = hook, establishing shots, jump cuts, shot variety, reading time, smooth motion)
+node scripts/drift_check.mjs --pack ./my-episode/episode.json --out ./my-episode/drift_report.md
+# 3a. Local render: draft for timing, then standard/high for delivery (parallel workers, resumable)
+node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/draft --quality draft
+node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/assets --quality high
+# 3b. Or external I2V: per-shot prompts with engine camera vocabulary + clip plan, then assemble
+node scripts/shot_compiler.mjs --spec ./my-episode/episode.json --engine kling --lang zh-en --out ./my-episode/prompts_kling.md
+node scripts/assemble_clips.mjs --spec ./my-episode/episode.json --clips ./my-episode/clips --out ./my-episode/final.mp4
+```
+
+- Show the user `shotlist.md` (camera, duration, transition and the reason for each shot) before a long render, and fix the story there; edit `episode.json` only for per-shot overrides.
+- Beats: `establish`, dialogue lines (`speaker (emotion->listener): 中文 / English`), `reaction`, `insert`, `realize`, `action`, `gag`, `reveal`, `standoff`, `chase`, `celebrate`, `enter`/`exit`/`move`, `time_skip`, `title`, `button`, `cta`.
+- The director warns when a story is too thin or too long for `--target` instead of stretching shots: add reaction/insert beats or a second scene.
+- Render time scales with duration × quality (the shot list prints an estimate); render `draft` first. Every profile animates characters and camera on every delivered frame.
+
+### Free-form props, sets and looks / 自由道具、场景与造型
+
+Do not force a story into the built-in backdrops, props or outfits. Build what the script needs from primitive parts and place it anywhere (full syntax: `references/cinematography-and-editing.md` §8):
+
+```text
+PROP cake "草莓蛋糕 / strawberry cake": cylinder 0.34x0.2 cream | cylinder 0.36x0.04 pink @0,0.21,0 | sphere 0.07 red glossy @0,0.27,0
+PROP shades "墨镜 / sunglasses": box 0.34x0.07x0.03 black glossy
+SET cafe: base=none sky=#fde68a,#fff7ed floor=wood_planks:#c69260,#b6824f wall=#fef3c7,#fde68a
+PLACE counter @0,0,-0.7 id=counter set=cafe        PLACE stool @1.2,0,-0.2 id=stool1 seat=true set=cafe
+CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown, noob=noob:Noob:deadpan:wear=shades@face
+PLACE cake counter      [action mo run -> counter]      [give mo cake]      [action noob sit -> stool1]      [drop mo]
+```
+
+- Parts: `box sphere ellipsoid cylinder capsule cone torus wedge` (+ aliases), size `WxHxD`, `@x,y,z`, `rot=`, any colour (English/中文 name, `#hex`), material (`wood metal glass neon …`), pattern (`stripes checker dots`), `glow`; a word naming another PROP nests it. Without `@` a part rests on the ground.
+- Set pieces with an `id` are blocking landmarks (actors walk to their front), `seat=` makes them sittable, `PLACE x <id>` puts a prop on top of another. `[give]` takes a placed prop into the hand with a framed prop shot; `[drop]` puts it down.
+- Actors who enter or move keep shoulder room from each other (sidestep, or step downstage / upstage), so they never clip; floor styles take short names (`grass`, `wood`, `草地`, `木地板`), and the director prints `WARN:` for a mistyped shape / PROP name or a `PLACE` of an undefined PROP.
+- Episode JSON equivalents: `assets`, `backdrops`, `dressing`, `shots[].props[]` with `asset`, cast `colors` / `accessories` / `holds`, actor `handPropR` = any asset. Compiled prompts describe the custom set, props and outfits for external engines.
 
 ## End-to-End Direct Video Workflow / 本地直出成片标准工作流
 
@@ -88,7 +131,7 @@ node scripts/avatar_spec.mjs --cast "chibi-plush:Mo:chibi-blocky:sleepy,classic-
 Copy or adapt `templates/custom_story_spec.json` to define both **geometry** and **instant-acting semantics** (why the character looks, how the block hand contacts the prop, and what the audience reads in 0.5 seconds without dialogue):
 
 - **`slug`**: output filename prefix (renders `<slug>.mp4` and `<slug>.gif`).
-- **`backdrop`** (per episode or per shot): `subway_car` | `adoption_plaza` | `convenience_store` | `supermarket_aisle` | `neon_tower` | `bedroom` | `obby_sky` | `plaza` | `cafe` | `runway` | `kitchen` | `watchtower` | `street` | `hotel_corridor` | `lava_bridge` | `classroom` | `sand_court` | `studio`.
+- **`backdrop`** (per episode or per shot): a custom set from `backdrops.<name>` (see "Free-form props, sets and looks") or a built-in `subway_car` | `adoption_plaza` | `convenience_store` | `supermarket_aisle` | `neon_tower` | `bedroom` | `obby_sky` | `plaza` | `cafe` | `runway` | `kitchen` | `watchtower` | `street` | `hotel_corridor` | `lava_bridge` | `classroom` | `sand_court` | `studio`.
 - **`cast[]`**: supports nested `visualDNA` + `performanceDNA` (`defaultTemperament`, `signatureGaze`, `signatureGesture`, `conflictReaction`, `actingMomentEn`, `actingMomentZh`) plus built-in `theme3d` (`theo` | `commuter` | `noob` | `guest` | `bacon` | `builderman` | `obby` | `y2k` | `chef` | `police` | `clerk` | `zombie` | `base-gray`).
 - **`stageTargets[]` & `props[].id`**: assign stable `id`s (e.g. `"empty_seat"`, `"center_strap"`, `"alarm_clock"`) so `gazeTarget` and `interaction.propId` bind deterministically in 3D space.
 - **`shots[]`** (`4` shots for 15s, `8` unique shots for 30s — 1 primary action per shot):
@@ -97,19 +140,23 @@ Copy or adapt `templates/custom_story_spec.json` to define both **geometry** and
     - **`actingAnchor`**: brand-free toy-comedy performance template (`punchy-celebration` | `deadpan-misunderstanding` | `guilty-glance` | `overconfident-reveal` | `competitive-hesitation` | `frozen-realization`).
     - **`performance`**: `{ "gazeTarget": "empty_seat", "reactionCause": "heard rival shift closer", "eyebrows": "left-up-right-down" | "right-up-left-down" | "furrowed" | "worried" | "raised" | "flat", "bodyAttitude": "lean-forward-8-degrees" | "recoil-back-10-degrees", "primaryEmotion": "competitive-anxiety" }`.
     - **`interaction`**: `{ "actorId": "mo", "hand": "right" | "left" | "both", "propId": "empty_seat", "intent": "hold" | "present" | "tap" | "slam" | "point" | "drop" | "receive", "contact": "flush-flat" | "hover-near", "visibility": "camera-facing" }`.
-  - **`camera`**: `{ "preset": "push_in" | "pull_out" | "close_up" | "hero_low" | "side_track" | "high_iso" | "wide_two_shot" | "wide_aisle" | "fall_follow", "shake": 0.04 }`.
+  - **`camera`** (film grammar, preferred): `{ "size": "ews|ws|fs|mws|ms|mcu|cu|ecu|insert", "subject": "mo" | ["mo","noob"] | "empty_seat", "angle": "eye|low|worm|high|overhead|dutch", "side": "left|right", "lens": 45, "move": "static|push_in|pull_out|zoom_punch|crash_zoom|dolly_zoom|truck_left|truck_right|pan_left|pan_right|tilt_up|tilt_down|crane_up|crane_down|orbit_left|orbit_right|follow|whip_in|whip_out|handheld", "intensity": 0.6, "handheld": 0.15, "shake": 0.4, "shakeAt": 0.55, "ots": "noob", "pov": "noob" }` — see `references/cinematography-and-editing.md`. Legacy presets (`{ "preset": "push_in" | "close_up" | "hero_low" | … }`) still work.
+  - **Edit fields**: `transitionIn` (`cut | smash_cut | dissolve | dip_black | dip_white | whip_left | whip_right | zoom_through | wipe_left`), `dialogue[]` (`{ speaker, zh, en, emotion, bubble, audio }`), `titleCard`, `grade` (`neutral | pop | warm | cool | night | noir | danger | dream | flashback | horror`), `sfx[]` (`{ cue, at }`: `whoosh | impact | thud | pop | boing | chime | ding | clack | siren | buzz | wrong | drop | win | fail | sad_trombone | record_scratch | footstep | heartbeat | sparkle | riser | glitch | laugh`), `music` (`{ energy, cue: hit | stop | drop }`); episode-level `quality`, `fps`, `captions` (`zh | en | zh+en | none`), `hookText`, `look`, `audio` (`mood`, `music` file).
   - **`actors[]`**: `{ "castId": "mo", "pos": [-0.62, 0, 0.14], "yaw": 0.22, "pose": "idle", "expression": "shocked", "brows": "left-up-right-down", "gaze": { "targetId": "empty_seat" }, "handPropR": "kettle" }`.
     - Supported `pose`: `idle` | `walk` | `run` | `sprint` | `jump` | `hop` | `cheer` | `wave` | `swat` | `slam` | `pour` | `recoil` | `sit` | `ride_cart` | `push_cart` | `zombie_walk` | `hang_strap` | `fall_rigid` | `faceplant` | `plank_fall` | `one_leg_freeze` | `head_turn` | `sword_slash`.
-    - Supported `expression`: `smile` | `deadpan` | `sleepy` | `smirk` | `grin` | `shocked` | `tears` | `angry` | `dizzy` | `slam`.
-    - Supported `handPropL` / `handPropR`: `mug` | `cola` | `boba` | `flashlight` | `sword` | `pencil` | `kettle` | `ramen_cup` | `mystery_egg` | `soda_pack` | `price_tag`.
-  - **`props[]` & `blocks[]`**: multi-part props (`mystery_egg` | `neon_dragon` | `trade_popup` | `shopping_cart` | `ramen_cup` | `laser_bar` | `glass_pad` | `checkout_gate` | `alarm_clock` | `laptop`) with `id`, `pos`, `moveTo`, `visiblePhase`, `scale`/`scaleTo`, plus rounded `blocks[]` primitives.
-  - **`chatEn`**: crisp English `BillboardGui` speech bubble (`1–4` words so the visual gag never depends on subtitle walls), plus `"sfxCue"`: `chime` | `boing` | `clack` | `siren` | `buzz` | `drop` | `win`.
+    - Gesture `pose` (Roblox-emote style, performed over the shot): `talk` | `point` | `shrug` | `facepalm` | `think` | `hands_on_hips` | `arms_crossed` | `clap` | `nod` | `shake_head` | `laugh` | `cry` | `scared` | `panic` | `angry` | `dance` | `bow` | `fist_pump` | `stomp` | `beckon` | `thumbs_up` | `flex` | `stretch` | `look_around` | `shiver` | `celebrate` | `plead` | `wave_both` | `tiptoe`.
+    - Acting controls: `energy` (0–2, default 1) scales the body language, `acting: false` keeps an actor deliberately still, `armLRoll` / `armRRoll` (arm out to the side) and `headRoll` (head tilt) set joints by hand.
+    - Supported `expression` (classic Roblox decals): `smile` (`:)` close-set pill eyes, deep U) | `grin` (Winning Smile) | `smirk` | `chill` | `man_face` | `deadpan` (Stare) | `sleepy` | `shocked` | `tears` (Crybaby) | `angry` / `slam` (Meanie) | `dizzy`. Faces stay flat 2D decals on the head mesh; blinks, gaze, `brows` and talking are decal swaps (a half-open / open mouth per syllable), never morphing lips or 3D features.
+    - `handPropL` / `handPropR`: any free-form asset name or inline `{ "parts": [...] }`, or a built-in `mug` | `cola` | `boba` | `flashlight` | `sword` | `pencil` | `kettle` | `ramen_cup` | `mystery_egg` | `soda_pack` | `price_tag`.
+  - **`props[]` & `blocks[]`**: free-form `{ "asset": "<name>" | "parts": [...], "pos", "turn", "spin", "bob", "moveTo", "visiblePhase" }` placements, built-in multi-part props (`mystery_egg` | `neon_dragon` | `trade_popup` | `shopping_cart` | `ramen_cup` | `laser_bar` | `glass_pad` | `checkout_gate` | `alarm_clock` | `laptop`) with `id`, `pos`, `moveTo`, `visiblePhase`, `scale`/`scaleTo`, plus rounded `blocks[]` primitives.
+  - **`chatEn`**: crisp English `BillboardGui` speech bubble (`1–4` words so the visual gag never depends on subtitle walls; without `dialogue[]` it is spoken by `speaker`, else the first actor), plus `"sfxCue"`: `chime` | `boing` | `clack` | `siren` | `buzz` | `drop` | `win`.
 
-### Step 3: Compile Acting-Prioritized Prompts & Audit All 10 Gates
+### Step 3: Compile Acting-Prioritized Prompts & Audit All 11 Gates
 
 `shot_compiler.mjs` places **Beat Intent -> Attention/Gaze -> Camera-Facing Hand-Prop Interaction** at the very front of every prompt before geometry/negative tails so external models never bury `pupils tracking ...`. Then `drift_check.mjs` reports **two separate domain verdicts** so geometry and acting quality are never conflated:
 - **Geometry Gates (1–8)**: `Hand Lock`, `2D Face`, `Studless/Non-Voxel`, `Single-Action Budget`, `Rigid Physics`, `Trademark Cleanliness`, `Pet/Prop Topology`, `UI/Engine Guard`.
 - **Acting & Readability Gates (9–10)**: `Performance & Interaction Completeness` (gaze target, reaction cause, single `audienceRead`, controlled interaction intent) + `Thumbnail & Safe-Zone Readability` (9:16 safe zone, non-occluded sightlines, `<=4`-word bubble, and `64×64` PNG crop contrast via `--assets-dir`).
+- **Cinematic Grammar Gate (11)** (episode specs): smooth motion (no legacy `sampleFps` slideshows), hook ≤ 3 s, establishing shot per location, no jump cuts, shot-size variety, camera movement, dialogue reading time, no static takes over 6 s, average shot length.
 
 ```bash
 node scripts/shot_compiler.mjs --spec ./my-episode/episode.json --engine local3d --lang zh-en --out ./my-episode/storyboard.md
@@ -119,7 +166,7 @@ node scripts/drift_check.mjs --pack ./my-episode/prompts.json --engine local3d -
 
 ### Step 4: Render the Multi-Sheet & 9:16 Video Package Locally (`render_preview.mjs --spec`)
 
-Render the complete deliverable suite—**1. Geometry Sheet** (`turnaround_sheet.en.png`), **2. Cast Acting Sheet** (`cast_acting_sheet.en.png`), **3. 256×256 Avatar Crops** (`avatars/<id>_avatar.png`), **4. Shot Keyframe Sheet** (`storyboard_sheet.en.png` + `shot_01..N.png`), plus `.gif` and exact-duration `540x960` H.264 `.mp4` video with audio—then run `--assets-dir` thumbnail verification:
+Render the complete deliverable suite—**1. Geometry Sheet** (`turnaround_sheet.en.png`), **2. Cast Acting Sheet** (`cast_acting_sheet.en.png`), **3. 256×256 Avatar Crops** (`avatars/<id>_avatar.png`), **4. Shot Keyframe Sheet** (`storyboard_sheet.en.png` + `shot_01..N.png`), plus the edited `.mp4` (delivery size and fps from the quality profile, transitions, captions as `<slug>.subtitles.ass`, score/SFX, `edit_decision_list.json`) and a preview `.gif`—then run `--assets-dir` thumbnail verification:
 
 ```bash
 node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/assets --force
@@ -131,7 +178,8 @@ node scripts/drift_check.mjs --pack ./my-episode/episode.json --assets-dir ./my-
 ## Quality and Honesty Boundaries / 质量与边界说明
 
 - **Self-contained local 3D video generation first.** `scripts/render_preview.mjs --spec <episode.json> --out-dir <dir>` directly renders real playable `.mp4` (H.264 + AAC audio) and `.gif` blocky 3D animations offline with zero external accounts or APIs. Optional prompt compilation (`shot_compiler.mjs`) is also included for users who wish to feed first-frame keyframes into external I2V models.
-- **Zero external npm dependencies.** All Node.js scripts use standard library modules only (`fs`, `path`, `zlib`, `child_process`), paired with Windows PowerShell `System.Drawing` and `ffmpeg` for board composition and H.264 MP4 encoding.
+- **Zero external npm dependencies.** All Node.js scripts use standard library modules only (`fs`, `path`, `zlib`, `child_process`, `os`), paired with Windows PowerShell `System.Drawing` and `ffmpeg` (with libass for captions) for board composition, editing and H.264 MP4 encoding.
+- **Local render cost is real.** The renderer is a CPU ray-marcher that animates every delivered frame: an 80 s episode takes roughly 7 min at `draft` on an 8-thread laptop and grows with plate resolution and AA at `standard` / `high` / `ultra` (the shot list prints an estimate). Say so before long renders and offer `draft` first.
 - **Trademark clarity & zero brand logos.** "Roblox-style" describes a blocky 3D character aesthetic (`R6`/`R15`/chibi blocky rigs). Never place official Roblox Corporation trademarks, wordmarks, `[R]` badges, or Roblox Tilt tilted-square logos onto generated outfits, caps, icons, UI, or thumbnails; use a clean geometric triangle emblem instead and keep official brand logos in the negative prompt. This project is an independent open-source Agent Skill and is not affiliated with or endorsed by Roblox Corporation.
 
 ## Reference Navigation / 参考文档索引
@@ -140,7 +188,8 @@ node scripts/drift_check.mjs --pack ./my-episode/episode.json --assets-dir ./my-
 - [`references/model-prompt-playbook.md`](references/model-prompt-playbook.md): prompt structures, camera syntax, and motion settings for Kling, Seedance/Jimeng, Hailuo, Wan, Sora, and Runway.
 - [`references/rescue-and-anti-drift.md`](references/rescue-and-anti-drift.md): diagnostic matrix and prompt patches for the 8 most common Roblox AI video generation failures.
 - [`references/short-video-beats-and-audio.md`](references/short-video-beats-and-audio.md): 0 to 3s hook patterns, shot pacing, camera transitions, SFX cues, and caption placement for 9:16 vertical shorts.
+- [`references/cinematography-and-editing.md`](references/cinematography-and-editing.md): why long shorts looked frame-by-frame, quality profiles, the camera object, director coverage rules, script format, external-engine clip planning and assembly, gate 11, and free-form props / sets / looks (§8).
 - [`references/viral-archetypes-catalog.md`](references/viral-archetypes-catalog.md): 12 reusable short-video templates with shot-by-shot breakdowns.
 - [`references/classic-roblox-catalog.md`](references/classic-roblox-catalog.md): classic Roblox avatars, outfits, gear, and 2D face decals.
-- [`templates/`](templates/): blank markdown templates for character cards, storyboards, and shot prompts.
+- [`templates/`](templates/): character card, storyboard and shot prompt templates, `screenplay_template.txt` / `story_template.json` for the director, and `custom_story_spec.json`.
 - [`examples/`](https://github.com/yuzhang-zhong/roblox-style-video/tree/main/examples): 12 complete checked-in short-video packages (`monday-alarm-meltdown`, `obby-sky-run`, `duo-bestie-contrast`, `cozy-cafe-tycoon`, `runway-outfit-drop`, `burnt-pizza-slapstick`, `disaster-tower-tornado`, `brookhaven-police-chase`, `doors-flashlight-hallway`, `crossroads-sword-duel`, `classroom-exam-panic`, `red-light-freeze`) with rendered PNG sheets, GIFs, and MP4 videos.

@@ -18,11 +18,18 @@
  * [Performance & Readability Gates 9–10: "Does the acting beat read in 0.5s?"]
  * 9. Performance & Interaction Completeness (gaze target, reaction cause, single audienceRead, camera-facing hand-prop intent)
  * 10. Thumbnail & Safe-Zone Readability (9:16 safe zone, silhouette non-occlusion, <=4-word bubble, optional 64x64 PNG crop contrast)
+ *
+ * [Cinematic Grammar Gate 11: "Does it cut like a film, not a slideshow?"] (episode specs)
+ * 11. Hook <= 3 s, establishing shot per location, shot-size variety, no jump cuts, dialogue
+ *     shots >= reading time, camera language (not all static), smooth motion (fps / plate rate),
+ *     no over-long static takes, sane average shot length.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { SHOT_SIZE_ORDER, isCinematicCamera } from "./cinema_rig.mjs";
+import { readingSeconds, resolveQualityProfile } from "./edit_pipeline.mjs";
 
 const VALID_ENGINES = new Set(["local3d", "kling", "seedance", "hailuo", "wan", "sora", "runway"]);
 const VALID_INTERACTION_INTENTS = new Set(["hold", "present", "tap", "slam", "point", "drop", "receive"]);
@@ -643,7 +650,8 @@ export function inspectPrompt(rawOpts = {}) {
     });
   } else if (shotSpec) {
     const perf = shotSpec.performance && typeof shotSpec.performance === "object" ? shotSpec.performance : null;
-    const inter = shotSpec.interaction && typeof shotSpec.interaction === "object" ? shotSpec.interaction : null;
+    const actorInter = Array.isArray(shotSpec.actors) ? shotSpec.actors.find((a) => a && a.interaction && typeof a.interaction === "object") : null;
+    const inter = shotSpec.interaction && typeof shotSpec.interaction === "object" ? shotSpec.interaction : actorInter ? actorInter.interaction : null;
     const actorGazePresent = Array.isArray(shotSpec.actors) && shotSpec.actors.some((a) => Boolean(a?.gaze));
     const hasGaze = Boolean(perf?.gazeTarget || actorGazePresent);
     const hasRead = Boolean(shotSpec.audienceRead || shotSpec.beatIntent);
@@ -906,6 +914,111 @@ export function inspectPrompt(rawOpts = {}) {
   };
 }
 
+/**
+ * Gate 11: cinematic grammar for episode specs (film-grammar cameras). Returns
+ * { status, applicable, checks: [{ gate, status, reasonEn, reasonZh, shots }] }.
+ */
+export function inspectCinematicGrammar(spec = {}) {
+  const shots = Array.isArray(spec.shots) ? spec.shots : [];
+  const cine = shots.filter((s) => isCinematicCamera(s.camera));
+  const checks = [];
+  const add = (gate, status, reasonEn, reasonZh, shotList = []) => checks.push({ gate, status, reasonEn, reasonZh, shots: shotList });
+  if (shots.length === 0) return { status: "PASS", applicable: false, checks };
+
+  // Motion smoothness applies to every episode spec (legacy sampleFps slideshows included).
+  const prof = resolveQualityProfile(spec, {});
+  if (spec.sampleFps || spec.framesPerShot) {
+    add("Smooth Motion / 动作流畅度", "WARN", `Legacy sampleFps/framesPerShot (${spec.sampleFps || spec.framesPerShot}) produces slideshow-like motion; remove it and use quality profiles (draft/standard/high/ultra).`, "旧版 sampleFps/framesPerShot 会生成幻灯片式“一帧一帧”画面；请删除并使用 quality 档位。");
+  } else if (prof.fps < 24 || prof.renderFps < 12) {
+    add("Smooth Motion / 动作流畅度", "WARN", `Delivery ${prof.fps} fps / animation ${prof.renderFps} fps is below 24 / 12 and will look choppy (卡帧).`, `交付帧率 ${prof.fps} / 动画采样 ${prof.renderFps} 低于 24/12，画面会卡帧。`);
+  } else if (prof.renderFps < prof.fps) {
+    add("Smooth Motion / 动作流畅度", "PASS", `${prof.fps} fps delivery; characters animate on ${Math.round(prof.fps / prof.renderFps)}s (${prof.renderFps} fps). Remove renderFps for full-rate animation on the final render.`, `${prof.fps}fps 交付；角色动画每 ${Math.round(prof.fps / prof.renderFps)} 帧更新（${prof.renderFps}fps）。成片请去掉 renderFps，逐帧动画。`);
+  } else {
+    add("Smooth Motion / 动作流畅度", "PASS", `${prof.fps} fps delivery, characters and camera animate on every frame.`, `${prof.fps}fps 交付，角色与镜头逐帧运动。`);
+  }
+  if (cine.length < shots.length * 0.5) {
+    add("Camera Language / 镜头语言", shots.length >= 6 ? "WARN" : "PASS", "Most shots have no film-grammar camera (size/move/subject); cuts will feel like a slideshow. Run scripts/director.mjs or add shot.camera objects.", "多数镜头没有景别/运镜/主体等镜头语法，剪辑会像幻灯片；请用 director.mjs 生成或补充 shot.camera。");
+    const st = checks.some((c) => c.status === "FAIL") ? "FAIL" : checks.some((c) => c.status === "WARN") ? "WARN" : "PASS";
+    return { status: st, applicable: cine.length > 0, checks };
+  }
+
+  const durs = shots.map((s) => Number(s.durationSec) || 0);
+  const total = durs.reduce((a, b) => a + b, 0) || Number(spec.durationSeconds) || 0;
+  const id = (s, i) => s.id || `shot_${String(i + 1).padStart(2, "0")}`;
+
+  // Hook
+  const first = shots[0];
+  const hookish = spec.hookText || first.titleCard || (first.dialogue && first.dialogue.length) || ["gag", "reveal", "standoff", "chase"].includes(first.beat) || /cold open|teaser|hook|黄金/i.test(first.role || "");
+  if (durs[0] > 3.2) add("Hook / 黄金三秒", "WARN", `First shot lasts ${durs[0]}s; the hook should land within 3 s.`, `首镜头 ${durs[0]} 秒，钩子应在 3 秒内出现。`, [id(first, 0)]);
+  else if (!hookish && total > 20) add("Hook / 黄金三秒", "WARN", "No hook in the first shot (hookText, title card, a line, or a cold-open teaser).", "首镜头没有钩子（hookText、标题卡、台词或冷开场预告）。", [id(first, 0)]);
+  else add("Hook / 黄金三秒", "PASS", "Hook lands in the first 3 s.", "前 3 秒有钩子。");
+
+  // Establishing shot per new location
+  const missingEst = [];
+  for (let i = 0; i < shots.length; i++) {
+    const s = shots[i];
+    const prev = shots[i - 1];
+    const newPlace = i === 0 ? false : (s.backdrop || spec.backdrop) !== (prev.backdrop || spec.backdrop) || (s.scene !== undefined && s.scene !== prev.scene);
+    if (!newPlace) continue;
+    const window = shots.slice(i, i + 3).map((x) => x.camera && x.camera.size);
+    if (!window.some((z) => ["ews", "ws", "fs"].includes(z))) missingEst.push(id(s, i));
+  }
+  add("Establishing / 建立镜头", missingEst.length ? "WARN" : "PASS", missingEst.length ? `New location without a wide shot in its first 3 shots: ${missingEst.join(", ")}.` : "Every location is established with a wide shot.", missingEst.length ? `新场景前 3 个镜头没有全景：${missingEst.join("、")}。` : "每个新场景都有全景建立镜头。", missingEst);
+
+  // Jump cuts
+  const jumps = [];
+  for (let i = 1; i < shots.length; i++) {
+    const a = shots[i - 1].camera;
+    const b = shots[i].camera;
+    if (!isCinematicCamera(a) || !isCinematicCamera(b)) continue;
+    const t = shots[i].transitionIn || shots[i].transition;
+    if (t && (typeof t === "string" ? t : t.type) !== "cut" && (typeof t === "string" ? t : t.type) !== "smash_cut") continue;
+    if (JSON.stringify(a.subject ?? "all") !== JSON.stringify(b.subject ?? "all") || a.ots || b.ots) continue;
+    const da = SHOT_SIZE_ORDER.indexOf(a.size);
+    const db = SHOT_SIZE_ORDER.indexOf(b.size);
+    const sameAngle = (a.side || "") === (b.side || "") && (a.angle || "eye") === (b.angle || "eye") && Number(a.azimuth || 0) === Number(b.azimuth || 0);
+    if (da >= 0 && db >= 0 && Math.abs(da - db) < 2 && sameAngle) jumps.push(id(shots[i], i));
+  }
+  add("Jump Cuts / 跳切", jumps.length ? "WARN" : "PASS", jumps.length ? `Same subject, similar size and angle across a cut: ${jumps.join(", ")}. Change size by 2+ steps or change the angle.` : "No accidental jump cuts.", jumps.length ? `同一主体相近景别与角度直接硬切：${jumps.join("、")}；请跨两级景别或换角度。` : "没有意外跳切。", jumps);
+
+  // Shot-size variety and runs
+  const sizes = cine.map((s) => s.camera.size || "ms");
+  const distinct = new Set(sizes).size;
+  let run = 1;
+  let maxRun = 1;
+  for (let i = 1; i < sizes.length; i++) {
+    run = sizes[i] === sizes[i - 1] ? run + 1 : 1;
+    maxRun = Math.max(maxRun, run);
+  }
+  const needDistinct = shots.length >= 12 ? 4 : shots.length >= 6 ? 3 : 1;
+  add("Shot Variety / 景别变化", distinct < needDistinct || maxRun > 4 ? "WARN" : "PASS", distinct < needDistinct || maxRun > 4 ? `${distinct} distinct shot sizes, longest same-size run ${maxRun}. Mix wide / medium / close coverage.` : `${distinct} shot sizes, longest same-size run ${maxRun}.`, distinct < needDistinct || maxRun > 4 ? `只有 ${distinct} 种景别，同景别最长连续 ${maxRun} 个；请混合远/中/近景。` : `${distinct} 种景别，同景别最长连续 ${maxRun} 个。`);
+
+  // Camera movement share
+  const staticShare = cine.filter((s) => !s.camera.move || s.camera.move === "static").length / cine.length;
+  add("Camera Movement / 运镜", staticShare > 0.75 ? "WARN" : "PASS", staticShare > 0.75 ? `${Math.round(staticShare * 100)}% of shots are locked-off; motivate moves (push-in on realizations, follow on movement, pull-out on reveals).` : `${Math.round((1 - staticShare) * 100)}% of shots move with motivation.`, staticShare > 0.75 ? `${Math.round(staticShare * 100)}% 镜头固定不动；请加入有动机的运镜（意识到推近、移动跟拍、揭示拉远）。` : `${Math.round((1 - staticShare) * 100)}% 的镜头有运镜。`);
+
+  // Dialogue read time and long static takes
+  const tooFast = [];
+  const longStatic = [];
+  shots.forEach((s, i) => {
+    const lines = Array.isArray(s.dialogue) ? s.dialogue : [];
+    const need = lines.reduce((acc, d) => acc + readingSeconds(d.zh || d.en || ""), 0);
+    if (lines.length && durs[i] + 0.05 < need * 0.92) tooFast.push(`${id(s, i)} (${durs[i]}s < ${need.toFixed(1)}s)`);
+    const mv = s.camera && s.camera.move;
+    if (durs[i] > 6 && (!mv || mv === "static") && !(s.titleCard && durs[i] < 8)) longStatic.push(id(s, i));
+  });
+  add("Dialogue Timing / 台词时长", tooFast.length ? "FAIL" : "PASS", tooFast.length ? `Lines cannot be read in time: ${tooFast.join(", ")}.` : "Every line stays on screen long enough to read.", tooFast.length ? `台词来不及读完：${tooFast.join("、")}。` : "所有台词都有足够阅读时间。", tooFast);
+  add("Long Static Takes / 长固定镜头", longStatic.length ? "WARN" : "PASS", longStatic.length ? `Static shots longer than 6 s: ${longStatic.join(", ")}. Split into coverage or add a move.` : "No over-long static takes.", longStatic.length ? `超过 6 秒的固定镜头：${longStatic.join("、")}；请拆分覆盖或加入运镜。` : "没有过长的固定镜头。", longStatic);
+
+  // Average shot length
+  const asl = total / shots.length;
+  const aslOk = asl >= 1.2 && asl <= (String(spec.tone || "").match(/drama|cozy/) ? 6 : 4.5);
+  add("Pacing / 节奏", aslOk ? "PASS" : "WARN", `Average shot length ${asl.toFixed(2)}s over ${shots.length} shots (${total.toFixed(1)}s).`, `平均镜头时长 ${asl.toFixed(2)} 秒，共 ${shots.length} 个镜头（${total.toFixed(1)} 秒）。`);
+
+  const status = checks.some((c) => c.status === "FAIL") ? "FAIL" : checks.some((c) => c.status === "WARN") ? "WARN" : "PASS";
+  return { status, applicable: true, checks };
+}
+
 export function inspectPackageFile(filePath, opts = {}) {
   const abs = path.resolve(filePath);
   const raw = JSON.parse(fs.readFileSync(abs, "utf8").replace(/^\uFEFF/, ""));
@@ -969,15 +1082,34 @@ export function inspectPackageFile(filePath, opts = {}) {
     }
 
     const shotTargets = new Map(baseTargets);
+    // Multi-location episodes set backdrop per shot: its landmarks are valid targets too.
+    if (s.backdrop && BUILTIN_STAGE_TARGETS[s.backdrop]) {
+      for (const [k, pos] of Object.entries(BUILTIN_STAGE_TARGETS[s.backdrop])) shotTargets.set(k, pos);
+    }
     if (Array.isArray(s.props)) {
       for (const pr of s.props) {
         if (pr?.id) shotTargets.set(pr.id, pr.pos || [0, 0, 0]);
         if (pr?.type && !shotTargets.has(pr.type)) shotTargets.set(pr.type, pr.pos || [0, 0, 0]);
+        if (typeof pr?.asset === "string" && !shotTargets.has(pr.asset)) shotTargets.set(pr.asset, pr.pos || [0, 0, 0]);
       }
+    }
+    // Free-form sets: a custom backdrop's landmarks / parts and spec.dressing ids are targets too.
+    const customSet = raw.backdrops && raw.backdrops[s.backdrop || backdrop];
+    if (customSet && typeof customSet === "object") {
+      for (const [k, pos] of Object.entries(customSet.landmarks || {})) shotTargets.set(k, pos);
+      for (const pr of Array.isArray(customSet.parts) ? customSet.parts : []) if (pr?.id) shotTargets.set(pr.id, pr.pos || [0, 0, 0]);
+      if (customSet.base && BUILTIN_STAGE_TARGETS[customSet.base]) {
+        for (const [k, pos] of Object.entries(BUILTIN_STAGE_TARGETS[customSet.base])) if (!shotTargets.has(k)) shotTargets.set(k, pos);
+      }
+    }
+    for (const d of Array.isArray(raw.dressing) ? raw.dressing : []) {
+      if (d?.id && (!d.backdrop || d.backdrop === (s.backdrop || backdrop))) shotTargets.set(d.id, d.pos || [0, 0, 0]);
     }
     if (Array.isArray(s.actors)) {
       for (const ac of s.actors) {
         if (ac?.castId) shotTargets.set(ac.castId, ac.pos || ac.fromPos || [0, 0, 0]);
+        // Objects in hand are valid interaction / gaze targets too.
+        for (const h of [ac?.handPropL, ac?.handPropR]) if (typeof h === "string" && h && !shotTargets.has(h)) shotTargets.set(h, ac.pos || ac.fromPos || [0, 0, 0]);
       }
     }
 
@@ -1025,10 +1157,16 @@ export function inspectPackageFile(filePath, opts = {}) {
   const actWarn = shotReports.some((r) => r.actingStatus === "WARN");
   const actingStatus = actFail ? "FAIL" : actWarn ? "WARN" : "PASS";
 
-  const overallStatus = geoFail || actFail ? "FAIL" : geoWarn || actWarn ? "WARN" : "PASS";
+  // Gate 11 only judges raw episode specs (compiled prompt packs re-time shots).
+  const cinematic = shots.some((s) => !s.i2vPromptEn && !s.i2vPromptZh) ? inspectCinematicGrammar(raw) : { status: "PASS", applicable: false, checks: [] };
+  const cineFail = cinematic.status === "FAIL";
+  const cineWarn = cinematic.status === "WARN";
+  const overallStatus = geoFail || actFail || cineFail ? "FAIL" : geoWarn || actWarn || cineWarn ? "WARN" : "PASS";
 
   return {
     file: abs,
+    cinematicStatus: cinematic.applicable ? cinematic.status : "N/A",
+    cinematicChecks: cinematic.checks,
     shotCount: shots.length,
     uniqueActionCount: seenActions.size,
     overallStatus,
@@ -1115,7 +1253,7 @@ if (isMain) {
       const packReport = inspectPackageFile(opts.pack, opts);
       const outText = opts.json
         ? JSON.stringify(packReport, null, 2)
-        : `# Package Drift Audit: \`${packReport.overallStatus}\`\n\n- **Geometry Gates (1–8)**: \`${packReport.geometryStatus}\`\n- **Acting & Readability Gates (9–10)**: \`${packReport.actingStatus}\`\n- Shots: \`${packReport.shotCount}\` (Unique actions: \`${packReport.uniqueActionCount}\`)\n- Duplicate shots: \`${packReport.duplicateShots.length}\`\n- Constraint violations: \`${packReport.constraintViolations.length}\`${
+        : `# Package Drift Audit: \`${packReport.overallStatus}\`\n\n- **Geometry Gates (1–8)**: \`${packReport.geometryStatus}\`\n- **Acting & Readability Gates (9–10)**: \`${packReport.actingStatus}\`\n- **Cinematic Grammar Gate (11)**: \`${packReport.cinematicStatus}\`${(packReport.cinematicChecks || []).filter((c) => c.status !== "PASS").map((c) => `\n  - ${c.status} ${c.gate}: ${opts.lang === "zh" ? c.reasonZh : c.reasonEn}`).join("")}\n- Shots: \`${packReport.shotCount}\` (Unique actions: \`${packReport.uniqueActionCount}\`)\n- Duplicate shots: \`${packReport.duplicateShots.length}\`\n- Constraint violations: \`${packReport.constraintViolations.length}\`${
             packReport.avatarCropStats.length
               ? `\n- Avatar 64x64 thumbnail contrast: ${packReport.avatarCropStats.map((a) => `\`${a.file}\` (stdDev=${a.stdDev})`).join(", ")}`
               : ""

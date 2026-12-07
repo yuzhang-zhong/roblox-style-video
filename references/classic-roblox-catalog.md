@@ -15,20 +15,25 @@ All visual assets in this catalog are pre-rendered in [`assets/library/`](../ass
 | `obby-runner` | **Obby Speedrunner + Speed Coil** | Plain red visor cap, Cyan (`#00A2E8`) jersey with white geometric triangle chest emblem (unbranded), glowing red **Speed Coil** on right arm | [`avatar_obby.png`](../assets/library/avatars/avatar_obby.png) |
 | `brookhaven-hoodie` | **Storytime Hero (`Theo` / `Momo`)** | Chestnut-brown 3D swept hair clumps, sky-blue (`#3898F2`) hoodie with 3D white drawstrings & crescent moon patch, Bloxy Cola | [`avatar_theo.png`](../assets/library/avatars/avatar_theo.png) |
 
-## 2. Eight Classic Roblox 2D Face Decals (`classic_faces_atlas.en.png`)
+## 2. Classic Roblox 2D Face Decals (`classic_faces_atlas.en.png`)
 
 ![Classic Roblox Face Decal Atlas](../assets/showcase/classic_faces_atlas.en.png)
 
-| Face ID | Classic Decal Name | Visual Geometry on `1:1` Barrel Head | Individual Asset |
+Classic Roblox eyes are close-set tall black pills near the bridge with wide clean cheeks (wide-spaced round dots read as Lego); mouths are filled crescents or a deep narrow U, never a thin uniform tube. The renderer animates them the Roblox way, by swapping decals: blinks swap in a closed lid, talking swaps in a half-open / open mouth per syllable.
+
+| Face ID | Classic Decal Name | Visual Geometry on the Roblox Head Mesh | Individual Asset |
 | --- | --- | --- | --- |
-| `smile` | **Default Smile `:) `** | Two vertical black oval ink eyes with top-right catchlight + simple curved smile arc | [`face_smile.png`](../assets/library/faces/face_smile.png) |
-| `deadpan` | **Chill `-_-`** | Flat horizontal line eyes + short flat mouth line for deadpan silence | [`face_deadpan.png`](../assets/library/faces/face_deadpan.png) |
-| `smirk` | **Check It** | One angled eyebrow + confident sideways smirk | [`face_smirk.png`](../assets/library/faces/face_smirk.png) |
-| `grin` | **Winning Smile / Grin `:D`** | Oval ink eyes + open D-shaped mouth with white top teeth bar and pink tongue | [`face_grin.png`](../assets/library/faces/face_grin.png) |
-| `shocked` | **Shocked `O_O`** | Wide white sclera rings with tiny black pupils + upturned brows + open gasp mouth | [`face_shocked.png`](../assets/library/faces/face_shocked.png) |
-| `tears` | **Waterfall Tears `T_T`** | Worried brows + streaming cyan tear bands down both cheeks + wailing mouth | [`face_tears.png`](../assets/library/faces/face_tears.png) |
-| `angry` | **Bloxxer `>_<`** | V-angled scowling eyebrows + downturned frown | [`face_angry.png`](../assets/library/faces/face_angry.png) |
-| `dizzy` | **KO Dizzy `X_X`** | Crossed `X_X` knockout eyes + stunned flat mouth | [`face_dizzy.png`](../assets/library/faces/face_dizzy.png) |
+| `smile` | **Smile `:)`** | Two tall close-set black pill eyes + deep narrow U smile | [`face_smile.png`](../assets/library/faces/face_smile.png) |
+| `grin` | **Winning Smile** | Big ringed eyes with catchlights, arched brows, wide white teeth crescent | [`face_grin.png`](../assets/library/faces/face_grin.png) |
+| `smirk` | **Check It** | Tilted pill eyes, one raised brow, lifted filled crescent smirk | [`face_smirk.png`](../assets/library/faces/face_smirk.png) |
+| `chill` | **Chill** | Half-lidded eyes under flat lids + wide filled crescent smile | [`face_chill.png`](../assets/library/faces/face_chill.png) |
+| `man_face` | **Man Face** | Heavy brows, white almond eyes with pupils, sideways smirk line and cheek dimples | [`face_man_face.png`](../assets/library/faces/face_man_face.png) |
+| `deadpan` | **Stare** | Tall pill eyes (side-eye lids when gazing) + flat thick bar mouth | [`face_deadpan.png`](../assets/library/faces/face_deadpan.png) |
+| `sleepy` | **Sleepy** | Heavy-lidded white eyes with low pupils + small yawn curve | (in-scene) |
+| `shocked` | **Shocked** | Tall eyes with under-eye lines, raised brows, bell-shaped open mouth with teeth | [`face_shocked.png`](../assets/library/faces/face_shocked.png) |
+| `tears` | **Crybaby** | Worried brows, tilted eyes, streaming blue tear bands + heavy frown | [`face_tears.png`](../assets/library/faces/face_tears.png) |
+| `angry` | **Meanie** | V scowl brows, round eyes, gritted mouth line with a white fang | [`face_angry.png`](../assets/library/faces/face_angry.png) |
+| `dizzy` | **Dizzy** | Big round mismatched eyes with white glints + wobbly mouth | [`face_dizzy.png`](../assets/library/faces/face_dizzy.png) |
 
 ## 3. Classic Roblox Gear & Outfit Prompt Tokens
 
@@ -37,4 +42,4 @@ All visual assets in this catalog are pre-rendered in [`assets/library/`](../ass
 - **Classic Linked Sword (`经典十字剑`)**: `classic metallic grey Roblox Linked Sword with blue hilt and yellow crossguard`
 - **Plain Red Baseball Cap (`纯色红棒球帽`)**: `plain bright-red unbranded sport baseball cap with curved front brim sitting cleanly on the 1:1 barrel head (zero trademark logos)`
 - **Builder's Club Hard Hat (`建造者安全帽`)**: `classic bright-yellow ribbed Builder's Club construction hard hat`
-- **Classic 3D Hoodie (`3D抽绳卫衣`)**: `2x2x1 Roblox torso hoodie with 3D raised hood collar, two white cylindrical drawstrings on chest, kangaroo pocket, and wrist cuffs`
+- **Classic Hoodie Shirt (`经典卫衣贴图`)**: `classic Roblox Shirt texture printed flush on the 2x2x1 torso and 1x2x1 arm blocks: low hood collar behind the neck, two printed white drawstrings, printed kangaroo pocket and ribbed hem, painted wrist cuffs (no extra bricks on the chest)`
