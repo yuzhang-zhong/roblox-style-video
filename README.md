@@ -51,7 +51,7 @@ Twelve classic blocky story formats are built in, from Obby runs and Brookhaven 
   <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="134" alt="Red Light Freeze 9:16 animated preview" /></a>
 </p>
 
-**1–2 minute director shorts** (`scripts/director.mjs` from a plain-text script; every frame animated): [The Last Subway Seat](examples/director-subway-seat-war/) (80 s, 33 shots) and [The Last Cake](examples/director-last-cake/) (45 s, free-form set, props and outfits).
+**1–2 minute director shorts** (`scripts/director.mjs` from a plain-text script; every frame animated): [The Last Subway Seat](examples/director-subway-seat-war/) (80 s, 33 shots) and [The Last Cake](examples/director-last-cake/) (45 s, free-form set, props and outfits). [Pick Your Quality](examples/promo-quality-select/) is a 57-second promo for `--quality` and `--style`, cut from the same shots rendered at every setting.
 
 <p align="center">
   <a href="examples/director-subway-seat-war/assets/the_last_subway_seat.mp4"><img src="examples/director-subway-seat-war/assets/the_last_subway_seat.gif" width="180" alt="The Last Subway Seat 80-second director short" /></a>

@@ -51,7 +51,7 @@
   <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="134" alt="Red Light Freeze 9:16 animated preview" /></a>
 </p>
 
-**1–2 分钟导演短片**（`scripts/director.mjs` 读纯文本剧本自动导演，逐帧动画）：[地铁最后一个座位](examples/director-subway-seat-war/)（80 秒、33 镜）与[最后一块蛋糕](examples/director-last-cake/)（45 秒，场景、道具、造型全部自由搭建）。
+**1–2 分钟导演短片**（`scripts/director.mjs` 读纯文本剧本自动导演，逐帧动画）：[地铁最后一个座位](examples/director-subway-seat-war/)（80 秒、33 镜）与[最后一块蛋糕](examples/director-last-cake/)（45 秒，场景、道具、造型全部自由搭建）。[画质，你来选](examples/promo-quality-select/)是一支 57 秒的可选画质宣传片：同一组镜头按每档 `--quality` 和 `--style` 渲染后剪在一起。
 
 <p align="center">
   <a href="examples/director-subway-seat-war/assets/the_last_subway_seat.mp4"><img src="examples/director-subway-seat-war/assets/the_last_subway_seat.gif" width="180" alt="地铁最后一个座位 80 秒导演短片" /></a>

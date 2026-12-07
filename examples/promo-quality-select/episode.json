@@ -1,0 +1,1201 @@
+{
+  "slug": "pick_your_quality",
+  "titleZh": "画质，你来选",
+  "titleEn": "Pick Your Quality",
+  "tone": "comedy",
+  "quality": "standard",
+  "fps": 24,
+  "captions": "zh+en",
+  "hookText": {
+    "zh": "同一个剧本，画质随你选",
+    "en": "One script, any quality you want"
+  },
+  "look": {
+    "grade": "pop",
+    "vignette": 0.16
+  },
+  "audio": {
+    "mood": "comedy"
+  },
+  "durationSeconds": 53.83,
+  "rig": "r6",
+  "backdrop": "studio",
+  "cast": [
+    {
+      "id": "bacon",
+      "theme3d": "bacon",
+      "name": "Bacon",
+      "face": "grin",
+      "colors": {
+        "hat": "cap_navy"
+      },
+      "holds": "clapper"
+    },
+    {
+      "id": "noob",
+      "theme3d": "noob",
+      "name": "Noob",
+      "face": "smile"
+    }
+  ],
+  "assets": {
+    "camera_rig": {
+      "description": "film camera",
+      "descriptionZh": "摄影机",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "size": [
+            0.06,
+            1.05
+          ],
+          "material": "metal",
+          "color": "silver"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.36,
+            0.26,
+            0.42
+          ],
+          "at": [
+            0,
+            1.18,
+            0
+          ],
+          "color": "black",
+          "material": "matte"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.17,
+            0.17,
+            0.14
+          ],
+          "at": [
+            0,
+            1.18,
+            0.27
+          ],
+          "color": "#334155",
+          "material": "glossy"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.1,
+            0.05,
+            0.02
+          ],
+          "at": [
+            0.1,
+            1.34,
+            0.15
+          ],
+          "color": "red",
+          "material": "glow"
+        }
+      ]
+    },
+    "light": {
+      "description": "studio light",
+      "descriptionZh": "补光灯",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "size": [
+            0.05,
+            1.5
+          ],
+          "material": "metal",
+          "color": "silver"
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.4,
+            0.04
+          ],
+          "material": "metal",
+          "color": "silver"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.5,
+            0.36,
+            0.1
+          ],
+          "at": [
+            0,
+            1.62,
+            0
+          ],
+          "color": "white",
+          "material": "glow"
+        }
+      ]
+    },
+    "monitor": {
+      "description": "monitor",
+      "descriptionZh": "监视器",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            1.1,
+            0.66,
+            0.06
+          ],
+          "color": "black",
+          "material": "matte"
+        },
+        {
+          "shape": "box",
+          "size": [
+            1,
+            0.56,
+            0.01
+          ],
+          "at": [
+            0,
+            0,
+            0.035
+          ],
+          "material": "neon",
+          "color": "cyan"
+        }
+      ]
+    },
+    "clapper": {
+      "description": "clapperboard",
+      "descriptionZh": "场记板",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            0.3,
+            0.22,
+            0.03
+          ],
+          "color": "black",
+          "material": "matte"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.32,
+            0.06,
+            0.035
+          ],
+          "at": [
+            0,
+            0.14,
+            0
+          ],
+          "color": "white",
+          "pattern": "stripes"
+        }
+      ]
+    },
+    "chair": {
+      "description": "director chair",
+      "descriptionZh": "导演椅",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            0.5,
+            0.06,
+            0.45
+          ],
+          "at": [
+            0,
+            0.48,
+            0
+          ],
+          "color": "red",
+          "material": "fabric"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.5,
+            0.3,
+            0.04
+          ],
+          "at": [
+            0,
+            0.8,
+            -0.2
+          ],
+          "color": "red",
+          "material": "fabric"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.05,
+            0.48,
+            0.05
+          ],
+          "at": [
+            -0.22,
+            0,
+            0.18
+          ],
+          "material": "wood"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.05,
+            0.48,
+            0.05
+          ],
+          "at": [
+            0.22,
+            0,
+            0.18
+          ],
+          "material": "wood"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.05,
+            0.95,
+            0.05
+          ],
+          "at": [
+            -0.22,
+            0,
+            -0.2
+          ],
+          "material": "wood"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.05,
+            0.95,
+            0.05
+          ],
+          "at": [
+            0.22,
+            0,
+            -0.2
+          ],
+          "material": "wood"
+        }
+      ]
+    },
+    "sign": {
+      "description": "quality neon",
+      "descriptionZh": "画质霓虹灯",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            1.3,
+            0.3,
+            0.04
+          ],
+          "material": "neon",
+          "color": "hotpink"
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.4,
+            0.38,
+            0.02
+          ],
+          "at": [
+            0,
+            0,
+            -0.03
+          ],
+          "color": "#1e1b4b"
+        }
+      ]
+    }
+  },
+  "backdrops": {
+    "studio": {
+      "base": "none",
+      "sky": [
+        "#c7d2fe",
+        "#eef2ff"
+      ],
+      "floor": {
+        "style": "studio_grid",
+        "colors": [
+          "#e2e8f0",
+          "#cbd5e1"
+        ]
+      },
+      "wall": {
+        "color": "#e0e7ff",
+        "pattern": "stripes",
+        "color2": "#c7d2fe",
+        "patternScale": 0.3
+      },
+      "parts": [
+        {
+          "asset": "monitor",
+          "pos": [
+            0.95,
+            1.2,
+            -1.1
+          ]
+        },
+        {
+          "asset": "sign",
+          "pos": [
+            -0.65,
+            2,
+            -1.1
+          ]
+        },
+        {
+          "asset": "light",
+          "pos": [
+            -1.45,
+            0,
+            -0.85
+          ]
+        },
+        {
+          "asset": "camera_rig",
+          "pos": [
+            1.45,
+            0,
+            -0.35
+          ],
+          "id": "camera"
+        },
+        {
+          "asset": "chair",
+          "pos": [
+            -1.25,
+            0,
+            -0.25
+          ],
+          "id": "chair",
+          "seat": true
+        }
+      ]
+    }
+  },
+  "stageTargets": [],
+  "shots": [
+    {
+      "id": "shot_01",
+      "scene": 1,
+      "beat": "establish",
+      "role": "Establish / 建立镜头",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 3.4,
+      "camera": {
+        "size": "ws",
+        "move": "crane_down",
+        "lens": 24,
+        "intensity": 0.8
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "smile",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "actionEn": "studio (On set) is introduced with Bacon, Noob in place",
+      "actionZh": "交代「片场」与Bacon、Noob的站位",
+      "music": {
+        "energy": 0.55
+      },
+      "titleCard": {
+        "zh": "片场",
+        "en": "On set"
+      },
+      "cameraEn": "wide shot, eye-level, 24mm lens, crane down into the scene",
+      "cameraZh": "远景/全景，平视，24mm，升降机下降入场",
+      "beatIntent": "studio (On set) is introduced with Bacon, Noob in place",
+      "beatIntentZh": "交代「片场」与Bacon、Noob的站位",
+      "audienceRead": "Where we are and who is here",
+      "audienceReadZh": "交代地点与在场人物",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "the scene opens",
+        "reactionCauseZh": "场景开场"
+      }
+    },
+    {
+      "id": "shot_02",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 4.4,
+      "camera": {
+        "size": "cu",
+        "subject": "bacon",
+        "side": "left",
+        "move": "zoom_punch",
+        "intensity": 0.7,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "smile",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "bacon",
+          "zh": "各就各位！先来一条草稿版！",
+          "en": "Places! Draft take first!",
+          "emotion": "excited"
+        }
+      ],
+      "actionEn": "Bacon bounces on the spot, arms lifting, eyes locked on Noob, delivering \"Places! Draft take first!\"",
+      "actionZh": "Bacon原地小跳、双臂抬起，紧盯Noob，说出「各就各位！先来一条草稿版！」",
+      "beatIntent": "Bacon says \"Places! Draft take first!\" (excited)",
+      "audienceRead": "Bacon is excited",
+      "cameraEn": "close-up, eye-level, 60mm lens, snap zoom punch-in, subtle handheld drift",
+      "cameraZh": "近景特写，平视，60mm，急推变焦（喜剧冲击），轻微手持晃动",
+      "beatIntentZh": "Bacon说「各就各位！先来一条草稿版！」",
+      "audienceReadZh": "Bacon（excited）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "studio (On set) is introduced with Bacon, Noob in place",
+        "reactionCauseZh": "交代「片场」与Bacon、Noob的站位"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_03",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 3.88,
+      "camera": {
+        "size": "mcu",
+        "subject": "noob",
+        "side": "right",
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "smile",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "草稿？那我会不会很糊？",
+          "en": "Draft? Won't I look blurry?",
+          "emotion": "worried"
+        }
+      ],
+      "actionEn": "Noob faces Bacon (worried), delivering \"Draft? Won't I look blurry?\"",
+      "actionZh": "Noob面向Bacon，说出「草稿？那我会不会很糊？」",
+      "beatIntent": "Noob says \"Draft? Won't I look blurry?\" (worried)",
+      "audienceRead": "Noob is worried",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Noob说「草稿？那我会不会很糊？」",
+      "audienceReadZh": "Noob（worried）在说话",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Bacon says \"Places! Draft take first!\" (excited)",
+        "reactionCauseZh": "Bacon说「各就各位！先来一条草稿版！」"
+      },
+      "music": {
+        "energy": 0.45
+      }
+    },
+    {
+      "id": "shot_04",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 3.73,
+      "camera": {
+        "size": "mcu",
+        "subject": "bacon",
+        "ots": "noob",
+        "move": "static",
+        "handheld": 0.1
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "smile",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "bacon",
+          "zh": "草稿出片最快，先看走位",
+          "en": "Draft renders fastest, it's for blocking",
+          "emotion": "smug"
+        }
+      ],
+      "actionEn": "Bacon folds arms and tilts the head toward Noob, delivering \"Draft renders fastest, it's f…\"",
+      "actionZh": "Bacon双臂交叉、歪头看向Noob，说出「草稿出片最快，先看走位」",
+      "beatIntent": "Bacon says \"Draft renders fastest, it's for blocking\" (smug)",
+      "audienceRead": "Bacon is smug",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, locked-off static camera, over noob's shoulder, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，固定机位，越过noob肩膀，轻微手持晃动",
+      "beatIntentZh": "Bacon说「草稿出片最快，先看走位」",
+      "audienceReadZh": "Bacon（smug）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob says \"Draft? Won't I look blurry?\" (worried)",
+        "reactionCauseZh": "Noob说「草稿？那我会不会很糊？」"
+      },
+      "music": {
+        "energy": 0.5
+      }
+    },
+    {
+      "id": "shot_05",
+      "scene": 1,
+      "beat": "realize",
+      "role": "Quality ladder / 画质阶梯",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 13.5,
+      "camera": {
+        "size": "cu",
+        "subject": "noob",
+        "move": "push_in",
+        "intensity": 0.4,
+        "angle": "eye",
+        "lens": 50
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.12,
+          "pose": "idle",
+          "expression": "shocked",
+          "expressionTo": "grin",
+          "expressionAt": 0.2,
+          "brows": "raised",
+          "gaze": {
+            "horizontal": 0,
+            "vertical": 0
+          }
+        }
+      ],
+      "actionEn": "Noob faces the lens while the picture steps up draft -> standard -> high -> ultra",
+      "actionZh": "Noob正对镜头，画质从草稿一路升到超清",
+      "music": {
+        "energy": 0.75
+      },
+      "cameraEn": "close-up, eye-level, 60mm lens, slow dolly push-in",
+      "cameraZh": "近景特写，平视，60mm，缓慢推近",
+      "beatIntent": "Show the four quality profiles on the same shot",
+      "beatIntentZh": "同一个镜头展示四档画质",
+      "audienceRead": "Noob just figured it out",
+      "audienceReadZh": "Noob突然明白了",
+      "transitionIn": "cut",
+      "sfx": [
+        {
+          "cue": "whoosh",
+          "at": 0.05
+        },
+        {
+          "cue": "pop",
+          "at": 2.5
+        },
+        {
+          "cue": "pop",
+          "at": 5
+        },
+        {
+          "cue": "pop",
+          "at": 7.5
+        },
+        {
+          "cue": "sparkle",
+          "at": 10.5
+        }
+      ]
+    },
+    {
+      "id": "shot_06",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 3.48,
+      "camera": {
+        "size": "ms",
+        "subject": "noob",
+        "side": "left",
+        "move": "zoom_punch",
+        "intensity": 0.7,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "smirk",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "哇，我越来越清楚了！",
+          "en": "Whoa, I keep getting sharper!",
+          "emotion": "excited"
+        }
+      ],
+      "actionEn": "Noob bounces on the spot, arms lifting, eyes locked on Bacon, delivering \"Whoa, I keep getting sharper!\"",
+      "actionZh": "Noob原地小跳、双臂抬起，紧盯Bacon，说出「哇，我越来越清楚了！」",
+      "beatIntent": "Noob says \"Whoa, I keep getting sharper!\" (excited)",
+      "audienceRead": "Noob is excited",
+      "cameraEn": "medium shot, eye-level, 35mm lens, snap zoom punch-in, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，急推变焦（喜剧冲击），轻微手持晃动",
+      "beatIntentZh": "Noob说「哇，我越来越清楚了！」",
+      "audienceReadZh": "Noob（excited）在说话",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Noob freezes, realizing what Bacon says \"Draft renders fastest, … mea…",
+        "reactionCauseZh": "Noob愣住，意识到「Bacon说「草稿出片最快，先看走…」意味着什么"
+      },
+      "music": {
+        "energy": 0.64
+      },
+      "transitionIn": "cut"
+    },
+    {
+      "id": "shot_07",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 3.98,
+      "camera": {
+        "size": "mcu",
+        "subject": "bacon",
+        "side": "left",
+        "move": "static",
+        "intensity": 0.5,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "bacon",
+          "zh": "还能选清晰版，或者模糊版",
+          "en": "You can also pick clear or fuzzy",
+          "emotion": "happy"
+        }
+      ],
+      "actionEn": "Bacon gives a warm little nod toward Noob, delivering \"You can also pick clear or fu…\"",
+      "actionZh": "Bacon朝对方开心地点头，看向Noob，说出「还能选清晰版，或者模糊版」",
+      "beatIntent": "Bacon says \"You can also pick clear or fuzzy\" (happy)",
+      "audienceRead": "Bacon is happy",
+      "cameraEn": "medium close-up, eye-level, 45mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中近景，平视，45mm，固定机位，轻微手持晃动",
+      "beatIntentZh": "Bacon说「还能选清晰版，或者模糊版」",
+      "audienceReadZh": "Bacon（happy）在说话",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob says \"Whoa, I keep getting sharper!\" (excited)",
+        "reactionCauseZh": "Noob说「哇，我越来越清楚了！」"
+      },
+      "music": {
+        "energy": 0.72
+      }
+    },
+    {
+      "id": "shot_08",
+      "scene": 1,
+      "beat": "celebrate",
+      "role": "Clear vs fuzzy / 清晰版 vs 模糊版",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 8,
+      "camera": {
+        "size": "mws",
+        "subject": [
+          "bacon",
+          "noob"
+        ],
+        "angle": "low",
+        "move": "orbit_right",
+        "intensity": 0.5,
+        "lens": 32
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "cheer",
+          "expression": "grin",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "cheer",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "actionEn": "Bacon and Noob cheer while the frame wipes from the clear to the fuzzy finish",
+      "actionZh": "Bacon和Noob一起欢呼，画面从清晰版划到模糊版",
+      "sfx": [
+        {
+          "cue": "win",
+          "at": 0.1
+        },
+        {
+          "cue": "swoosh",
+          "at": 1.3
+        },
+        {
+          "cue": "swoosh",
+          "at": 5.7
+        }
+      ],
+      "music": {
+        "energy": 1
+      },
+      "cameraEn": "medium wide (cowboy) shot, low angle, 28mm lens, arc orbit right around the subject",
+      "cameraZh": "中远景，低角度仰拍，28mm，向右环绕主体",
+      "beatIntent": "Show --style clear vs fuzzy on the same shot",
+      "beatIntentZh": "同一个镜头对比清晰版与模糊版",
+      "audienceRead": "Noob won",
+      "audienceReadZh": "Noob赢了",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Bacon says \"You can also pick clear or fuzzy\" (happy)",
+        "reactionCauseZh": "Bacon说「还能选清晰版，或者模糊版」"
+      },
+      "transitionIn": "cut"
+    },
+    {
+      "id": "shot_09",
+      "scene": 1,
+      "beat": "line",
+      "role": "Dialogue / 台词",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 2.73,
+      "camera": {
+        "size": "cu",
+        "subject": "noob",
+        "side": "right",
+        "move": "zoom_punch",
+        "intensity": 0.7,
+        "handheld": 0.12
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "noob",
+          "zh": "那我两个都要！",
+          "en": "Then I'll take both!",
+          "emotion": "excited"
+        }
+      ],
+      "actionEn": "Noob bounces on the spot, arms lifting, eyes locked on Bacon, delivering \"Then I'll take both!\"",
+      "actionZh": "Noob原地小跳、双臂抬起，紧盯Bacon，说出「那我两个都要！」",
+      "beatIntent": "Noob says \"Then I'll take both!\" (excited)",
+      "audienceRead": "Noob is excited",
+      "cameraEn": "close-up, eye-level, 60mm lens, snap zoom punch-in, subtle handheld drift",
+      "cameraZh": "近景特写，平视，60mm，急推变焦（喜剧冲击），轻微手持晃动",
+      "beatIntentZh": "Noob说「那我两个都要！」",
+      "audienceReadZh": "Noob（excited）在说话",
+      "performance": {
+        "gazeTarget": "bacon",
+        "reactionCause": "Noob celebrates",
+        "reactionCauseZh": "Noob欢呼庆祝"
+      },
+      "music": {
+        "energy": 0.86
+      },
+      "transitionIn": "cut"
+    },
+    {
+      "id": "shot_10",
+      "scene": 1,
+      "beat": "button",
+      "role": "Button / 收尾梗",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 2.9,
+      "camera": {
+        "size": "ms",
+        "subject": "bacon",
+        "move": "static",
+        "handheld": 0.05
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "fist_pump",
+          "expression": "grin",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "idle",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "actionEn": "Bacon lands the final beat",
+      "actionZh": "Bacon抛出最后的梗",
+      "music": {
+        "energy": 0.3,
+        "cue": "stop"
+      },
+      "sfx": [
+        {
+          "cue": "pop",
+          "at": 0.15
+        }
+      ],
+      "cameraEn": "medium shot, eye-level, 35mm lens, locked-off static camera, subtle handheld drift",
+      "cameraZh": "中景，平视，35mm，固定机位，轻微手持晃动",
+      "beatIntent": "Bacon lands the final beat",
+      "beatIntentZh": "Bacon抛出最后的梗",
+      "audienceRead": "The final punchline lands",
+      "audienceReadZh": "最后的笑点落地",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Noob says \"Then I'll take both!\" (excited)",
+        "reactionCauseZh": "Noob说「那我两个都要！」"
+      }
+    },
+    {
+      "id": "shot_11",
+      "scene": 1,
+      "beat": "cta",
+      "role": "CTA / 结尾互动",
+      "backdrop": "studio",
+      "grade": "pop",
+      "durationSec": 3.83,
+      "camera": {
+        "size": "ws",
+        "subject": [
+          "bacon",
+          "noob"
+        ],
+        "move": "crane_up",
+        "intensity": 0.6
+      },
+      "actors": [
+        {
+          "castId": "bacon",
+          "pos": [
+            -0.62,
+            0,
+            0.08
+          ],
+          "yaw": 0.42,
+          "pose": "shrug",
+          "expression": "grin",
+          "brows": "left-up-right-down",
+          "gaze": {
+            "targetId": "noob"
+          }
+        },
+        {
+          "castId": "noob",
+          "pos": [
+            0.62,
+            0,
+            0
+          ],
+          "yaw": -0.42,
+          "pose": "wave",
+          "expression": "grin",
+          "gaze": {
+            "targetId": "bacon"
+          }
+        }
+      ],
+      "titleCard": {
+        "zh": "你想要哪种画质？评论区告诉我",
+        "en": "Which quality do you want? Tell me below",
+        "position": "center",
+        "sec": 2.4
+      },
+      "actionEn": "closing question to the audience",
+      "actionZh": "结尾向观众抛出问题",
+      "music": {
+        "energy": 0.5,
+        "cue": ""
+      },
+      "cameraEn": "wide shot, eye-level, 28mm lens, crane up and over",
+      "cameraZh": "远景/全景，平视，28mm，升降机上升",
+      "beatIntent": "closing question to the audience",
+      "beatIntentZh": "结尾向观众抛出问题",
+      "audienceRead": "Your turn: answer in the comments",
+      "audienceReadZh": "轮到你：评论区回答",
+      "performance": {
+        "gazeTarget": "noob",
+        "reactionCause": "Bacon lands the final beat",
+        "reactionCauseZh": "Bacon抛出最后的梗"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+# Promo: selectable picture quality (--quality draft|standard|high|ultra, --style clear|fuzzy)
+TITLE: 画质，你来选 / Pick Your Quality
+TONE: comedy  TARGET: 46  HOOK: cold_open  QUALITY: standard
+HOOKTEXT: 同一个剧本，画质随你选 / One script, any quality you want
+
+# A film studio built from primitive parts (no preset set needed)
+PROP camera_rig "摄影机 / film camera": cylinder 0.06x1.05 metal silver | box 0.36x0.26x0.42 @0,1.18,0 black matte | box 0.17x0.17x0.14 @0,1.18,0.27 #334155 glossy | box 0.1x0.05x0.02 @0.1,1.34,0.15 red glow
+PROP light "补光灯 / studio light": cylinder 0.05x1.5 metal silver | cylinder 0.4x0.04 metal silver | box 0.5x0.36x0.1 @0,1.62,0 white glow
+PROP monitor "监视器 / monitor": box 1.1x0.66x0.06 black matte | box 1.0x0.56x0.01 @0,0,0.035 neon cyan
+PROP clapper "场记板 / clapperboard": box 0.3x0.22x0.03 black matte | box 0.32x0.06x0.035 @0,0.14,0 white stripes
+PROP chair "导演椅 / director chair": box 0.5x0.06x0.45 @0,0.48,0 red fabric | box 0.5x0.3x0.04 @0,0.8,-0.2 red fabric | box 0.05x0.48x0.05 @-0.22,0,0.18 wood | box 0.05x0.48x0.05 @0.22,0,0.18 wood | box 0.05x0.95x0.05 @-0.22,0,-0.2 wood | box 0.05x0.95x0.05 @0.22,0,-0.2 wood
+PROP sign "画质霓虹灯 / quality neon": box 1.3x0.3x0.04 neon hotpink | box 1.4x0.38x0.02 @0,0,-0.03 #1e1b4b
+
+SET studio: base=none sky=#c7d2fe,#eef2ff floor=studio_grid:#e2e8f0,#cbd5e1 wall=#e0e7ff,#c7d2fe
+PLACE monitor @0.95,1.2,-1.1 set=studio
+PLACE sign @-0.65,2.0,-1.1 set=studio
+PLACE light @-1.45,0,-0.85 set=studio
+PLACE camera_rig @1.45,0,-0.35 id=camera set=studio
+PLACE chair @-1.25,0,-0.25 id=chair seat=true set=studio
+
+CAST: bacon=bacon:Bacon:grin:hat=cap_navy:hold=clapper, noob=noob:Noob:smile
+
+## SCENE studio | 片场 / On set | bacon:left noob:right
+[establish]
+bacon: 各就各位！先来一条草稿版！ / Places! Draft take first! (excited)
+noob: 草稿？那我会不会很糊？ / Draft? Won't I look blurry? (worried)
+bacon: 草稿出片最快，先看走位 / Draft renders fastest, it's for blocking (smug)
+[realize noob shocked]
+noob: 哇，我越来越清楚了！ / Whoa, I keep getting sharper! (excited)
+bacon: 还能选清晰版，或者模糊版 / You can also pick clear or fuzzy (happy)
+[celebrate noob]
+noob: 那我两个都要！ / Then I'll take both! (excited)
+[button bacon grin]
+[cta 你想要哪种画质？评论区告诉我 / Which quality do you want? Tell me below]
