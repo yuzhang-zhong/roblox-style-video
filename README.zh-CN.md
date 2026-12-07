@@ -116,7 +116,7 @@ node scripts/shot_compiler.mjs --spec out/seat-war/episode.json --engine kling -
 node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/seat-war/clips --out out/seat-war/final.mp4
 ```
 
-画质档位：`draft`（720p 草稿）、`standard` / `high`（1080×1920、24fps）。所有档位的角色和镜头都逐帧运动，不再“一帧一帧”，角色也不再有黑边。详见[镜头与剪辑指南](references/cinematography-and-editing.md)与 [80 秒示例](examples/director-subway-seat-war/)。
+画质档位：`draft`（720p 草稿）、`standard` / `high` / `ultra`（1080×1920、24fps，`high` 起边缘抗锯齿），并可选 `--style clear` 清晰版或 `--style fuzzy` 模糊版（更柔和、更像游戏实录）。所有档位的角色和镜头都逐帧运动，不再“一帧一帧”，角色也不再有黑边。详见[镜头与剪辑指南](references/cinematography-and-editing.md)与 [80 秒示例](examples/director-subway-seat-war/)。
 
 **自由道具、场景与造型。** 不必套用预设模板：道具用基础形状拼（尺寸、颜色、材质、花纹随意），场景自己搭（天空、地板、墙面，以及角色能走过去、能坐、能往上放东西的布景），角色衣服颜色、穿戴物和手持物随意设置，还能用 `[give]` / `[drop]` 拿起、放下道具，全部写在剧本里：
 

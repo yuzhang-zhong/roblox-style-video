@@ -946,6 +946,13 @@ export function inspectCinematicGrammar(spec = {}) {
   const total = durs.reduce((a, b) => a + b, 0) || Number(spec.durationSeconds) || 0;
   const id = (s, i) => s.id || `shot_${String(i + 1).padStart(2, "0")}`;
 
+  // Timing: durationSeconds is a target the renderer rescales every shot to.
+  const declared = Number(spec.durationSeconds) || 0;
+  const sumSec = durs.reduce((acc, d) => acc + d, 0);
+  if (declared > 0 && sumSec > 0 && Math.abs(declared - sumSec) > Math.max(0.5, sumSec * 0.02)) {
+    add("Timing / 时长", "WARN", `durationSeconds is ${declared}s but the shots add up to ${sumSec.toFixed(2)}s; the renderer rescales every shot to ${declared}s. Update or remove durationSeconds after editing shot durations.`, `durationSeconds 为 ${declared} 秒，但镜头时长合计 ${sumSec.toFixed(2)} 秒；渲染时会把每个镜头按比例缩放到 ${declared} 秒。改过镜头时长后请同步或删除 durationSeconds。`);
+  }
+
   // Hook
   const first = shots[0];
   const hookish = spec.hookText || first.titleCard || (first.dialogue && first.dialogue.length) || ["gag", "reveal", "standoff", "chase"].includes(first.beat) || /cold open|teaser|hook|黄金/i.test(first.role || "");

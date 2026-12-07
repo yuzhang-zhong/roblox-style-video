@@ -409,6 +409,60 @@ function compositeTransition(A, B, dst, W, H, type, p, scratch) {
  * @param opts.cameraAt   (shotIdx, phase, tSec) -> { cam, aimPoint }
  * @param opts.W, opts.H  render (plate) size
  */
+// ---------------------------------------------------------------------------------------
+// Render styles (--style clear | fuzzy)
+// ---------------------------------------------------------------------------------------
+
+/**
+ * Same geometry, props, camera and acting; only the finish differs. "fuzzy" is a 3x3 box blur
+ * at plate resolution (soft like captured Roblox gameplay), applied in the edit stage so one
+ * set of plates gives both looks without re-rendering.
+ */
+export const RENDER_STYLES = {
+  clear: { label: "Clear (sharp, promotional)", labelZh: "清晰版（宣传更清爽）" },
+  fuzzy: { label: "Fuzzy (soft, more faithful/restorative)", labelZh: "模糊版（更还原/柔和）" }
+};
+
+export function normalizeRenderStyle(value) {
+  const s = String(value || "clear").trim().toLowerCase();
+  return ["fuzzy", "blur", "soft", "mohu", "模糊", "模糊版", "柔和"].includes(s) ? "fuzzy" : "clear";
+}
+
+/** Separable box blur (radius r) of RGBA src into dst, using tmp as scratch. */
+function boxBlurInto(src, dst, tmp, W, H, r = 1) {
+  const inv = 1 / (2 * r + 1);
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      let R = 0, G = 0, B = 0, A = 0;
+      for (let k = -r; k <= r; k++) {
+        const i = (row + Math.min(W - 1, Math.max(0, x + k))) * 4;
+        R += src[i]; G += src[i + 1]; B += src[i + 2]; A += src[i + 3];
+      }
+      const o = (row + x) * 4;
+      tmp[o] = Math.round(R * inv); tmp[o + 1] = Math.round(G * inv); tmp[o + 2] = Math.round(B * inv); tmp[o + 3] = Math.round(A * inv);
+    }
+  }
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let R = 0, G = 0, B = 0, A = 0;
+      for (let k = -r; k <= r; k++) {
+        const i = (Math.min(H - 1, Math.max(0, y + k)) * W + x) * 4;
+        R += tmp[i]; G += tmp[i + 1]; B += tmp[i + 2]; A += tmp[i + 3];
+      }
+      const o = (y * W + x) * 4;
+      dst[o] = Math.round(R * inv); dst[o + 1] = Math.round(G * inv); dst[o + 2] = Math.round(B * inv); dst[o + 3] = Math.round(A * inv);
+    }
+  }
+  return dst;
+}
+
+/** Apply a render style to an RGBA buffer; "clear" returns the buffer itself. */
+export function applyRenderStyle(buf, w, h, style = "clear") {
+  if (normalizeRenderStyle(style) !== "fuzzy") return buf;
+  return boxBlurInto(buf, new Uint8Array(buf.length), new Uint8Array(buf.length), w, h, 1);
+}
+
 export function createFrameSource(opts) {
   const { timeline, spec, platePath, cameraAt, W, H } = opts;
   const cache = new Map();
@@ -492,7 +546,13 @@ export function createFrameSource(opts) {
     compositeTransition(A, B, out, W, H, f.type, f.p, S);
     return out;
   };
-  return { frameAt };
+  const style = normalizeRenderStyle(opts.style || spec.style || look.style);
+  if (style === "fuzzy") {
+    const soft = new Uint8Array(W * H * 4);
+    const tmp = new Uint8Array(W * H * 4);
+    return { style, frameAt: (T) => boxBlurInto(frameAt(T), soft, tmp, W, H, 1) };
+  }
+  return { style, frameAt };
 }
 
 // ---------------------------------------------------------------------------------------

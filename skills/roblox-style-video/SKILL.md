@@ -86,6 +86,8 @@ node scripts/drift_check.mjs --pack ./my-episode/episode.json --out ./my-episode
 # 3a. Local render: draft for timing, then standard/high for delivery (parallel workers, resumable)
 node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/draft --quality draft
 node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/assets --quality high
+#     picture quality: --quality draft|standard|high|ultra (720p -> 1080p, AA from high), finish: --style clear|fuzzy
+#     (fuzzy = soft, captured-gameplay look; same shots, applied while editing so --keep-tmp plates are reused)
 # 3b. Or external I2V: per-shot prompts with engine camera vocabulary + clip plan, then assemble
 node scripts/shot_compiler.mjs --spec ./my-episode/episode.json --engine kling --lang zh-en --out ./my-episode/prompts_kling.md
 node scripts/assemble_clips.mjs --spec ./my-episode/episode.json --clips ./my-episode/clips --out ./my-episode/final.mp4

@@ -41,8 +41,23 @@ import {
   encodeEpisode,
   hasFfmpeg,
   makePreviewGif,
-  resolveQualityProfile
+  resolveQualityProfile,
+  RENDER_STYLES,
+  normalizeRenderStyle,
+  applyRenderStyle
 } from "./edit_pipeline.mjs";
+
+export { RENDER_STYLES, normalizeRenderStyle, applyRenderStyle };
+
+// --style clear | fuzzy for the built-in showcase renders (episodes apply it in the edit stage).
+let ACTIVE_RENDER_STYLE = "clear";
+export function setRenderStyle(value) {
+  ACTIVE_RENDER_STYLE = normalizeRenderStyle(value);
+  return ACTIVE_RENDER_STYLE;
+}
+export function getRenderStyle() {
+  return ACTIVE_RENDER_STYLE;
+}
 import { GESTURES, perform, speakingWindows } from "./acting.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -2989,7 +3004,7 @@ export function renderRawPanelSet(tmpDir, force = false, shardIdx = 0, shardCoun
     if (myTask % shardCount !== shardIdx) return;
     const outPath = path.join(tmpDir, name);
     if (!force && fs.existsSync(outPath) && fs.statSync(outPath).size > 1000) return;
-    const buf = computeFn();
+    const buf = applyRenderStyle(computeFn(), w, h, ACTIVE_RENDER_STYLE);
     fs.writeFileSync(outPath, encodePNG(w, h, buf));
   };
 
@@ -4607,7 +4622,12 @@ function syncPlateManifest(tmpRoot, prefix, specData, timeline, profile, extraDi
   } catch {
     prev = {};
   }
-  const { shots: _ignored, ...globalSpec } = specData;
+  // The render style is an edit-stage finish, so switching it reuses kept plates.
+  const { shots: _ignored, style: _style, ...globalSpec } = specData;
+  if (globalSpec.look && globalSpec.look.style !== undefined) {
+    const { style: _lookStyle, ...look } = globalSpec.look;
+    globalSpec.look = look;
+  }
   const globalKey = JSON.stringify({ v: PLATE_RENDERER_VERSION, W: profile.renderW, H: profile.renderH, steps: profile.maxSteps, aa: profile.aa, adaptive: profile.adaptive, spec: globalSpec });
   const globalSig = crypto.createHash("sha1").update(globalKey).digest("hex");
   const next = { version: PLATE_RENDERER_VERSION, global: globalSig, shots: {} };
@@ -4804,6 +4824,10 @@ Episode options:
   --render-fps <n>   faster blocking preview: animate characters at n fps (e.g. 12 = on twos);
                      the camera still moves on every frame
   --resolution <r>   720p | 1080p | 1440p delivery override
+  --style <s>        clear | fuzzy   (default: spec.style or clear)
+                     clear  sharp, promotional finish
+                     fuzzy  soft, closer to captured Roblox gameplay (same shots, props, camera;
+                            applied while editing, so kept plates are reused)
   --workers <n>      parallel render processes (default: CPU cores - 1, max 8)
   --music <file>     mix an external music bed (looped, ducked by loudness normalization)
   --no-gif           skip the preview GIF
@@ -4822,6 +4846,7 @@ Episode options:
   const force = process.argv.includes("--force");
   const shardArg = getArg("--shard");
   const overrides = profileOverridesFromArgv(process.argv);
+  setRenderStyle(getArg("--style") || "clear");
 
   // Mode 1: Direct Custom Episode 3D Video Render (--spec <episode.json> --out-dir <dir>)
   if (specArg) {
@@ -4988,11 +5013,12 @@ Episode options:
       W: profile.renderW,
       H: profile.renderH,
       platePath: (s, k) => path.join(tmpRoot, plateName(slug, s, k)),
-      cameraAt
+      cameraAt,
+      style: getArg("--style") || specData.style || (specData.look && specData.look.style)
     });
     const mp4Path = path.join(outDir, `${slug}.mp4`);
     const musicArg = getArg("--music") || (specData.audio && specData.audio.music ? path.resolve(path.dirname(absSpec), specData.audio.music) : null);
-    console.log(`Editing ${Math.round(timeline.totalSec * profile.fps)} frames -> ${mp4Path}`);
+    console.log(`Editing ${Math.round(timeline.totalSec * profile.fps)} frames -> ${mp4Path} [style ${frameSource.style}]`);
     await encodeEpisode({
       frameSource,
       timeline,
@@ -5039,7 +5065,7 @@ Episode options:
   await Promise.all(
     Array.from({ length: workers }, (_, i) => {
       return new Promise((resolve, reject) => {
-        const args = [process.argv[1], "--raw-dir", rawDir, "--shard", `${i}/${workers}`];
+        const args = [process.argv[1], "--raw-dir", rawDir, "--shard", `${i}/${workers}`, "--style", ACTIVE_RENDER_STYLE];
         if (force) args.push("--force");
         if (shotsOnly) args.push("--shots-only");
         if (onlyPrefixes) args.push("--only", onlyPrefixes.join(","));

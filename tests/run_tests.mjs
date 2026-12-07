@@ -14,7 +14,7 @@ import { auditLocalDiscovery } from "../scripts/discovery_audit.mjs";
 import { normalizeRelativePath } from "../scripts/sync_skill_bundle.mjs";
 import { parseScreenplay, directStory } from "../scripts/director.mjs";
 import { solveCinematicCamera, projectPoint, SHOT_SIZES } from "../scripts/cinema_rig.mjs";
-import { wrapText, buildEditTimeline, buildAssSubtitles, resolveQualityProfile, readingSeconds } from "../scripts/edit_pipeline.mjs";
+import { wrapText, buildEditTimeline, buildAssSubtitles, resolveQualityProfile, readingSeconds, normalizeRenderStyle, applyRenderStyle, createFrameSource } from "../scripts/edit_pipeline.mjs";
 import { planEngineClips } from "../scripts/shot_compiler.mjs";
 import { planAssembly, buildAssemblyCommand } from "../scripts/assemble_clips.mjs";
 import { inspectCinematicGrammar } from "../scripts/drift_check.mjs";
@@ -771,4 +771,33 @@ test("acting layer: speakers gesture and lip-sync, listeners nod, gestures move 
     worst = Math.max(worst, Math.abs(dc - evalFlatDistance(flat, p).d));
   }
   assert.ok(worst < 1e-4, `gpu flattening drifts by ${worst}`);
+});
+
+test("render styles: clear keeps plates sharp, fuzzy softens them in the edit stage", () => {
+  assert.equal(normalizeRenderStyle(), "clear");
+  assert.equal(normalizeRenderStyle("Fuzzy"), "fuzzy");
+  assert.equal(normalizeRenderStyle("模糊版"), "fuzzy");
+  assert.equal(normalizeRenderStyle("sharp"), "clear");
+  // A hard black/white edge: clear is untouched, fuzzy spreads it over the 3x3 neighbourhood.
+  const W = 6, H = 4, px = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px.fill(x < 3 ? 0 : 255, (y * W + x) * 4, (y * W + x) * 4 + 4);
+  assert.equal(applyRenderStyle(px, W, H, "clear"), px);
+  const soft = applyRenderStyle(px, W, H, "fuzzy");
+  assert.equal(soft[(1 * W + 2) * 4], 85, "dark side of the edge lifts");
+  assert.equal(soft[(1 * W + 3) * 4], 170, "light side of the edge darkens");
+  assert.equal(soft[(1 * W + 0) * 4], 0, "flat areas stay flat");
+  // The frame source picks the style up from the spec and reports it.
+  const timeline = buildEditTimeline({ shots: [{ durationSec: 1 }] }, [1], resolveQualityProfile({ quality: "draft" }));
+  const src = (style) => createFrameSource({ timeline, spec: { shots: [{}], look: { vignette: 0, style } }, W, H, platePath: () => "", cameraAt: () => ({}) });
+  assert.equal(src(undefined).style, "clear");
+  assert.equal(src("fuzzy").style, "fuzzy");
+});
+
+test("cinematic grammar warns when durationSeconds no longer matches the shots", () => {
+  const shot = (sec, size) => ({ durationSec: sec, camera: { size, subject: "a", move: "push_in" } });
+  const spec = { hookText: "hook", durationSeconds: 6, shots: [shot(2, "ws"), shot(2, "cu"), shot(14, "ms")] };
+  const timing = (sp) => inspectCinematicGrammar(sp).checks.find((c) => c.gate.startsWith("Timing"));
+  assert.equal(timing(spec).status, "WARN");
+  assert.equal(timing({ ...spec, durationSeconds: 18 }), undefined);
+  assert.equal(timing({ ...spec, durationSeconds: undefined }), undefined);
 });
