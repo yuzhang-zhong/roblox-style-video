@@ -1163,18 +1163,55 @@ def clear_scene():
     _IMG_CACHE.clear()
 
 
-def setup_render_engine(samples=16):
+def normalize_style(value):
+    s = str(value or "clear").lower()
+    return "fuzzy" if s in ("fuzzy", "blur", "soft", "模糊", "模糊版") else "clear"
+
+
+def apply_render_style(scene, style):
+    style = normalize_style(style)
+    # Presentation-only: keeps geometry/camera/pose/material elements identical.
+    try:
+        scene.render.use_compositing = True
+        # Blender 4.x/5.x compositor nodes
+        scene.use_nodes = True
+        nt = scene.node_tree
+        nt.nodes.clear()
+        rl = nt.nodes.new("CompositorNodeRLayers")
+        comp = nt.nodes.new("CompositorNodeComposite")
+        if style == "fuzzy":
+            blur = nt.nodes.new("CompositorNodeBlur")
+            blur.filter_type = "GAUSS"
+            blur.size_x = 2
+            blur.size_y = 2
+            blur.use_relative = False
+            nt.links.new(rl.outputs.get("Image") or rl.outputs[0], blur.inputs.get("Image") or blur.inputs[0])
+            nt.links.new(blur.outputs.get("Image") or blur.outputs[0], comp.inputs.get("Image") or comp.inputs[0])
+        else:
+            nt.links.new(rl.outputs.get("Image") or rl.outputs[0], comp.inputs.get("Image") or comp.inputs[0])
+    except Exception:
+        # Safe fallback: keep default render path if compositor API differs.
+        pass
+    return style
+
+
+def setup_render_engine(samples=16, style="clear"):
     scene = bpy.context.scene
     avail = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
     engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in avail else ("BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in avail else avail[0])
     scene.render.engine = engine
+    style = normalize_style(style)
+    eff_samples = max(4, int(samples))
+    if style == "fuzzy":
+        eff_samples = max(4, min(eff_samples, 8))
     if hasattr(scene, "eevee"):
         if hasattr(scene.eevee, "taa_render_samples"):
-            scene.eevee.taa_render_samples = samples
+            scene.eevee.taa_render_samples = eff_samples
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"
+    apply_render_style(scene, style)
     return scene
 
 
@@ -1621,12 +1658,14 @@ def main():
     ap.add_argument("--shots-only", action="store_true")
     ap.add_argument("--samples", type=int, default=16)
     ap.add_argument("--res-scale", type=float, default=1.0)
+    ap.add_argument("--style", default="clear")
     args = ap.parse_args(argv)
+    args.style = normalize_style(args.style)
 
     if args.spec or args.mode == "spec":
-        render_episode_spec(args.spec, args.raw_dir, args.out_dir, shots_only=args.shots_only, samples=args.samples)
+        render_episode_spec(args.spec, args.raw_dir, args.out_dir, shots_only=args.shots_only, samples=args.samples, style=args.style)
     else:
-        render_showcase(args.raw_dir, res_scale=args.res_scale, samples=args.samples)
+        render_showcase(args.raw_dir, res_scale=args.res_scale, samples=args.samples, style=args.style)
     print("BLENDER_RENDER_DONE")
 
 

@@ -49,6 +49,30 @@ const ENGINE_PROFILES = {
   runway: { nativeClipSeconds: 5.0, label: "Runway Gen-4 I2V (5s native -> trim to beat)" }
 };
 
+export const PROMPT_PROFILES = {
+  compact: { label: "Compact (weak-model friendly, algorithmic dedupe)" },
+  full: { label: "Full (verbose)" }
+};
+
+function normalizePromptProfile(value) {
+  const v = String(value || "compact").toLowerCase();
+  return PROMPT_PROFILES[v] ? v : "compact";
+}
+
+function compactWorldTailEn(rig, envEn) {
+  const rigCore =
+    rig === "r15"
+      ? "R15 segmented blocky rig (hinged elbows/knees, no noodle bend)"
+      : "Canonical Roblox 2x2x1 torso, 1x2x1 unsegmented block limbs, Motor6D hinges";
+  return `${rigCore}, 1:1 studless barrel head, flat 2D decal face, fingerless clawless 1x2x1 block hands, smooth studless parts, unbranded triangle emblem only. ${envEn || "SmoothPlastic/Wood/Concrete studio surfaces, no Lego studs."}`;
+}
+
+function compactWorldTailZh(rig, envZh) {
+  const rigCore =
+    rig === "r15" ? "R15分段方块骨架（肘膝机械铰链，无面条弯曲）" : "标准Roblox 2x2x1躯干+1x2x1方块四肢，Motor6D铰链";
+  return `${rigCore}，1:1无钉桶形头，纯平2D贴图脸，无指无爪1x2x1方块手，表面无乐高凸点，仅无品牌三角徽标。${envZh || "SmoothPlastic/木板/混凝土表面，无乐高凸点。"}`;
+}
+
 export const TEMPLATES = {
   "daily-meltdown": {
     titleZh: "周一早八闹钟破防记",
@@ -766,6 +790,7 @@ Options:
   --template <id>    Built-in template: ${Object.keys(TEMPLATES).join(" | ")} (default: daily-meltdown)
   --duration <sec>   Target duration: 15 | 30 | 45 (default: 15; 30s/45s expand into 8/12 UNIQUE beats)
   --engine <id>      Target engine: local3d | kling | seedance | hailuo | wan | sora | runway (default: local3d)
+  --prompt-profile   compact | full (default: compact). Compact = shorter/deduped prompts for weaker models (algorithmic, no extra guard text).
   --rig <id>         Override rig: chibi-blocky | r6 | r15
   --loop             Emit explicit last-frame prompts and loop Shot N back to Shot 1 Start-Frame
   --aspect <ratio>   Aspect ratio: 9:16 | 16:9 | 1:1 (default: 9:16)
@@ -800,6 +825,7 @@ export function parseArgs(argv) {
     topic: "",
     out: "",
     lang: "en",
+    promptProfile: "compact",
     json: false,
     help: false
   };
@@ -818,6 +844,7 @@ export function parseArgs(argv) {
       opts.duration = Number(argv[++i]);
       opts.durationExplicit = true;
     } else if (arg === "--engine" && argv[i + 1]) opts.engine = argv[++i].toLowerCase();
+    else if (arg === "--prompt-profile" && argv[i + 1]) opts.promptProfile = argv[++i].toLowerCase();
     else if (arg === "--rig" && argv[i + 1]) opts.rig = argv[++i].toLowerCase();
     else if (arg === "--aspect" && argv[i + 1]) opts.aspect = argv[++i];
     else if (arg === "--topic" && argv[i + 1]) opts.topic = argv[++i];
@@ -1021,10 +1048,11 @@ function composeActingDirectives(shot = {}) {
   return { leadPrefixEn, leadPrefixZh };
 }
 
-function formatEnginePrompt(shot, subjectEn, subjectZh, envEn, envZh, engine, aspect, rig, isLoopFinal, shot1StartEn, shot1StartZh) {
+function formatEnginePrompt(shot, subjectEn, subjectZh, envEn, envZh, engine, aspect, rig, isLoopFinal, shot1StartEn, shot1StartZh, promptProfile = "compact") {
   const { leadPrefixEn, leadPrefixZh } = composeActingDirectives(shot);
   const actEn = leadPrefixEn ? `${leadPrefixEn} ` : "";
   const actZh = leadPrefixZh ? `${leadPrefixZh}` : "";
+  const compact = normalizePromptProfile(promptProfile) === "compact";
 
   const rigTailEn =
     rig === "r15"
@@ -1033,14 +1061,18 @@ function formatEnginePrompt(shot, subjectEn, subjectZh, envEn, envZh, engine, as
   const rigTailZh =
     rig === "r15"
       ? "Roblox R15分段刚性方块骨架（2x2x1躯干配并拢齐平1x2x1上下肢刚性方块，仅沿肘膝机械铰链折角转动、严禁面条弯曲，无指无爪平头方手）"
-      : "纯正Roblox 2x2x1长方体躯干配并拢齐平1x2x1无分段实心平头方柱四肢（仅肩髋Motor6D刚性转轴、零软体形变、无人类五指与乐高C型爪）";
+      : "纯正Roblox 2x2x1长方体躯干配并拢齐平1x2x1无分段实心平头方块四肢（仅肩髋Motor6D刚性转轴、零软体形变、无人类五指与乐高C型爪）";
 
-  const worldTailEn = `${rigTailEn}, 1:1 studless barrel-beveled cylindrical head with flat 2D screen-printed face decal, ${
-    envEn || "smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs) with detailed multi-part props"
-  }, unbranded geometric triangle emblems only.`;
-  const worldTailZh = `${rigTailZh}，1:1平滑无颗粒桶状圆角头配纯平2D印刷五官贴图，${
-    envZh || "平整无圆粒凸起的Roblox SmoothPlastic/木板/混凝土表面（严禁乐高地面凸点）与多部件精致道具"
-  }，无任何官方品牌商标。`;
+  const worldTailEn = compact
+    ? compactWorldTailEn(rig, envEn)
+    : `${rigTailEn}, 1:1 studless barrel-beveled cylindrical head with flat 2D screen-printed face decal, ${
+        envEn || "smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs) with detailed multi-part props"
+      }, unbranded geometric triangle emblems only.`;
+  const worldTailZh = compact
+    ? compactWorldTailZh(rig, envZh)
+    : `${rigTailZh}，1:1平滑无钉粒顶状圆角头像配纯平2D印刷五官贴图，${
+        envZh || "平整无圆粒凸起的Roblox SmoothPlastic/木板/混凝土地表面（严禁乐高地面凸点）与多部件精致道具"
+      }，无任何官方品牌商标。`;
 
   let i2vPromptEn = "";
   let i2vPromptZh = "";
@@ -1048,60 +1080,84 @@ function formatEnginePrompt(shot, subjectEn, subjectZh, envEn, envZh, engine, as
   // Prompt priority order: 1. Beat Moment & Gaze -> 2. Hand-Prop Interaction -> 3. Cast Anchor -> 4. Single Action & Camera -> 5. Geometry/World Guard
   switch (engine) {
     case "local3d":
-      i2vPromptEn = `[Local 3D Render · ${aspect}] ${actEn}Cast: ${subjectEn}. Single action: ${shot.actionEn}. Decal: ${shot.faceEn}. Camera: ${shot.cameraEn}. ${worldTailEn}`;
-      i2vPromptZh = `【本地3D直出渲染 · ${aspect}】${actZh}角色：${subjectZh}。单镜动作：${shot.actionZh}。贴图：${shot.faceZh}。运镜：${shot.cameraZh}。${worldTailZh}`;
+      i2vPromptEn = compact
+        ? `[Local3D ${aspect}] ${actEn}${subjectEn}. Action: ${shot.actionEn}. Face: ${shot.faceEn}. Camera: ${shot.cameraEn}. ${worldTailEn}`
+        : `[Local 3D Render · ${aspect}] ${actEn}Cast: ${subjectEn}. Single action: ${shot.actionEn}. Decal: ${shot.faceEn}. Camera: ${shot.cameraEn}. ${worldTailEn}`;
+      i2vPromptZh = compact
+        ? `【本地3D ${aspect}】${actZh}${subjectZh}。动作：${shot.actionZh}。贴图：${shot.faceZh}。运镜：${shot.cameraZh}。${worldTailZh}`
+        : `【本地3D直出渲染 · ${aspect}】${actZh}角色：${subjectZh}。单镜动作：${shot.actionZh}。贴图：${shot.faceZh}。运镜：${shot.cameraZh}。${worldTailZh}`;
       break;
     case "hailuo":
-      i2vPromptEn = `${shot.hailuoTag || "[Static shot]"} (${aspect} vertical, ${rig} rig) ${actEn}Featuring ${subjectEn}. Single action: ${shot.actionEn}, showing ${shot.faceEn}. Props docked flush to flat block hands. ${worldTailEn}`;
-      i2vPromptZh = `${shot.hailuoTag || "[Static shot]"}（${aspect}竖屏，${rig}骨架）${actZh}主体为${subjectZh}。单镜动作：${shot.actionZh}，面部呈现${shot.faceZh}。手持物与实心方手底面刚性吸附。${worldTailZh}`;
+      i2vPromptEn = compact
+        ? `${shot.hailuoTag || "[Static shot]"} (${aspect}, ${rig}) ${actEn}${subjectEn}. Action: ${shot.actionEn}. Face: ${shot.faceEn}. ${worldTailEn}`
+        : `${shot.hailuoTag || "[Static shot]"} (${aspect} vertical, ${rig} rig) ${actEn}Featuring ${subjectEn}. Single action: ${shot.actionEn}, showing ${shot.faceEn}. Props docked flush to flat block hands. ${worldTailEn}`;
+      i2vPromptZh = compact
+        ? `${shot.hailuoTag || "[Static shot]"}（${aspect}，${rig}）${actZh}${subjectZh}。动作：${shot.actionZh}。表情：${shot.faceZh}。${worldTailZh}`
+        : `${shot.hailuoTag || "[Static shot]"}（${aspect}竖屏，${rig}骨架）${actZh}主体为${subjectZh}。单镜动作：${shot.actionZh}，面部呈现${shot.faceZh}。手持物与实心方手底面刚性吸附。${worldTailZh}`;
       break;
     case "seedance":
-      i2vPromptEn = `[Seedance First+Last Frame I2V · ${aspect}] ${actEn}${shot.cameraEn}. ${subjectEn}. Single action: ${shot.actionEn} with crisp Motor6D timing; ${shot.faceEn}. ${worldTailEn}`;
-      i2vPromptZh = `【即梦/Seedance首尾帧I2V · ${aspect}】${actZh}${shot.cameraZh}。${subjectZh}。单镜动作：${shot.actionZh}，${shot.faceZh}。动作干脆有刚体节奏感，${worldTailZh}`;
+      i2vPromptEn = compact
+        ? `[Seedance I2V ${aspect}] ${actEn}${shot.cameraEn}. ${subjectEn}. Action: ${shot.actionEn}. Face: ${shot.faceEn}. ${worldTailEn}`
+        : `[Seedance First+Last Frame I2V · ${aspect}] ${actEn}${shot.cameraEn}. ${subjectEn}. Single action: ${shot.actionEn} with crisp Motor6D timing; ${shot.faceEn}. ${worldTailEn}`;
+      i2vPromptZh = compact
+        ? `【即梦/Seedance首尾帧 ${aspect}】${actZh}${shot.cameraZh}。${subjectZh}。动作：${shot.actionZh}。${shot.faceZh}。${worldTailZh}`
+        : `【即梦/Seedance首尾帧I2V · ${aspect}】${actZh}${shot.cameraZh}。${subjectZh}。单镜动作：${shot.actionZh}，${shot.faceZh}。动作干脆有刚体节奏感，${worldTailZh}`;
       break;
     case "wan":
-      i2vPromptEn = `${aspect} vertical 3D Roblox SmoothPlastic render. ${actEn}${shot.cameraEn}. Subject: ${subjectEn}. Single action: ${shot.actionEn}. Expression: ${shot.faceEn}. ${worldTailEn}`;
-      i2vPromptZh = `${aspect}竖屏3D纯正Roblox渲染。${actZh}${shot.cameraZh}。主体：${subjectZh}。单镜动作：${shot.actionZh}，${shot.faceZh}。${worldTailZh}`;
+      i2vPromptEn = compact
+        ? `${aspect} vertical Roblox render. ${actEn}${shot.cameraEn}. ${subjectEn}. Action: ${shot.actionEn}. Face: ${shot.faceEn}. ${worldTailEn}`
+        : `${aspect} vertical 3D Roblox SmoothPlastic render. ${actEn}${shot.cameraEn}. Subject: ${subjectEn}. Single action: ${shot.actionEn}. Expression: ${shot.faceEn}. ${worldTailEn}`;
+      i2vPromptZh = compact
+        ? `${aspect}竖屏Roblox渲染。${actZh}${shot.cameraZh}。${subjectZh}。动作：${shot.actionZh}。${shot.faceZh}。${worldTailZh}`
+        : `${aspect}竖屏3D纯正Roblox渲染。${actZh}${shot.cameraZh}。主体：${subjectZh}。单镜动作：${shot.actionZh}，${shot.faceZh}。${worldTailZh}`;
       break;
     case "sora":
-      i2vPromptEn = `Camera (${aspect}, 35mm macro lens): ${shot.cameraEn}. ${actEn}Subject (${rig}): ${subjectEn}. Action: ${shot.actionEn} while maintaining ${shot.faceEn}. Physics: Strict rigid-body Motor6D hinge rotation, zero soft-body limb deformation, props welded flush to flat block hands. ${worldTailEn}`;
-      i2vPromptZh = `机位与镜头（${aspect}，35mm微距镜头）：${shot.cameraZh}。${actZh}主体（${rig}）：${subjectZh}。单镜动作：${shot.actionZh}，保持${shot.faceZh}。物理约束：严格刚体铰链转动、零软体弯曲变形、道具刚性贴合平头方手。${worldTailZh}`;
+      i2vPromptEn = compact
+        ? `Camera (${aspect}): ${shot.cameraEn}. ${actEn}Subject: ${subjectEn}. Single action: ${shot.actionEn}. Face: ${shot.faceEn}. Rigid Motor6D motion, no soft-body. ${worldTailEn}`
+        : `Camera (${aspect}, 35mm macro lens): ${shot.cameraEn}. ${actEn}Subject (${rig}): ${subjectEn}. Action: ${shot.actionEn} while maintaining ${shot.faceEn}. Physics: Strict rigid-body Motor6D hinge rotation, zero soft-body limb deformation, props welded flush to flat block hands. ${worldTailEn}`;
+      i2vPromptZh = compact
+        ? `机位（${aspect}）：${shot.cameraZh}。${actZh}主体：${subjectZh}。动作：${shot.actionZh}。表情：${shot.faceZh}。刚性Motor6D运动，无软体。${worldTailZh}`
+        : `机位与镜头（${aspect}，35mm微距镜头）：${shot.cameraZh}。${actZh}主体（${rig}）：${subjectZh}。单镜动作：${shot.actionZh}，保持${shot.faceZh}。物理约束：严格刚体铰链转动、零软体弯曲变形、道具刚性贴合平头方手。${worldTailZh}`;
       break;
     case "runway":
-      i2vPromptEn = `Camera (${aspect}): ${shot.cameraEn}. ${actEn}Subject (${rig}): ${subjectEn}. Action: ${shot.actionEn} while maintaining ${shot.faceEn}. Physics: ${worldTailEn}`;
-      i2vPromptZh = `机位（${aspect}）：${shot.cameraZh}。${actZh}主体（${rig}）：${subjectZh}。单镜动作：${shot.actionZh}，${shot.faceZh}。物理约束：${worldTailZh}`;
+      i2vPromptEn = compact
+        ? `Camera (${aspect}): ${shot.cameraEn}. ${actEn}Subject: ${subjectEn}. Action: ${shot.actionEn}. Face: ${shot.faceEn}. ${worldTailEn}`
+        : `Camera (${aspect}): ${shot.cameraEn}. ${actEn}Subject (${rig}): ${subjectEn}. Action: ${shot.actionEn} while maintaining ${shot.faceEn}. Physics: ${worldTailEn}`;
+      i2vPromptZh = compact
+        ? `机位（${aspect}）：${shot.cameraZh}。${actZh}主体：${subjectZh}。动作：${shot.actionZh}。${shot.faceZh}。${worldTailZh}`
+        : `机位（${aspect}）：${shot.cameraZh}。${actZh}主体（${rig}）：${subjectZh}。单镜动作：${shot.actionZh}，${shot.faceZh}。物理约束：${worldTailZh}`;
       break;
     case "kling":
     default:
-      i2vPromptEn = `[Kling I2V · ${aspect}] ${actEn}${subjectEn}. Single action: ${shot.actionEn}. Facial decal: ${shot.faceEn}. Camera: ${shot.cameraEn}. ${worldTailEn}`;
-      i2vPromptZh = `【可灵I2V · ${aspect}】${actZh}${subjectZh}。单镜动作：${shot.actionZh}，${shot.faceZh}。运镜：${shot.cameraZh}。${worldTailZh}`;
+      // Keep ordering stable for tests: Beat intent/gaze/interaction (in actEn) -> Subject -> Single action -> Face -> Camera -> Canonical Roblox 2x2x1...
+      i2vPromptEn = compact
+        ? `[Kling I2V ${aspect}] ${actEn}${subjectEn}. Single action: ${shot.actionEn}. Face: ${shot.faceEn}. Camera: ${shot.cameraEn}. ${worldTailEn}`
+        : `[Kling I2V · ${aspect}] ${actEn}${subjectEn}. Single action: ${shot.actionEn}. Facial decal: ${shot.faceEn}. Camera: ${shot.cameraEn}. ${worldTailEn}`;
+      i2vPromptZh = compact
+        ? `【可灵I2V ${aspect}】${actZh}${subjectZh}。单镜动作：${shot.actionZh}。表情：${shot.faceZh}。运镜：${shot.cameraZh}。${worldTailZh}`
+        : `【可灵I2V · ${aspect}】${actZh}${subjectZh}。单镜动作：${shot.actionZh}，${shot.faceZh}。运镜：${shot.cameraZh}。${worldTailZh}`;
       break;
   }
 
-  const firstFramePromptEn =
-    shot.firstFrameEn ||
-    `${aspect} vertical keyframe still. ${actEn}${shot.cameraEn}. ${subjectEn} positioned at the start of the beat (${shot.actionEn}), displaying ${shot.faceEn}. ${worldTailEn}`;
-  const firstFramePromptZh =
-    shot.firstFrameZh ||
-    `${aspect}竖屏首帧关键帧静帧。${actZh}${shot.cameraZh}。${subjectZh}处于动作起始位（${shot.actionZh}），面部呈现${shot.faceZh}。${worldTailZh}`;
+  const firstFramePromptEn = shot.firstFrameEn
+    ? shot.firstFrameEn
+    : compact
+      ? `${aspect} vertical keyframe. ${actEn}${shot.cameraEn}. ${subjectEn}, start of: ${shot.actionEn}. Face: ${shot.faceEn}. ${worldTailEn}`
+      : `${aspect} vertical keyframe still. ${actEn}${shot.cameraEn}. ${subjectEn} positioned at the start of the beat (${shot.actionEn}), displaying ${shot.faceEn}. ${worldTailEn}`;
+  const firstFramePromptZh = shot.firstFrameZh
+    ? shot.firstFrameZh
+    : compact
+      ? `${aspect}竖屏首帧关键帧。${actZh}${shot.cameraZh}。${subjectZh}，动作起始：${shot.actionZh}。表情：${shot.faceZh}。${worldTailZh}`
+      : `${aspect}竖屏首帧关键帧静帧。${actZh}${shot.cameraZh}。${subjectZh}处于动作起始位（${shot.actionZh}），面部呈现${shot.faceZh}。${worldTailZh}`;
 
   const lastFramePromptEn = isLoopFinal
-    ? `[LOOP LOCK = REUSE SHOT 01 FIRST FRAME] ${shot1StartEn}`
-    : shot.endFrameEn ||
-      `${aspect} vertical end-frame still after completing single action (${shot.actionEn}), holding ${shot.faceEn}. ${worldTailEn}`;
+    ? shot1StartEn || firstFramePromptEn
+    : shot.endFrameEn || `${firstFramePromptEn} End-state: ${shot.actionEn} completed, holding a stable readable silhouette.`.trim();
   const lastFramePromptZh = isLoopFinal
-    ? `【无缝循环尾帧 = 直接复用镜头01首帧】${shot1StartZh}`
-    : shot.endFrameZh ||
-      `${aspect}竖屏动作完成定格尾帧（完成：${shot.actionZh}），面部定格为${shot.faceZh}。${worldTailZh}`;
+    ? shot1StartZh || firstFramePromptZh
+    : shot.endFrameZh || `${firstFramePromptZh} 结束状态：${shot.actionZh}完成并保持稳定可读剪影。`.trim();
 
-  return {
-    firstFramePromptEn,
-    firstFramePromptZh,
-    lastFramePromptEn,
-    lastFramePromptZh,
-    i2vPromptEn,
-    i2vPromptZh
-  };
+  return { firstFramePromptEn, firstFramePromptZh, i2vPromptEn, i2vPromptZh, lastFramePromptEn, lastFramePromptZh };
 }
 
 const THEME3D_TO_ARCHETYPE = {
@@ -1202,6 +1258,7 @@ export function compileStoryboard(rawOpts = {}) {
 
     let shot1StartEn = "";
     let shot1StartZh = "";
+    const promptProfile = normalizePromptProfile(rawOpts.promptProfile ?? specData.promptProfile ?? "compact");
     const compiledShots = specData.shots.map((s, idx) => {
       const dur = Number(s.durationSec) || defaultSlot;
       const startSec = cursorSec;
@@ -1247,7 +1304,8 @@ export function compileStoryboard(rawOpts = {}) {
         rig,
         isLoop && isFinalShot,
         shot1StartEn,
-        shot1StartZh
+        shot1StartZh,
+        promptProfile
       );
       if (idx === 0) {
         shot1StartEn = prompts.firstFramePromptEn;
@@ -1316,6 +1374,7 @@ export function compileStoryboard(rawOpts = {}) {
       material,
       aspect,
       loop: isLoop,
+      promptProfile,
       constraints: specData.constraints || {},
       stageTargets: specData.stageTargets || [],
       cast: castLocks,
@@ -1351,6 +1410,7 @@ export function compileStoryboard(rawOpts = {}) {
 
   let shot1StartEn = "";
   let shot1StartZh = "";
+  const promptProfile = normalizePromptProfile(rawOpts.promptProfile ?? "compact");
   const compiledShots = [];
   for (let i = 0; i < targetShotCount; i++) {
     const sourceShot = expandedBeats[i];
@@ -1369,7 +1429,8 @@ export function compileStoryboard(rawOpts = {}) {
       rig,
       isLoop && isFinalShot,
       shot1StartEn,
-      shot1StartZh
+      shot1StartZh,
+      promptProfile
     );
     if (i === 0) {
       shot1StartEn = prompts.firstFramePromptEn;
@@ -1408,6 +1469,7 @@ export function compileStoryboard(rawOpts = {}) {
     material: tpl.defaultMaterial,
     aspect,
     loop: isLoop,
+    promptProfile: promptProfile,
     durationSeconds: duration,
     shotCount: compiledShots.length,
     workflowMode: engine === "local3d" ? "Direct Local 3D Render (render_preview.mjs)" : "First-Frame I2V (首帧图生视频)",

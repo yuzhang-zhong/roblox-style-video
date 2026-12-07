@@ -1399,6 +1399,72 @@ export function encodePNG(width, height, rgba) {
   ]);
 }
 
+export const RENDER_STYLES = {
+  clear: { label: "Clear (sharp, promotional)", labelZh: "清晰版（宣传更清爽）" },
+  fuzzy: { label: "Fuzzy (soft, more faithful/restorative)", labelZh: "模糊版（更还原/柔和）" }
+};
+
+export function normalizeRenderStyle(value) {
+  const s = String(value || "clear").toLowerCase();
+  if (s === "fuzzy" || s === "blur" || s === "soft" || s === "moHu".toLowerCase() || s === "模糊" || s === "模糊版") return "fuzzy";
+  return "clear";
+}
+
+let ACTIVE_RENDER_STYLE = "clear";
+export function setRenderStyle(value) {
+  ACTIVE_RENDER_STYLE = normalizeRenderStyle(value);
+  return ACTIVE_RENDER_STYLE;
+}
+export function getRenderStyle() {
+  return ACTIVE_RENDER_STYLE;
+}
+
+function boxBlurRGBA(src, w, h, radius = 1) {
+  if (!radius || radius <= 0) return src;
+  const tmp = Buffer.allocUnsafe(src.length);
+  const dst = Buffer.allocUnsafe(src.length);
+  const side = radius * 2 + 1;
+  const inv = 1 / side;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let k = -radius; k <= radius; k++) {
+        const sx = Math.min(w - 1, Math.max(0, x + k));
+        const i = (row + sx) * 4;
+        r += src[i]; g += src[i + 1]; b += src[i + 2]; a += src[i + 3];
+      }
+      const o = (row + x) * 4;
+      tmp[o] = Math.round(r * inv);
+      tmp[o + 1] = Math.round(g * inv);
+      tmp[o + 2] = Math.round(b * inv);
+      tmp[o + 3] = Math.round(a * inv);
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let k = -radius; k <= radius; k++) {
+        const sy = Math.min(h - 1, Math.max(0, y + k));
+        const i = (sy * w + x) * 4;
+        r += tmp[i]; g += tmp[i + 1]; b += tmp[i + 2]; a += tmp[i + 3];
+      }
+      const o = (y * w + x) * 4;
+      dst[o] = Math.round(r * inv);
+      dst[o + 1] = Math.round(g * inv);
+      dst[o + 2] = Math.round(b * inv);
+      dst[o + 3] = Math.round(a * inv);
+    }
+  }
+  return dst;
+}
+
+export function applyRenderStyle(buf, w, h, style = ACTIVE_RENDER_STYLE) {
+  const s = normalizeRenderStyle(style);
+  if (s === "fuzzy") return boxBlurRGBA(buf, w, h, 1);
+  return buf;
+}
+
 // ---------- Multi-Part Architectural & Prop Helpers (100% Lipschitz-Continuous SDF Bounds!) ----------
 function addBedroomBackdrop(hit, p) {
   if (p.z - (-0.75) > hit.d) return;
@@ -2417,7 +2483,7 @@ export function renderRawPanelSet(tmpDir, force = false, shardIdx = 0, shardCoun
     if (myTask % shardCount !== shardIdx) return;
     const outPath = path.join(tmpDir, name);
     if (!force && fs.existsSync(outPath) && fs.statSync(outPath).size > 1000) return;
-    const buf = computeFn();
+    const buf = applyRenderStyle(computeFn(), w, h);
     fs.writeFileSync(outPath, encodePNG(w, h, buf));
   };
 
@@ -3772,7 +3838,7 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
     if (myTask % shardCount !== shardIdx) return;
     const outPath = path.join(targetDir, name);
     if (!force && fs.existsSync(outPath) && fs.statSync(outPath).size > 1000) return;
-    fs.writeFileSync(outPath, encodePNG(w, h, computeFn()));
+    fs.writeFileSync(outPath, encodePNG(w, h, applyRenderStyle(computeFn(), w, h)));
   };
   const writePng = (name, w, h, computeFn) => writePngTo(rawDir, name, w, h, computeFn);
 
@@ -3917,14 +3983,18 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]).endsWith("render
 if (isMain) {
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
     console.log(`Usage:
-  node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir> [--backend sdf|blender|auto] [--workers <n>] [--force]
-  node scripts/render_preview.mjs [--raw-dir <dir>] [--backend sdf|blender|auto] [--force] [--only <prefixes>] [--shots-only]
+  node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir> [--backend sdf|blender|auto] [--style clear|fuzzy] [--workers <n>] [--force]
+  node scripts/render_preview.mjs [--raw-dir <dir>] [--backend sdf|blender|auto] [--style clear|fuzzy] [--force] [--only <prefixes>] [--shots-only]
 
 Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets, GIFs, and H.264 MP4 videos with audio.
 Backends:
   sdf     Zero-dependency built-in Node.js SDF renderer (default)
   blender True 3D polygon-mesh renderer via local Blender 4.2+/5.x (scripts/render_blender.py)
-  auto    Uses Blender if installed, otherwise falls back seamlessly to sdf`);
+  auto    Uses Blender if installed, otherwise falls back seamlessly to sdf
+
+Styles:
+  clear   Sharp/promotional (default)
+  fuzzy   Soft/fuzzy, more faithful/restorative (same elements)`);
     process.exit(0);
   }
 
@@ -3937,6 +4007,8 @@ Backends:
   const outDirArg = getArg("--out-dir");
   const force = process.argv.includes("--force");
   const shardArg = getArg("--shard");
+  const styleArg = normalizeRenderStyle(getArg("--style") || "clear");
+  setRenderStyle(styleArg);
   const requestedBackend = (getArg("--backend") || "sdf").toLowerCase();
   const blenderExe = requestedBackend === "blender" || requestedBackend === "auto" ? detectBlenderExecutable() : null;
   const activeBackend = requestedBackend === "blender" ? "blender" : requestedBackend === "auto" && blenderExe ? "blender" : "sdf";
@@ -3971,7 +4043,7 @@ Backends:
     fs.mkdirSync(tmpRoot, { recursive: true });
     if (activeBackend === "blender") {
       const blenderScript = path.join(ROOT, "scripts", "render_blender.py");
-      const bArgs = ["-b", "--factory-startup", "--python", blenderScript, "--", "--mode", "spec", "--spec", absSpec, "--raw-dir", tmpRoot, "--out-dir", outDir];
+      const bArgs = ["-b", "--factory-startup", "--python", blenderScript, "--", "--mode", "spec", "--spec", absSpec, "--raw-dir", tmpRoot, "--out-dir", outDir, "--style", styleArg];
       if (process.argv.includes("--shots-only")) bArgs.push("--shots-only");
       console.log(`Rendering true 3D polygon-mesh Roblox episode via Blender: ${blenderExe}`);
       execFileSync(blenderExe, bArgs, { stdio: "inherit" });
@@ -3981,7 +4053,7 @@ Backends:
       await Promise.all(
         Array.from({ length: workers }, (_, i) => {
           return new Promise((resolve, reject) => {
-            const args = [process.argv[1], "--spec", absSpec, "--out-dir", outDir, "--raw-dir", tmpRoot, "--shard", `${i}/${workers}`];
+            const args = [process.argv[1], "--spec", absSpec, "--out-dir", outDir, "--raw-dir", tmpRoot, "--shard", `${i}/${workers}`, "--style", styleArg];
             if (force) args.push("--force");
             const child = spawn(process.execPath, args, { stdio: "inherit" });
             child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`Custom shard ${i} exited ${code}`))));
@@ -4087,7 +4159,7 @@ Backends:
   if (activeBackend === "blender") {
     const blenderScript = path.join(ROOT, "scripts", "render_blender.py");
     console.log(`Rendering true 3D polygon-mesh Roblox showcase via Blender: ${blenderExe}`);
-    execFileSync(blenderExe, ["-b", "--factory-startup", "--python", blenderScript, "--", "--mode", "showcase", "--raw-dir", rawDir], {
+    execFileSync(blenderExe, ["-b", "--factory-startup", "--python", blenderScript, "--", "--mode", "showcase", "--raw-dir", rawDir, "--style", styleArg], {
       stdio: "inherit"
     });
   } else {
@@ -4095,7 +4167,7 @@ Backends:
     await Promise.all(
       Array.from({ length: workers }, (_, i) => {
         return new Promise((resolve, reject) => {
-          const args = [process.argv[1], "--raw-dir", rawDir, "--shard", `${i}/${workers}`];
+          const args = [process.argv[1], "--raw-dir", rawDir, "--shard", `${i}/${workers}`, "--style", styleArg];
           if (force) args.push("--force");
           if (shotsOnly) args.push("--shots-only");
           if (onlyPrefixes) args.push("--only", onlyPrefixes.join(","));

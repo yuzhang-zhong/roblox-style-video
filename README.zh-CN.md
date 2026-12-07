@@ -138,11 +138,13 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 以下脚本都能在仓库根目录直接用 Node.js 18+ 运行：
 
 ```bash
-node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --backend auto --force
+node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --backend auto --style clear --force
 node scripts/shot_compiler.mjs --spec templates/custom_story_spec.json --engine local3d --lang zh
 node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine local3d --lang zh
 node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --out out/subway_studio.luau
 ```
+
+用 `--style fuzzy` 可切换成更柔和、更还原的模糊版（角色/道具/镜头不变）；默认 `clear` 更适合宣传展示。提示词编译默认使用紧凑档（更适合弱模型），需要完整长版时加 `--prompt-profile full`。
 
 | 组件 | 作用 |
 | --- | --- |

@@ -117,6 +117,8 @@ node scripts/shot_compiler.mjs --spec ./my-episode/episode.json --engine local3d
 node scripts/drift_check.mjs --pack ./my-episode/prompts.json --engine local3d --out ./my-episode/drift_report.md
 ```
 
+Prompt compile defaults to `--prompt-profile compact` (algorithmic dedupe/front-loading for weaker models); use `--prompt-profile full` for the verbose legacy form.
+
 ### Step 4: Render the Multi-Sheet & 9:16 Video Package Locally (`render_preview.mjs --spec`)
 
 Choose the rendering backend that fits your environment and fidelity target:
@@ -126,11 +128,13 @@ Choose the rendering backend that fits your environment and fidelity target:
 
 ```bash
 # Default zero-dependency render (or pass --backend blender / --backend auto when Blender is installed)
-node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/assets --backend auto --force
+node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/assets --backend auto --style clear --force
 node scripts/drift_check.mjs --pack ./my-episode/episode.json --assets-dir ./my-episode/assets --engine local3d --out ./my-episode/drift_report.md
 # Optional: export runnable Luau script for native Roblox Studio playback
 node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./my-episode/studio_scene.luau
 ```
+
+`--style clear` (default) keeps crisp promotional frames; `--style fuzzy` uses the same characters/props/camera but softer, more faithful/restorative rendering. `shot_compiler.mjs` defaults to `--prompt-profile compact` (algorithmic dedupe/front-loading for weaker models); pass `--prompt-profile full` for the verbose form.
 
 > **I2V First-Frame Anchor Best Practice (Local 3D vs. External Video Models)**: When feeding first-frame turnarounds or shot keyframes into external I2V engines (Kling, Seedance/Jimeng, Hailuo, Wan, Sora, Runway), prefer `--backend blender` true polygon-mesh turnarounds, native Roblox Studio captures, or high-fidelity T2I Roblox turnarounds (`avatar_spec.mjs`) rather than low-res placeholder frames so external video diffusion models inherit authentic Roblox proportions, crisp micro-bevels, and official face geometry.
 

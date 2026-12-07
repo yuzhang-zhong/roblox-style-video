@@ -138,11 +138,13 @@ If Blender 4.2+ is installed locally, passing `--backend auto` switches the prev
 Every script runs standalone from the repository root on Node.js 18+:
 
 ```bash
-node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --backend auto --force
+node scripts/render_preview.mjs --spec templates/custom_story_spec.json --out-dir out/subway-demo --backend auto --style clear --force
 node scripts/shot_compiler.mjs --spec templates/custom_story_spec.json --engine local3d --lang en
 node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine local3d --lang en
 node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --out out/subway_studio.luau
 ```
+
+Use `--style fuzzy` for a softer, more faithful/restorative look with the same characters, props, and camera. The compiler defaults to a compact prompt profile for weaker models (`--prompt-profile full` for the verbose form).
 
 | Component | Role |
 | --- | --- |

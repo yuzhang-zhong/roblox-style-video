@@ -10,6 +10,8 @@ For multi-shot Roblox shorts, **First-Frame Image-to-Video (首帧图生视频 I
 2. Generate each shot's **First-Frame Static Keyframe** using an image model that supports reference character consistency (Midjourney `--cref`, Flux Redux/PuLID, Jimeng 角色参考, or GPT-4o Image).
 3. Feed the verified static keyframe into the video engine with a **motion-only + geometry-lock prompt**. When the first frame already locks the outfit and 2D decal face, the video model spends its capacity on clean blocky motion instead of inventing anatomy.
 
+> **Weak-model prompt profile**: `scripts/shot_compiler.mjs` defaults to `--prompt-profile compact` (algorithmic dedupe/front-loading of geometry + acting constraints, no extra prompt bulk). Use `--prompt-profile full` only when you want the verbose legacy form.
+
 ## 2. Engine-Specific Syntax & Settings / 六大主流模型参数与语法
 
 | Engine | Best Mode | Clip Length | Camera Control Syntax | Recommended Settings |
