@@ -29,6 +29,13 @@
  *     few places revisited, close-up share, people sharing the frame, cast size, an ending that
  *     invites a comment. Tendencies measured on small samples, so it only warns and never
  *     changes the overall verdict.
+ *
+ * [Story Arc Gate 13: "Does the story rise and fall, and is there always a reason to stay?"]
+ * (director episode specs, advisory)
+ * 13. An opening question, the first trouble early, something new every few seconds, turns that
+ *     somebody reacts to, a hero whose fortune changes, tension that moves, the strongest moment
+ *     late, scenes that end on something open, an ending that does not run on (story_arc.mjs).
+ *     Estimates from beats and emotions: notes to look at again, never part of the verdict.
  */
 
 import fs from "node:fs";
@@ -36,6 +43,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { SHOT_SIZE_ORDER, isCinematicCamera } from "./cinema_rig.mjs";
 import { readingSeconds, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
+import { analyzeStoryArc } from "./story_arc.mjs";
 
 const VALID_ENGINES = new Set(["local3d", "kling", "seedance", "hailuo", "wan", "sora", "runway"]);
 const VALID_INTERACTION_INTENTS = new Set(["hold", "present", "tap", "slam", "point", "drop", "receive"]);
@@ -1182,6 +1190,34 @@ export function inspectPublishReadiness(spec = {}) {
   };
 }
 
+/**
+ * Gate 13: the story's rise and fall and the viewer's attention, estimated by story_arc.mjs
+ * from the director's beats. Advisory: PASS / INFO, never WARN or FAIL, and it does not change
+ * the overall verdict. Not applicable to specs without director beats.
+ * Returns { status, applicable, checks: [{ gate, status, reasonEn, reasonZh, shots }], metrics }.
+ */
+export function inspectStoryArc(spec = {}) {
+  const arc = analyzeStoryArc(spec);
+  if (!arc.applicable) return { status: "PASS", applicable: false, checks: [], metrics: {} };
+  return {
+    status: arc.status,
+    applicable: true,
+    checks: arc.checks.map((c) => ({ gate: c.name, status: c.status, reasonEn: c.en, reasonZh: c.zh, shots: c.shots })),
+    metrics: {
+      hero: arc.hero,
+      turns: arc.turns.length,
+      fortuneFlips: arc.reversals.length,
+      peakAtSec: arc.curve.peak.t,
+      peakShare: arc.curve.peak.share,
+      tensionLow: arc.curve.low,
+      tensionHigh: arc.curve.high,
+      firstTroubleSec: arc.firstTrouble ? arc.firstTrouble.t : null,
+      tailSec: arc.tailSec,
+      newsGaps: arc.gaps.length
+    }
+  };
+}
+
 export function inspectPackageFile(filePath, opts = {}) {
   const abs = path.resolve(filePath);
   const raw = JSON.parse(fs.readFileSync(abs, "utf8").replace(/^\uFEFF/, ""));
@@ -1347,6 +1383,8 @@ export function inspectPackageFile(filePath, opts = {}) {
   const overallStatus = geoFail || actFail || cineFail ? "FAIL" : geoWarn || actWarn || cineWarn ? "WARN" : "PASS";
   // Gate 12 is advisory: reported next to the verdict, never part of it.
   const publish = cinematic.applicable ? inspectPublishReadiness(raw) : { status: "PASS", applicable: false, checks: [], metrics: {} };
+  // Gate 13 is advisory too, and only reads specs that carry the director's beats.
+  const story = cinematic.applicable ? inspectStoryArc(raw) : { status: "PASS", applicable: false, checks: [], metrics: {} };
 
   return {
     file: abs,
@@ -1355,6 +1393,9 @@ export function inspectPackageFile(filePath, opts = {}) {
     publishStatus: publish.applicable ? publish.status : "N/A",
     publishChecks: publish.checks,
     publishMetrics: publish.metrics,
+    storyStatus: story.applicable ? story.status : "N/A",
+    storyChecks: story.checks,
+    storyMetrics: story.metrics,
     shotCount: shots.length,
     uniqueActionCount: seenActions.size,
     overallStatus,
@@ -1442,7 +1483,7 @@ if (isMain) {
       const packReport = inspectPackageFile(opts.pack, opts);
       const outText = opts.json
         ? JSON.stringify(packReport, null, 2)
-        : `# Package Drift Audit: \`${packReport.overallStatus}\`\n\n- **Geometry Gates (1–8)**: \`${packReport.geometryStatus}\`\n- **Acting & Readability Gates (9–10)**: \`${packReport.actingStatus}\`\n- **Cinematic Grammar Gate (11)**: \`${packReport.cinematicStatus}\`${(packReport.cinematicChecks || []).filter((c) => c.status !== "PASS").map((c) => `\n  - ${c.status} ${c.gate}: ${opts.lang === "zh" ? c.reasonZh : c.reasonEn}`).join("")}\n- **Shareability Gate (12, advisory)**: \`${packReport.publishStatus}\`${(packReport.publishChecks || []).filter((c) => c.status !== "PASS").map((c) => `\n  - ${c.status} ${c.gate}: ${opts.lang === "zh" ? c.reasonZh : c.reasonEn}`).join("")}\n- Shots: \`${packReport.shotCount}\` (Unique actions: \`${packReport.uniqueActionCount}\`)\n- Duplicate shots: \`${packReport.duplicateShots.length}\`${(packReport.repeatedShots || []).length ? ` (pictures the story returns to, allowed: \`${packReport.repeatedShots.length}\`)` : ""}\n- Constraint violations: \`${packReport.constraintViolations.length}\`${
+        : `# Package Drift Audit: \`${packReport.overallStatus}\`\n\n- **Geometry Gates (1–8)**: \`${packReport.geometryStatus}\`\n- **Acting & Readability Gates (9–10)**: \`${packReport.actingStatus}\`\n- **Cinematic Grammar Gate (11)**: \`${packReport.cinematicStatus}\`${(packReport.cinematicChecks || []).filter((c) => c.status !== "PASS").map((c) => `\n  - ${c.status} ${c.gate}: ${opts.lang === "zh" ? c.reasonZh : c.reasonEn}`).join("")}\n- **Shareability Gate (12, advisory)**: \`${packReport.publishStatus}\`${(packReport.publishChecks || []).filter((c) => c.status !== "PASS").map((c) => `\n  - ${c.status} ${c.gate}: ${opts.lang === "zh" ? c.reasonZh : c.reasonEn}`).join("")}\n- **Story Arc Gate (13, advisory)**: \`${packReport.storyStatus}\`${(packReport.storyChecks || []).filter((c) => c.status !== "PASS").map((c) => `\n  - ${c.status} ${c.gate}: ${opts.lang === "zh" ? c.reasonZh : c.reasonEn}`).join("")}\n- Shots: \`${packReport.shotCount}\` (Unique actions: \`${packReport.uniqueActionCount}\`)\n- Duplicate shots: \`${packReport.duplicateShots.length}\`${(packReport.repeatedShots || []).length ? ` (pictures the story returns to, allowed: \`${packReport.repeatedShots.length}\`)` : ""}\n- Constraint violations: \`${packReport.constraintViolations.length}\`${
             packReport.avatarCropStats.length
               ? `\n- Avatar 64x64 thumbnail contrast: ${packReport.avatarCropStats.map((a) => `\`${a.file}\` (stdDev=${a.stdDev})`).join(", ")}`
               : ""

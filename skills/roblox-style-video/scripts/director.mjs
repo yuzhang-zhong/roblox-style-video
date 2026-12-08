@@ -29,6 +29,7 @@ import { CAMERA_MOVES, SHOT_SIZES, SHOT_SIZE_ORDER, TRANSITIONS, describeCamera,
 import { readingSeconds, stripEmphasis } from "./edit_pipeline.mjs";
 import { GESTURES } from "./acting.mjs";
 import { FLOOR_STYLES, MATERIALS, SHAPES, compileAsset, floorStyleName, parseColor, seatSurfaceHeight } from "./scene_kit.mjs";
+import { analyzeStoryArc, formatStoryArc, storyArcSummary, storyArcSvg } from "./story_arc.mjs";
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
@@ -1461,8 +1462,11 @@ export function directStory(story = {}, options = {}) {
     stageTargets: Object.values(sets).flatMap((s) => s.stageTargets || []),
     shots: shots.map((s, i) => ({ id: `shot_${String(i + 1).padStart(2, "0")}`, ...s }))
   };
-  const notesMd = formatShotList(spec, directorNotes, warnings, options.lang || story.lang || "zh");
-  return { spec, notes: notesMd, warnings, stats: shotStats(spec) };
+  // How the story rises and falls and where attention may drop: advice for the writer, read
+  // from the finished shots. It never changes the spec.
+  const arc = analyzeStoryArc(spec);
+  const notesMd = formatShotList(spec, directorNotes, warnings, options.lang || story.lang || "zh", { arc, arcImage: options.arcImage });
+  return { spec, notes: notesMd, warnings, stats: shotStats(spec), arc };
 }
 
 function splitLine(text = "") {
@@ -1513,9 +1517,10 @@ export function estimateRenderMinutes(spec, quality = "standard", logicalCores =
   return Number(((plates * wallPerPlate * (8 / Math.max(2, logicalCores)) + encode) / 60).toFixed(1));
 }
 
-export function formatShotList(spec, notes = [], warnings = [], lang = "zh") {
+export function formatShotList(spec, notes = [], warnings = [], lang = "zh", opts = {}) {
   const zh = lang === "zh" || lang === "zh-en";
   const st = shotStats(spec);
+  const arc = opts.arc || analyzeStoryArc(spec);
   const lines = [];
   lines.push(`# ${zh ? "导演分镜表" : "Director's Shot List"}: ${spec.titleZh || spec.titleEn}`);
   lines.push("");
@@ -1529,6 +1534,7 @@ export function formatShotList(spec, notes = [], warnings = [], lang = "zh") {
   lines.push(
     `- ${zh ? `本地渲染预估（${os.cpus().length} 线程）` : `Local render estimate (${os.cpus().length} threads)`}: draft ≈ ${estimateRenderMinutes(spec, "draft")} min · standard ≈ ${estimateRenderMinutes(spec, "standard")} min · high ≈ ${estimateRenderMinutes(spec, "high")} min`
   );
+  if (arc.applicable) lines.push(`- ${zh ? "故事起伏" : "Story arc"}: ${storyArcSummary(arc, zh ? "zh" : "en")}${zh ? "（见文末）" : " (see the end of this list)"}`);
   if (warnings.length) {
     lines.push("");
     lines.push(`> ⚠️ ${warnings.join("\n> ⚠️ ")}`);
@@ -1551,6 +1557,10 @@ export function formatShotList(spec, notes = [], warnings = [], lang = "zh") {
       ? "> 规则：新场景先给全景；对话先双人后单人正反打并遵守 180° 轴线；同一主体连续切镜至少跨两级景别或换角度（防跳切）；笑点用全景固定+震屏，再接旁观反应；对白镜头时长不低于阅读时长；整体按 钩子→铺垫→升级→高潮→收尾 的节奏曲线分配时长。"
       : "> Rules: wide first in every new location; dialogue goes two-shot then singles with the 180° rule; same-subject cuts change size by two steps or change angle (no jump cuts); gags play wide with an impact shake, then a witness reaction; dialogue shots never run shorter than reading time; durations follow the hook -> setup -> escalation -> climax -> resolution curve."
   );
+  if (arc.applicable) {
+    lines.push("");
+    lines.push(formatStoryArc(arc, zh ? "zh" : "en", { image: opts.arcImage }));
+  }
   return lines.join("\n");
 }
 
@@ -1568,7 +1578,9 @@ Options:
   --tone <t>       comedy | cozy | drama | tension | action | horror | epic
   --quality <q>    draft | standard | high | ultra (written into the episode spec)
   --lang <l>       zh | en  (shot-list language, default zh)
-  --json           print { spec, stats, warnings } to stdout instead of writing files`);
+  --arc <file>     where to write the story arc chart (default: story_arc.svg next to the notes)
+  --no-arc         do not write the chart (the shot list still ends with the story arc notes)
+  --json           print { spec, stats, warnings, arc } to stdout instead of writing files`);
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
@@ -1587,18 +1599,41 @@ if (isMain) {
     if (get("--story")) story = JSON.parse(fs.readFileSync(path.resolve(get("--story")), "utf8").replace(/^﻿/, ""));
     else story = parseScreenplay(fs.readFileSync(path.resolve(get("--script")), "utf8").replace(/^﻿/, ""));
     if (get("--quality")) story.quality = get("--quality");
-    const result = directStory(story, { targetSec: get("--target") ? Number(get("--target")) : undefined, tone: get("--tone") || undefined, lang: get("--lang") || undefined });
-    if (argv.includes("--json")) {
-      console.log(JSON.stringify({ spec: result.spec, stats: result.stats, warnings: result.warnings }, null, 2));
+    const asJson = argv.includes("--json");
+    const out = path.resolve(get("--out") || "episode.json");
+    const notesPath = path.resolve(get("--notes") || path.join(path.dirname(out), "shotlist.md"));
+    const arcPath = asJson || argv.includes("--no-arc") ? "" : path.resolve(get("--arc") || path.join(path.dirname(notesPath), "story_arc.svg"));
+    const lang = get("--lang") || undefined;
+    const result = directStory(story, {
+      targetSec: get("--target") ? Number(get("--target")) : undefined,
+      tone: get("--tone") || undefined,
+      lang,
+      arcImage: arcPath ? path.relative(path.dirname(notesPath), arcPath).replace(/\\/g, "/") : undefined
+    });
+    if (asJson) {
+      console.log(JSON.stringify({ spec: result.spec, stats: result.stats, warnings: result.warnings, arc: result.arc }, null, 2));
     } else {
-      const out = path.resolve(get("--out") || "episode.json");
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, `${JSON.stringify(result.spec, null, 2)}\n`, "utf8");
-      const notesPath = path.resolve(get("--notes") || path.join(path.dirname(out), "shotlist.md"));
+      fs.mkdirSync(path.dirname(notesPath), { recursive: true });
       fs.writeFileSync(notesPath, `${result.notes}\n`, "utf8");
       console.log(`Directed ${result.stats.shots} shots / ${result.stats.totalSec}s (${result.stats.scenes} scenes, ASL ${result.stats.avgShotSec}s)`);
       console.log(`  spec  -> ${out}`);
       console.log(`  notes -> ${notesPath}`);
+      const arcLang = (lang || story.lang || "zh") === "en" ? "en" : "zh";
+      if (result.arc.applicable) {
+        if (arcPath) {
+          fs.mkdirSync(path.dirname(arcPath), { recursive: true });
+          fs.writeFileSync(arcPath, storyArcSvg(result.arc, arcLang, (arcLang === "en" ? result.spec.titleEn || result.spec.titleZh : result.spec.titleZh || result.spec.titleEn) || ""), "utf8");
+          console.log(`  arc   -> ${arcPath}`);
+        }
+        console.log(`  story: ${storyArcSummary(result.arc, arcLang)}`);
+        // Story notes are advice for the script, not warnings about the render.
+        for (const c of result.arc.checks.filter((x) => x.status === "INFO")) {
+          const name = c.name.split("/").map((s) => s.trim());
+          console.log(`  NOTE: ${arcLang === "en" ? name[0] : name[1] || name[0]}${arcLang === "en" ? ": " : "："}${arcLang === "en" ? c.en : c.zh}`);
+        }
+      }
       for (const w of result.warnings) console.log(`  WARN: ${w}`);
     }
   } catch (err) {

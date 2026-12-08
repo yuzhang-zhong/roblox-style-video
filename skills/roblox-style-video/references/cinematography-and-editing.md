@@ -169,6 +169,12 @@ transitions, captions and soundtrack as the local renderer, and normalizes loudn
 (fps / plate rate, legacy `sampleFps` flagged), hook ≤ 3 s, establishing shot per location,
 jump cuts, shot-size variety, camera movement share, dialogue reading time (FAIL), static takes
 over 6 s, and average shot length.
+
+Two advisory gates follow it and never change the verdict: gate 12, publish readiness
+([shareability](shareability.md)), and gate 13, the story arc: how the story rises and falls and
+where attention may drop ([story design](story-design.md)). The director prints the same story
+notes at the end of the shot list and draws them in `story_arc.svg`.
+
 ## 8. Free-form props, sets and looks / 自由道具、场景与造型
 
 Nothing has to come from a preset list. Props, set pieces, worn items and held items are built

@@ -356,7 +356,7 @@ test("validate_skill CLI verifies repository files, versions, and manifests", ()
     cwd: ROOT,
     encoding: "utf8"
   });
-  assert.match(out, /roblox-style-video v1.9.0 package is valid/);
+  assert.match(out, /roblox-style-video v1.10.0 package is valid/);
 });
 
 // ---------------------------------------------------------------------------------------

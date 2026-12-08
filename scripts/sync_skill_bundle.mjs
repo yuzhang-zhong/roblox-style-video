@@ -47,6 +47,7 @@ export const BUNDLE_FILES = [
   "scripts/edit_pipeline.mjs",
   "scripts/film_finish.mjs",
   "scripts/publish_kit.mjs",
+  "scripts/story_arc.mjs",
   "scripts/director.mjs",
   "scripts/assemble_clips.mjs",
   "scripts/compose_boards.ps1"

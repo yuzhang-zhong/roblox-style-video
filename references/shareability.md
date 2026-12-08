@@ -23,6 +23,8 @@ Roblox 短片的统计，是倾向而不是规则：用它们找薄弱处，和�
 - Few places, revisited from new angles: in the measured hits 49–83% of cuts stayed in the same place.
 - End on something to answer or to wait for: a question that fits this story, or a reason for part 2.
   A `[cta …]` beat with a question card does it; `publish.commentPrompt` overrides the wording.
+- How the story rises and falls (turns, the hero's fortune, stretches with nothing new) is read by
+  the director and gate 13: see [story design](story-design.md).
 
 ## 3. Pacing / 节奏
 

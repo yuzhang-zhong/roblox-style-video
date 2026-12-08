@@ -6,7 +6,7 @@ description: |
   中文触发词包括 Roblox 视频生成、罗布乐思方块人短视频、R6/R15 动画、Obby 跑酷与 Bacon Hair 小剧场、竖屏剧情分镜、角色一致性、眼神表演控制、防长五根人类手指/乐高积木凸点C型爪与 AI 视频防串味。
 license: MIT
 metadata:
-  version: "1.9.0"
+  version: "1.10.0"
 ---
 
 # Roblox Style Video Skill
@@ -42,7 +42,7 @@ General video diffusion models default to human anatomy, Lego minifigures, or Mi
 
 Select the mode that matches the user's current stage, or chain them end-to-end for a full episode:
 
-0. **Direct · 导演分镜 (1–2 minute shorts / 短剧)**: turn a script or story beats into a fully covered, blocked and paced episode spec plus a director's shot list (`scripts/director.mjs`, `references/cinematography-and-editing.md`). Use this first for anything longer than ~20 s or with dialogue.
+0. **Direct · 导演分镜 (1–2 minute shorts / 短剧)**: turn a script or story beats into a fully covered, blocked and paced episode spec plus a director's shot list that ends with the story's rise and fall (`scripts/director.mjs`, `references/cinematography-and-editing.md`, `references/story-design.md`). Use this first for anything longer than ~20 s or with dialogue.
 
 1. **Avatar · 捏人设定**: build an authentic Roblox Character DNA card (`BrickColor` codes, `2×2×1` / `1×2×1` stud lock, 3D UGC hair/gear) and a 3-view turnaround image prompt (`scripts/avatar_spec.mjs`).
 2. **Storyboard · 黄金分镜**: break a 15s, 30s, or 45s vertical 9:16 idea into a 0 to 3s hook, escalation shots, overhead Roblox chat bubble lines, and a payoff or seamless loop (`references/short-video-beats-and-audio.md`).
@@ -80,9 +80,11 @@ Long shorts fail when every beat is one static slot. Write the story as beats an
 
 ```bash
 # 1. Script (templates/screenplay_template.txt) or story JSON (templates/story_template.json) -> episode spec + shot list
+#    (the shot list ends with the story arc notes; story_arc.svg is written next to it)
 node scripts/director.mjs --script ./my-episode/script.txt --target 90 --out ./my-episode/episode.json --notes ./my-episode/shotlist.md
-# 2. Gate 1-12 audit (gate 11 = hook, establishing shots, jump cuts, shot variety, reading time, smooth motion;
-#    gate 12 = advisory publish readiness: opening, pacing, places, shot mix, ending)
+# 2. Gate 1-13 audit (gate 11 = hook, establishing shots, jump cuts, shot variety, reading time, smooth motion;
+#    gate 12 = advisory publish readiness: opening, pacing, places, shot mix, ending;
+#    gate 13 = advisory story arc: opening question, turns, the hero's fortune, attention gaps, strongest moment)
 node scripts/drift_check.mjs --pack ./my-episode/episode.json --out ./my-episode/drift_report.md
 # 3a. Local render: draft for timing, then standard/high for delivery (parallel workers, resumable)
 node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/draft --quality draft
@@ -97,6 +99,7 @@ node scripts/assemble_clips.mjs --spec ./my-episode/episode.json --clips ./my-ep
 ```
 
 - Show the user `shotlist.md` (camera, duration, transition and the reason for each shot) before a long render, and fix the story there; edit `episode.json` only for per-shot overrides.
+- **Story before shots / 先看故事起伏.** Before writing lines, settle what the viewer wants to find out in the first three seconds, when the first thing goes wrong, where the hero's fortune changes side, and which moment is the strongest (it belongs in the second half). The director estimates this from the beats: `shotlist.md` ends with **Story arc and attention** (tension curve, the hero's fortune, turns, stretches with nothing new), `story_arc.svg` sits next to it, and each `NOTE:` line names a place to look at again with the user. The notes are advice, never errors, and they do not change the spec: answer one by changing what happens in the script and directing again, not by adding an on-screen device, and keep a quiet story quiet when the tone calls for it. See [`references/story-design.md`](references/story-design.md).
 - Beats: `establish`, dialogue lines (`speaker (emotion->listener): 中文 / English`), `reaction`, `insert`, `realize`, `action`, `gag`, `reveal`, `standoff`, `chase`, `celebrate`, `enter`/`exit`/`move`, `time_skip`, `title`, `button`, `cta`.
 - The director warns when a story is too thin or too long for `--target` instead of stretching shots: add reaction/insert beats or a second scene.
 - Render time scales with duration × quality (the shot list prints an estimate); render `draft` first. Every profile animates characters and camera on every delivered frame.
@@ -166,6 +169,7 @@ Copy or adapt `templates/custom_story_spec.json` to define both **geometry** and
 - **Geometry Gates (1–8)**: `Hand Lock`, `2D Face`, `Studless/Non-Voxel`, `Single-Action Budget`, `Rigid Physics`, `Trademark Cleanliness`, `Pet/Prop Topology`, `UI/Engine Guard`.
 - **Acting & Readability Gates (9–10)**: `Performance & Interaction Completeness` (gaze target, reaction cause, single `audienceRead`, controlled interaction intent) + `Thumbnail & Safe-Zone Readability` (9:16 safe zone, non-occluded sightlines, `<=4`-word bubble, and `64×64` PNG crop contrast via `--assets-dir`).
 - **Cinematic Grammar Gate (11)** (episode specs): smooth motion (no legacy `sampleFps` slideshows), hook ≤ 3 s, establishing shot per location, no jump cuts, shot-size variety, camera movement, dialogue reading time, no static takes over 6 s, average shot length.
+- **Advisory Gates (12–13)** (episode specs; printed next to the verdict, never part of it): publish readiness (opening, pacing, places, shot mix, ending) and the story arc (opening question, first trouble, attention gaps, turns and the room around them, the hero's fortune, rise and fall, strongest moment, scene endings, tail).
 
 ```bash
 node scripts/shot_compiler.mjs --spec ./my-episode/episode.json --engine local3d --lang zh-en --out ./my-episode/storyboard.md
@@ -211,6 +215,7 @@ node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./m
 - [`references/short-video-beats-and-audio.md`](references/short-video-beats-and-audio.md): 0 to 3s hook patterns, shot pacing, camera transitions, SFX cues, and caption placement for 9:16 vertical shorts.
 - [`references/cinematography-and-editing.md`](references/cinematography-and-editing.md): why long shorts looked frame-by-frame, quality profiles, the camera object, director coverage rules, script format, external-engine clip planning and assembly, gate 11, and free-form props / sets / looks (§8).
 - [`references/shareability.md`](references/shareability.md): the first 1.5 seconds, pacing and shot-mix ranges, captions, loudness, the cinematic finish, the publish kit (covers, `publish` block, delivery check) and a posting checklist.
+- [`references/story-design.md`](references/story-design.md): the three lines to design before writing (tension, the hero's fortune, what is new), the opening, turns, rise and fall, attention, how to read the story-arc notes and Gate 13, worked cases and the limits of the estimate.
 - [`references/viral-archetypes-catalog.md`](references/viral-archetypes-catalog.md): 12 reusable short-video templates with shot-by-shot breakdowns.
 - [`references/classic-roblox-catalog.md`](references/classic-roblox-catalog.md): classic Roblox avatars, outfits, gear, and 2D face decals.
 - [`templates/`](templates/): character card, storyboard and shot prompt templates, `screenplay_template.txt` / `story_template.json` for the director, and `custom_story_spec.json`.
