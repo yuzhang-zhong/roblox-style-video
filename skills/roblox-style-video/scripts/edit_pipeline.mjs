@@ -414,53 +414,66 @@ function compositeTransition(A, B, dst, W, H, type, p, scratch) {
 // ---------------------------------------------------------------------------------------
 
 /**
- * Same geometry, props, camera and acting; only the finish differs. "fuzzy" is a 3x3 box blur
- * at plate resolution (soft like captured Roblox gameplay), applied in the edit stage so one
- * set of plates gives both looks without re-rendering.
+ * Same geometry, props, camera and acting; only the finish differs. "fuzzy" is the slight
+ * softness of in-game footage, not a defocus: the delivered frame is resampled from about 55% of
+ * its size with a bilinear filter (like a game rendering below screen resolution), plus a touch
+ * of gaussian and a faint highlight glow. It runs in the encoder at delivery resolution, so every
+ * quality gets the same amount, one set of plates gives both looks and captions stay sharp.
  */
 export const RENDER_STYLES = {
-  clear: { label: "Clear (sharp, promotional)", labelZh: "清晰版（宣传更清爽）" },
-  fuzzy: { label: "Fuzzy (soft, more faithful/restorative)", labelZh: "模糊版（更还原/柔和）" }
+  clear: { label: "Clear (sharp, promotional)", labelZh: "清晰版（锐利清爽，适合宣传）" },
+  fuzzy: { label: "Fuzzy (slightly soft, like in-game footage)", labelZh: "模糊版（轻微柔和，像游戏实机画面）" }
 };
+
+const evenPx = (v) => Math.max(2, 2 * Math.round(v / 2));
+
+/**
+ * ffmpeg filter graph from [inLabel] to [outLabel]: upscale to delivery size, the style's finish,
+ * then captions. clear = Mitchell (low-ringing) upscale + gentle sharpen; fuzzy = see above.
+ */
+export function deliveryFilterGraph(profile, style = "clear", assName = null, inLabel = "0:v", outLabel = "v") {
+  const W = profile.outW, H = profile.outH, k = W / 1080;
+  const up = `scale=${W}:${H}:flags=bicubic:param0=0.33:param1=0.33`;
+  const tail = [...(assName ? [`ass=${assName}`] : []), "format=yuv420p"].join(",");
+  if (normalizeRenderStyle(style) !== "fuzzy") return `[${inLabel}]${up},unsharp=3:3:0.35:3:3:0.0,${tail}[${outLabel}]`;
+  return [
+    `[${inLabel}]${up},scale=${evenPx(W * 0.55)}:${evenPx(H * 0.55)}:flags=area,scale=${W}:${H}:flags=bilinear,gblur=sigma=${(0.6 * k).toFixed(2)},format=gbrp,split[fz_a][fz_b]`,
+    `[fz_b]scale=${evenPx(W / 4)}:${evenPx(H / 4)}:flags=area,colorlevels=rimin=0.62:gimin=0.62:bimin=0.62,gblur=sigma=${(5 * k).toFixed(2)},scale=${W}:${H}:flags=bilinear[fz_g]`,
+    `[fz_a][fz_g]blend=all_mode=screen:all_opacity=0.16,${tail}[${outLabel}]`
+  ].join(";");
+}
 
 export function normalizeRenderStyle(value) {
   const s = String(value || "clear").trim().toLowerCase();
   return ["fuzzy", "blur", "soft", "mohu", "模糊", "模糊版", "柔和"].includes(s) ? "fuzzy" : "clear";
 }
 
-/** Separable box blur (radius r) of RGBA src into dst, using tmp as scratch. */
-function boxBlurInto(src, dst, tmp, W, H, r = 1) {
-  const inv = 1 / (2 * r + 1);
+/** Separable [1 2 1] / 4 tent filter of RGBA src into dst (sigma ~0.7 px), using tmp as scratch. */
+function tentBlurInto(src, dst, tmp, W, H) {
   for (let y = 0; y < H; y++) {
     const row = y * W;
     for (let x = 0; x < W; x++) {
-      let R = 0, G = 0, B = 0, A = 0;
-      for (let k = -r; k <= r; k++) {
-        const i = (row + Math.min(W - 1, Math.max(0, x + k))) * 4;
-        R += src[i]; G += src[i + 1]; B += src[i + 2]; A += src[i + 3];
-      }
-      const o = (row + x) * 4;
-      tmp[o] = Math.round(R * inv); tmp[o + 1] = Math.round(G * inv); tmp[o + 2] = Math.round(B * inv); tmp[o + 3] = Math.round(A * inv);
+      const l = (row + Math.max(0, x - 1)) * 4, c = (row + x) * 4, r = (row + Math.min(W - 1, x + 1)) * 4;
+      for (let ch = 0; ch < 4; ch++) tmp[c + ch] = Math.round((src[l + ch] + 2 * src[c + ch] + src[r + ch]) / 4);
     }
   }
   for (let y = 0; y < H; y++) {
+    const u = Math.max(0, y - 1) * W, m = y * W, d = Math.min(H - 1, y + 1) * W;
     for (let x = 0; x < W; x++) {
-      let R = 0, G = 0, B = 0, A = 0;
-      for (let k = -r; k <= r; k++) {
-        const i = (Math.min(H - 1, Math.max(0, y + k)) * W + x) * 4;
-        R += tmp[i]; G += tmp[i + 1]; B += tmp[i + 2]; A += tmp[i + 3];
-      }
-      const o = (y * W + x) * 4;
-      dst[o] = Math.round(R * inv); dst[o + 1] = Math.round(G * inv); dst[o + 2] = Math.round(B * inv); dst[o + 3] = Math.round(A * inv);
+      const o = (m + x) * 4, a = (u + x) * 4, b = (d + x) * 4;
+      for (let ch = 0; ch < 4; ch++) dst[o + ch] = Math.round((tmp[a + ch] + 2 * tmp[o + ch] + tmp[b + ch]) / 4);
     }
   }
   return dst;
 }
 
-/** Apply a render style to an RGBA buffer; "clear" returns the buffer itself. */
+/**
+ * Apply a render style to a finished RGBA still (legacy showcase frames); "clear" returns the
+ * buffer itself. Episode videos get the fuller fuzzy finish in the encoder (deliveryFilterGraph).
+ */
 export function applyRenderStyle(buf, w, h, style = "clear") {
   if (normalizeRenderStyle(style) !== "fuzzy") return buf;
-  return boxBlurInto(buf, new Uint8Array(buf.length), new Uint8Array(buf.length), w, h, 1);
+  return tentBlurInto(buf, new Uint8Array(buf.length), new Uint8Array(buf.length), w, h);
 }
 
 export function createFrameSource(opts) {
@@ -546,12 +559,8 @@ export function createFrameSource(opts) {
     compositeTransition(A, B, out, W, H, f.type, f.p, S);
     return out;
   };
+  // The finish (clear / fuzzy) is applied by the encoder at delivery size: see deliveryFilterGraph.
   const style = normalizeRenderStyle(opts.style || spec.style || look.style);
-  if (style === "fuzzy") {
-    const soft = new Uint8Array(W * H * 4);
-    const tmp = new Uint8Array(W * H * 4);
-    return { style, frameAt: (T) => boxBlurInto(frameAt(T), soft, tmp, W, H, 1) };
-  }
   return { style, frameAt };
 }
 
@@ -1129,17 +1138,15 @@ export function hasFfmpeg() {
 }
 
 /**
- * Stream composited frames into ffmpeg: Mitchell (low-ringing) upscale + a gentle sharpen to
- * delivery size (lanczos + strong unsharp drew dark/bright halos around characters),
+ * Stream composited frames into ffmpeg: upscale to delivery size with the style's finish
+ * (deliveryFilterGraph; lanczos + strong unsharp drew dark/bright halos around characters),
  * libass subtitles at delivery resolution, loudness-normalized AAC audio.
  */
 export async function encodeEpisode(opts) {
   const { frameSource, timeline, W, H, profile, workDir, assName, wavName, mp4Path, musicFile, musicVolume } = opts;
   const fps = profile.fps;
   const totalFrames = Math.max(1, Math.round(timeline.totalSec * fps));
-  const vf = [`scale=${profile.outW}:${profile.outH}:flags=bicubic:param0=0.33:param1=0.33`, "unsharp=3:3:0.35:3:3:0.0"];
-  if (assName) vf.push(`ass=${assName}`);
-  vf.push("format=yuv420p");
+  const videoGraph = deliveryFilterGraph(profile, opts.style || frameSource.style || "clear", assName);
   const args = ["-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${W}x${H}`, "-r", String(fps), "-i", "pipe:0"];
   let audioFilter = "";
   if (wavName) args.push("-i", wavName);
@@ -1149,7 +1156,7 @@ export async function encodeEpisode(opts) {
   } else if (wavName) {
     audioFilter = "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11[a]";
   }
-  args.push("-filter_complex", `[0:v]${vf.join(",")}[v]${audioFilter ? `;${audioFilter}` : ""}`, "-map", "[v]");
+  args.push("-filter_complex", `${videoGraph}${audioFilter ? `;${audioFilter}` : ""}`, "-map", "[v]");
   if (audioFilter) args.push("-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-ar", "48000");
   args.push("-c:v", "libx264", "-preset", profile.preset || "medium", "-crf", String(profile.crf || 18), "-tune", "animation", "-profile:v", "high", "-r", String(fps), "-t", timeline.totalSec.toFixed(3), "-movflags", "+faststart", mp4Path);
 

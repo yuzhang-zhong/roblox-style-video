@@ -679,12 +679,15 @@
       "grade": "pop",
       "durationSec": 13.5,
       "camera": {
-        "size": "cu",
-        "subject": "noob",
-        "move": "push_in",
-        "intensity": 0.4,
-        "angle": "eye",
-        "lens": 50
+        "size": "ews",
+        "subject": [
+          "bacon",
+          "noob"
+        ],
+        "move": "orbit_right",
+        "intensity": 0.3,
+        "angle": "high",
+        "lens": 24
       },
       "actors": [
         {
@@ -695,8 +698,8 @@
             0.08
           ],
           "yaw": 0.42,
-          "pose": "idle",
-          "expression": "smirk",
+          "pose": "point",
+          "expression": "grin",
           "brows": "left-up-right-down",
           "gaze": {
             "targetId": "noob"
@@ -709,15 +712,14 @@
             0,
             0
           ],
-          "yaw": -0.12,
+          "yaw": -0.3,
           "pose": "idle",
           "expression": "shocked",
           "expressionTo": "grin",
           "expressionAt": 0.2,
           "brows": "raised",
           "gaze": {
-            "horizontal": 0,
-            "vertical": 0
+            "targetId": "bacon"
           }
         }
       ],

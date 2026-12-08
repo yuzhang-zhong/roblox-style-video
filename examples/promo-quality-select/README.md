@@ -5,7 +5,7 @@ A ~57-second vertical (`9:16`, 1080×1920) promo for the selectable picture qual
 约 57 秒的竖屏宣传片，介绍「可选画质」：同一个剧本、同一组镜头，分别用 `--quality draft | standard | high | ultra` 和 `--style clear | fuzzy` 渲染后剪在一起。所有画面都由本地渲染器真实渲染，`compose_promo.mjs` 只负责挑选每个时刻显示哪一版并叠加字幕标签。
 
 <p align="center">
-  <img src="assets/pick_your_quality.gif" width="270" alt="Pick Your Quality promo teaser: the same close-up stepping from draft to ultra, then all four tiers side by side" />
+  <img src="assets/pick_your_quality.gif" width="270" alt="Pick Your Quality promo teaser: one wide shot stepping from draft to ultra, then the same detail from all four tiers in a 2x2 grid" />
 </p>
 
 ## Structure / 结构
@@ -13,16 +13,16 @@ A ~57-second vertical (`9:16`, 1080×1920) promo for the selectable picture qual
 | Time | Shot | What changes |
 | --- | --- | --- |
 | 0–15.4 s | Hook, set-up dialogue | Bacon calls a draft take; Noob worries about looking blurry |
-| 15.4–28.9 s | **Quality ladder** (one 13.5 s push-in close-up) | draft → standard → high → ultra every 2.5 s with a ×1.8 detail magnifier, then all four tiers side by side in vertical strips |
+| 15.4–28.9 s | **Quality ladder** (one 13.5 s wide orbit of the studio) | draft → standard → high → ultra every 2.5 s, each wiping in over the last, with a ×2.5 detail magnifier; then the same detail from all four tiers, ×2, in a 2×2 grid |
 | 28.9–36.4 s | Dialogue | "You can also pick clear or fuzzy" |
-| 36.4–44.4 s | **Clear vs fuzzy** (8 s two-shot orbit) | a divider wipes from the clear finish to the fuzzy finish |
+| 36.4–44.4 s | **Clear vs fuzzy** (8 s two-shot orbit) | a divider wipes from the clear finish to the fuzzy finish, with a ×2 magnifier across the divider |
 | 44.4–57.4 s | Button, CTA, end card | the flags on screen |
 
 ## Files / 文件
 
 - [`script.txt`](script.txt): the screenplay (studio set, props and beats)
-- [`episode.json`](episode.json): the directed spec. Shot 5 (quality ladder) and shot 8 (clear vs fuzzy) were lengthened by hand after `director.mjs`, with hard cuts around both. `durationSeconds` was updated to the new total: if it is left at the old value, the renderer rescales every shot to it.
-- [`shotlist.md`](shotlist.md): the director's shot list (before the two hand edits)
+- [`episode.json`](episode.json): the directed spec. Shot 5 (quality ladder) and shot 8 (clear vs fuzzy) were lengthened by hand after `director.mjs`, with hard cuts around both. Shot 5 was also reframed by hand from a close-up to a wide orbit: a close-up is mostly large smooth surfaces, so the four qualities look almost the same there, while thin poles, the floor grid and small faces show the difference. `durationSeconds` was updated to the new total: if it is left at the old value, the renderer rescales every shot to it.
+- [`shotlist.md`](shotlist.md): the director's shot list (before the hand edits)
 - [`compose_promo.mjs`](compose_promo.mjs): the frame-exact compositor (shot windows come from the edit pipeline's own timeline)
 - [`assets/`](assets/): an 8-second GIF teaser (the quality ladder at 1.6× speed) and a 360p preview of the finished promo ([`pick_your_quality.mp4`](assets/pick_your_quality.mp4))
 

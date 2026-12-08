@@ -87,7 +87,7 @@ node scripts/drift_check.mjs --pack ./my-episode/episode.json --out ./my-episode
 node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/draft --quality draft
 node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/assets --quality high
 #     picture quality: --quality draft|standard|high|ultra (720p -> 1080p, AA from high), finish: --style clear|fuzzy
-#     (fuzzy = soft, captured-gameplay look; same shots, applied while editing so --keep-tmp plates are reused)
+#     (fuzzy = slight in-game softness, not a defocus; same shots, applied while encoding so --keep-tmp plates are reused)
 # 3b. Or external I2V: per-shot prompts with engine camera vocabulary + clip plan, then assemble
 node scripts/shot_compiler.mjs --spec ./my-episode/episode.json --engine kling --lang zh-en --out ./my-episode/prompts_kling.md
 node scripts/assemble_clips.mjs --spec ./my-episode/episode.json --clips ./my-episode/clips --out ./my-episode/final.mp4
@@ -185,7 +185,7 @@ node scripts/drift_check.mjs --pack ./my-episode/episode.json --assets-dir ./my-
 node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./my-episode/studio_scene.luau
 ```
 
-`--style clear` (default) keeps crisp promotional frames; `--style fuzzy` uses the same characters/props/camera but softer, more faithful/restorative rendering. `shot_compiler.mjs` defaults to `--prompt-profile compact` (algorithmic dedupe/front-loading for weaker models); pass `--prompt-profile full` for the verbose form.
+`--style clear` (default) keeps crisp promotional frames; `--style fuzzy` keeps the same characters/props/camera with the slight softness of in-game footage (resampled from ~55% of delivery size, a faint glow, no sharpening; never a heavy blur). `shot_compiler.mjs` defaults to `--prompt-profile compact` (algorithmic dedupe/front-loading for weaker models); pass `--prompt-profile full` for the verbose form.
 
 > **I2V First-Frame Anchor Best Practice (Local 3D vs. External Video Models)**: When feeding first-frame turnarounds or shot keyframes into external I2V engines (Kling, Seedance/Jimeng, Hailuo, Wan, Sora, Runway), prefer `--backend blender` true polygon-mesh turnarounds, native Roblox Studio captures, or high-fidelity T2I Roblox turnarounds (`avatar_spec.mjs`) rather than low-res placeholder frames so external video diffusion models inherit authentic Roblox proportions, crisp micro-bevels, and official face geometry.
 

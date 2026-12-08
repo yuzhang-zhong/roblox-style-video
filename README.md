@@ -9,7 +9,7 @@ An Agent Skill for Claude Code, Cursor, GitHub Copilot, and Codex that turns a s
 [![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#under-the-hood)
 [![MIT license](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[Subway acting comparison](#subway-acting-comparison)** · [Video examples](#video-examples) · [Install v1.7.0](#install-as-an-agent-skill) · [Skill guide](skills/roblox-style-video/SKILL.md)
+**[Subway acting comparison](#subway-acting-comparison)** · [Video examples](#video-examples) · [Install v1.8.0](#install-as-an-agent-skill) · [Skill guide](skills/roblox-style-video/SKILL.md)
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
@@ -60,10 +60,10 @@ Twelve classic blocky story formats are built in, from Obby runs and Brookhaven 
 
 ## Install as an Agent Skill
 
-Pin the [v1.7.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0) to get the acting workflow shown above:
+Pin the [v1.8.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.8.0) to get the director engine, selectable quality and acting workflow shown above:
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.7.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.8.0
 ```
 
 Or install from the default branch with the cross-agent Skills CLI (Claude Code, GitHub Copilot, Codex, Cursor, Gemini CLI, and Pi):
@@ -72,7 +72,7 @@ Or install from the default branch with the cross-agent Skills CLI (Claude Code,
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
-If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
+If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.8.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
 
 Once installed, try prompting your agent:
 
@@ -117,7 +117,7 @@ node scripts/shot_compiler.mjs --spec out/seat-war/episode.json --engine kling -
 node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/seat-war/clips --out out/seat-war/final.mp4
 ```
 
-Quality profiles: `draft` (720p), `standard`, `high` and `ultra` (1080×1920, 24 fps; edge anti-aliasing from `high`), each in a `--style clear` (sharp) or `--style fuzzy` (soft, closer to captured gameplay) finish; characters and camera animate on every delivered frame, with no black outlines around the avatars. See [cinematography and editing](references/cinematography-and-editing.md) and the [80-second example](examples/director-subway-seat-war/).
+Quality profiles: `draft` (720p), `standard`, `high` and `ultra` (1080×1920, 24 fps; edge anti-aliasing from `high`), each in a `--style clear` (sharp) or `--style fuzzy` (slightly soft, like in-game footage) finish; characters and camera animate on every delivered frame, with no black outlines around the avatars. See [cinematography and editing](references/cinematography-and-editing.md) and the [80-second example](examples/director-subway-seat-war/).
 
 **Free-form props, sets and looks.** Nothing has to come from a preset: build props from primitive parts (any size, colour, material, pattern), make your own set (sky, floor, wall, set pieces that actors walk to, sit on or put things on), dress the cast in any colours and worn or held items, and hand objects over with `[give]` / `[drop]` beats — all in the script:
 
@@ -176,7 +176,7 @@ node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine lo
 node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --out out/subway_studio.luau
 ```
 
-Use `--style fuzzy` for a softer, more faithful/restorative look with the same characters, props, and camera. The compiler defaults to a compact prompt profile for weaker models (`--prompt-profile full` for the verbose form).
+Use `--style fuzzy` for the slight softness of in-game footage with the same characters, props, and camera. The compiler defaults to a compact prompt profile for weaker models (`--prompt-profile full` for the verbose form).
 
 | Component | Role |
 | --- | --- |

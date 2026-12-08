@@ -15,7 +15,7 @@ import { auditLocalDiscovery } from "../scripts/discovery_audit.mjs";
 import { normalizeRelativePath } from "../scripts/sync_skill_bundle.mjs";
 import { parseScreenplay, directStory } from "../scripts/director.mjs";
 import { solveCinematicCamera, projectPoint, SHOT_SIZES } from "../scripts/cinema_rig.mjs";
-import { wrapText, buildEditTimeline, buildAssSubtitles, resolveQualityProfile, readingSeconds, normalizeRenderStyle, applyRenderStyle, createFrameSource } from "../scripts/edit_pipeline.mjs";
+import { wrapText, buildEditTimeline, buildAssSubtitles, resolveQualityProfile, readingSeconds, normalizeRenderStyle, applyRenderStyle, createFrameSource, deliveryFilterGraph } from "../scripts/edit_pipeline.mjs";
 import { planEngineClips } from "../scripts/shot_compiler.mjs";
 import { planAssembly, buildAssemblyCommand } from "../scripts/assemble_clips.mjs";
 import { inspectCinematicGrammar } from "../scripts/drift_check.mjs";
@@ -815,24 +815,35 @@ test("acting layer: speakers gesture and lip-sync, listeners nod, gestures move 
   assert.ok(worst < 1e-4, `gpu flattening drifts by ${worst}`);
 });
 
-test("render styles: clear keeps plates sharp, fuzzy softens them in the edit stage", () => {
+test("render styles: clear stays sharp, fuzzy is a slight in-game softness at delivery size", () => {
   assert.equal(normalizeRenderStyle(), "clear");
   assert.equal(normalizeRenderStyle("Fuzzy"), "fuzzy");
   assert.equal(normalizeRenderStyle("模糊版"), "fuzzy");
   assert.equal(normalizeRenderStyle("sharp"), "clear");
-  // A hard black/white edge: clear is untouched, fuzzy spreads it over the 3x3 neighbourhood.
+  // A hard black/white edge: clear is untouched, a fuzzy still only feathers it by one pixel ([1 2 1] tent).
   const W = 6, H = 4, px = new Uint8Array(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px.fill(x < 3 ? 0 : 255, (y * W + x) * 4, (y * W + x) * 4 + 4);
   assert.equal(applyRenderStyle(px, W, H, "clear"), px);
   const soft = applyRenderStyle(px, W, H, "fuzzy");
-  assert.equal(soft[(1 * W + 2) * 4], 85, "dark side of the edge lifts");
-  assert.equal(soft[(1 * W + 3) * 4], 170, "light side of the edge darkens");
+  assert.equal(soft[(1 * W + 2) * 4], 64, "dark side of the edge lifts a little");
+  assert.equal(soft[(1 * W + 3) * 4], 191, "light side of the edge darkens a little");
+  assert.equal(soft[(1 * W + 1) * 4], 0, "one pixel away the edge is untouched");
   assert.equal(soft[(1 * W + 0) * 4], 0, "flat areas stay flat");
   // The frame source picks the style up from the spec and reports it.
   const timeline = buildEditTimeline({ shots: [{ durationSec: 1 }] }, [1], resolveQualityProfile({ quality: "draft" }));
   const src = (style) => createFrameSource({ timeline, spec: { shots: [{}], look: { vignette: 0, style } }, W, H, platePath: () => "", cameraAt: () => ({}) });
   assert.equal(src(undefined).style, "clear");
   assert.equal(src("fuzzy").style, "fuzzy");
+  // Videos: the finish runs in the encoder at delivery size, before the captions.
+  const standard = resolveQualityProfile({ quality: "standard" });
+  const clearGraph = deliveryFilterGraph(standard, "clear", "ep.ass");
+  const fuzzyGraph = deliveryFilterGraph(standard, "fuzzy", "ep.ass");
+  assert.match(clearGraph, /unsharp/);
+  assert.doesNotMatch(fuzzyGraph, /unsharp/, "fuzzy never sharpens");
+  assert.match(fuzzyGraph, /scale=594:1056:flags=area,scale=1080:1920:flags=bilinear/, "resampled from ~55% like a game rendering below screen size");
+  assert.match(fuzzyGraph, /blend=all_mode=screen:all_opacity=0.16/, "faint highlight glow");
+  assert.ok(fuzzyGraph.indexOf("ass=ep.ass") > fuzzyGraph.indexOf("blend"), "captions stay sharp");
+  assert.match(deliveryFilterGraph(resolveQualityProfile({ quality: "draft" }), "fuzzy"), /scale=396:704:flags=area,scale=720:1280/, "same amount at every quality");
 });
 
 test("cinematic grammar warns when durationSeconds no longer matches the shots", () => {

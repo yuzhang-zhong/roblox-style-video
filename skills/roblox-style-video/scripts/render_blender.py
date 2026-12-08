@@ -1182,8 +1182,8 @@ def apply_render_style(scene, style):
         if style == "fuzzy":
             blur = nt.nodes.new("CompositorNodeBlur")
             blur.filter_type = "GAUSS"
-            blur.size_x = 2
-            blur.size_y = 2
+            blur.size_x = 1
+            blur.size_y = 1
             blur.use_relative = False
             nt.links.new(rl.outputs.get("Image") or rl.outputs[0], blur.inputs.get("Image") or blur.inputs[0])
             nt.links.new(blur.outputs.get("Image") or blur.outputs[0], comp.inputs.get("Image") or comp.inputs[0])

@@ -9,7 +9,7 @@
 [![命令行需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#深入使用与脚本工具)
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[地铁场景对比](#subway-acting-comparison)** · [短片示例](#短片示例) · [安装 v1.7.0](#作为-agent-skill-安装调用) · [Skill 指南](skills/roblox-style-video/SKILL.md)
+**[地铁场景对比](#subway-acting-comparison)** · [短片示例](#短片示例) · [安装 v1.8.0](#作为-agent-skill-安装调用) · [Skill 指南](skills/roblox-style-video/SKILL.md)
 
 [English](README.md) · **简体中文** · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
@@ -60,10 +60,10 @@
 
 ## 作为 Agent Skill 安装调用
 
-固定安装 [v1.7.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0)即可获得上面的表演工作流：
+固定安装 [v1.8.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.8.0)即可获得上面的导演引擎、可选画质与表演工作流：
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.7.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.8.0
 ```
 
 也可以通过跨 Agent 的 Skills CLI 从默认分支安装（支持 Claude Code、GitHub Copilot、Codex、Cursor、Gemini CLI 与 Pi）：
@@ -72,7 +72,7 @@ gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.7.0
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
-如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.7.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
+如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.8.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
 
 装好后，可以直接这样向 Agent 提需求：
 
@@ -117,7 +117,7 @@ node scripts/shot_compiler.mjs --spec out/seat-war/episode.json --engine kling -
 node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/seat-war/clips --out out/seat-war/final.mp4
 ```
 
-画质档位：`draft`（720p 草稿）、`standard` / `high` / `ultra`（1080×1920、24fps，`high` 起边缘抗锯齿），并可选 `--style clear` 清晰版或 `--style fuzzy` 模糊版（更柔和、更像游戏实录）。所有档位的角色和镜头都逐帧运动，不再“一帧一帧”，角色也不再有黑边。详见[镜头与剪辑指南](references/cinematography-and-editing.md)与 [80 秒示例](examples/director-subway-seat-war/)。
+画质档位：`draft`（720p 草稿）、`standard` / `high` / `ultra`（1080×1920、24fps，`high` 起边缘抗锯齿），并可选 `--style clear` 清晰版或 `--style fuzzy` 模糊版（轻微柔和，像游戏实机画面，不是失焦）。所有档位的角色和镜头都逐帧运动，不再“一帧一帧”，角色也不再有黑边。详见[镜头与剪辑指南](references/cinematography-and-editing.md)与 [80 秒示例](examples/director-subway-seat-war/)。
 
 **自由道具、场景与造型。** 不必套用预设模板：道具用基础形状拼（尺寸、颜色、材质、花纹随意），场景自己搭（天空、地板、墙面，以及角色能走过去、能坐、能往上放东西的布景），角色衣服颜色、穿戴物和手持物随意设置，还能用 `[give]` / `[drop]` 拿起、放下道具，全部写在剧本里：
 
@@ -176,7 +176,7 @@ node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine lo
 node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --out out/subway_studio.luau
 ```
 
-用 `--style fuzzy` 可切换成更柔和、更还原的模糊版（角色/道具/镜头不变）；默认 `clear` 更适合宣传展示。提示词编译默认使用紧凑档（更适合弱模型），需要完整长版时加 `--prompt-profile full`。
+用 `--style fuzzy` 可切换成轻微柔和、像游戏实机画面的模糊版（角色/道具/镜头不变）；默认 `clear` 更适合宣传展示。提示词编译默认使用紧凑档（更适合弱模型），需要完整长版时加 `--prompt-profile full`。
 
 | 组件 | 作用 |
 | --- | --- |

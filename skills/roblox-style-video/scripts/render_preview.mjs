@@ -4897,8 +4897,8 @@ Episode options:
   --resolution <r>   720p | 1080p | 1440p delivery override
   --style <s>        clear | fuzzy   (default: spec.style or clear)
                      clear  sharp, promotional finish
-                     fuzzy  soft, closer to captured Roblox gameplay (same shots, props, camera;
-                            applied while editing, so kept plates are reused)
+                     fuzzy  slight in-game softness, not a defocus (same shots, props, camera;
+                            applied while encoding, so kept plates are reused)
   --workers <n>      parallel render processes (default: CPU cores - 1, max 8)
   --music <file>     mix an external music bed (looped, ducked by loudness normalization)
   --no-gif           skip the preview GIF

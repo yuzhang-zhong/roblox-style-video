@@ -49,8 +49,9 @@ avatars have no black outline. Kept plates carry a manifest and are re-rendered 
 profile or renderer changes. The director's shot list prints a render-time estimate.
 
 Override with `--quality`, `--fps 30`, `--render-fps`, `--resolution 720p|1080p|1440p`, and pick the finish
-with `--style clear|fuzzy` (or `"style"` in the spec; fuzzy is a soft 3×3 blur at plate resolution applied
-while editing, so kept plates serve both looks). Renders run
+with `--style clear|fuzzy` (or `"style"` in the spec; fuzzy is the slight softness of in-game footage: the frame is
+resampled from ~55% of delivery size with a faint highlight glow, applied by the encoder at
+delivery size, so every quality gets the same amount and kept plates serve both looks). Renders run
 in parallel workers (`--workers`, default CPU threads − 1) and resume from kept plates (`--keep-tmp`).
 
 ## 3. Camera object / 镜头对象

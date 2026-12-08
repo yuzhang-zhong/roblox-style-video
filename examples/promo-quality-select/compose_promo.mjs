@@ -6,12 +6,14 @@
  *     --spec examples/promo-quality-select/episode.json \
  *     --main <standard clear render .mp4> --fuzzy <same spec rendered with --style fuzzy .mp4> \
  *     --tiers draft=<mp4>,standard=<mp4>,high=<mp4>,ultra=<mp4>   (the ladder shot alone, one per --quality)
- *     --out promo.mp4 [--mag 520,880,300]
+ *     --out promo.mp4 [--mag 745,790,216] [--grid 745,860] [--stymag 540,800,240]
  *
  * Every frame comes from the renderer; this script only chooses which render shows where:
- *   ladder shot  draft -> standard -> high -> ultra (2.5 s each, ultra 3 s) with a detail magnifier,
- *                then all four side by side in vertical strips
- *   style shot   a divider wipes from the clear finish to the fuzzy finish
+ *   ladder shot  a wide, slowly orbiting shot (thin poles, floor grid, small faces: where resolution
+ *                shows). draft -> standard -> high -> ultra, each wiping in over the last, with a
+ *                x2.5 detail magnifier; then the same detail from all four tiers, x2, in a 2x2 grid
+ *   style shot   a divider wipes from the clear finish to the fuzzy finish, with a x2 magnifier
+ *                across the divider
  *   end card     the flags, over the last frame
  * Labels are ASS subtitles burned in by libass; the audio is the main render's soundtrack.
  */
@@ -29,7 +31,11 @@ const arg = (flag, dflt) => {
 const specPath = arg("--spec"), mainPath = arg("--main"), fuzzyPath = arg("--fuzzy"), outPath = path.resolve(arg("--out", "promo.mp4"));
 const tiers = Object.fromEntries(String(arg("--tiers", "")).split(",").filter(Boolean).map((kv) => kv.split("=")));
 for (const k of ["draft", "standard", "high", "ultra"]) if (!tiers[k]) throw new Error(`--tiers is missing ${k}`);
-const [magX, magY, magS] = String(arg("--mag", "520,880,300")).split(",").map(Number);
+const [magX, magY, magS] = String(arg("--mag", "745,790,216")).split(",").map(Number);
+const [gridX, gridY] = String(arg("--grid", "745,860")).split(",").map(Number);
+const [styX, styY, styS] = String(arg("--stymag", "540,800,240")).split(",").map(Number);
+const MAG_BOX = { d: 540, x0: 270, y0: 1320 };
+const STY_BOX = { d: 480, x0: 300, y0: 1300 };
 const END_SEC = 3.6;
 
 // ---- Timeline: which shot every delivered frame shows (same function the encoder uses) ----
@@ -44,6 +50,8 @@ const ladStart = timeline.shots[LAD].start, styStart = timeline.shots[STY].start
 // Ladder segments in shot-local seconds.
 const SEG = [["draft", 0, 2.5], ["standard", 2.5, 5], ["high", 5, 7.5], ["ultra", 7.5, 10.5]];
 const STRIP_AT = 10.5;
+const WIPE = 0.5;
+const NAMES = ["draft", "standard", "high", "ultra"];
 
 // ---- Frame-exact decoders ----
 class Decoder {
@@ -108,13 +116,13 @@ function fillRect(dst, x0, y0, w, h, r, g, b, a = 1) {
     }
   }
 }
-/** Magnify a square of src (centre cx, cy, side s) into dst at (x0, y0), side d, bilinear. */
-function magnify(src, dst, cx, cy, s, x0, y0, d) {
-  const k = s / d, sx0 = cx - s / 2, sy0 = cy - s / 2;
-  for (let y = 0; y < d; y++) {
-    const fy = clamp(sy0 + (y + 0.5) * k - 0.5, 0, H - 1.001), iy = Math.floor(fy), wy = fy - iy;
-    for (let x = 0; x < d; x++) {
-      const fx = clamp(sx0 + (x + 0.5) * k - 0.5, 0, W - 1.001), ix = Math.floor(fx), wx = fx - ix;
+/** Magnify a sw x sh area of src (centre cx, cy) into the dw x dh box of dst at (x0, y0), bilinear. */
+function magnifyRect(src, dst, cx, cy, sw, sh, x0, y0, dw, dh) {
+  const kx = sw / dw, ky = sh / dh, sx0 = cx - sw / 2, sy0 = cy - sh / 2;
+  for (let y = 0; y < dh; y++) {
+    const fy = clamp(sy0 + (y + 0.5) * ky - 0.5, 0, H - 1.001), iy = Math.floor(fy), wy = fy - iy;
+    for (let x = 0; x < dw; x++) {
+      const fx = clamp(sx0 + (x + 0.5) * kx - 0.5, 0, W - 1.001), ix = Math.floor(fx), wx = fx - ix;
       const a = (iy * W + ix) * 3, b = a + 3, c = a + W * 3, e = c + 3, o = ((y0 + y) * W + x0 + x) * 3;
       for (let ch = 0; ch < 3; ch++) {
         dst[o + ch] = (src[a + ch] * (1 - wx) + src[b + ch] * wx) * (1 - wy) + (src[c + ch] * (1 - wx) + src[e + ch] * wx) * wy;
@@ -122,11 +130,22 @@ function magnify(src, dst, cx, cy, s, x0, y0, d) {
     }
   }
 }
-function magnifierFrame(dst) {
-  const d = 540, x0 = (W - d) / 2, y0 = 1250;
+const magnify = (src, dst, cx, cy, s, x0, y0, d) => magnifyRect(src, dst, cx, cy, s, s, x0, y0, d, d);
+function magnifierFrame(dst, box) {
+  const { d, x0, y0 } = box;
   fillRect(dst, x0 - 10, y0 - 10, d + 20, d + 20, 15, 23, 42, 0.55);
   fillRect(dst, x0 - 6, y0 - 6, d + 12, d + 12, 255, 255, 255);
-  return { d, x0, y0 };
+  return box;
+}
+/** Copy columns [x0, x1) of src into dst. */
+function copyCols(src, dst, x0, x1) {
+  if (x1 <= x0) return;
+  for (let y = 0; y < H; y++) src.copy(dst, (y * W + x0) * 3, (y * W + x0) * 3, (y * W + x1) * 3);
+}
+function divider(dst, xi) {
+  if (xi <= 0 || xi >= W) return;
+  fillRect(dst, xi - 5, 0, 10, H, 15, 23, 42, 0.35);
+  fillRect(dst, xi - 3, 0, 6, H, 255, 255, 255);
 }
 
 // ---- Composite one output frame ----
@@ -147,27 +166,31 @@ async function composite(f) {
   const r = resolveFrameAt(timeline, f / FPS);
   if (r.b < 0 && r.a === LAD) {
     const u = r.ta, k = Math.round(u * FPS);
+    const frames = {};
+    for (const name of NAMES) frames[name] = await tierDec[name].at(k);
     if (u >= STRIP_AT) {
-      // All four tiers side by side: vertical strips wipe in left to right.
-      const ultra = await tierDec.ultra.at(k);
-      ultra.copy(out);
-      const names = ["draft", "standard", "high", "ultra"];
+      // The same detail from all four tiers, x2, in a 2x2 grid; the quadrants pop in one by one.
+      frames.ultra.copy(out);
       for (let c = 0; c < 4; c++) {
-        const src = await tierDec[names[c]].at(k);
-        const reveal = smooth(clamp((u - STRIP_AT - c * 0.12) / 0.3, 0, 1));
-        const x0 = c * 270, wC = Math.round(270 * reveal);
-        for (let y = 0; y < H; y++) src.copy(out, (y * W + x0) * 3, (y * W + x0) * 3, (y * W + x0 + wC) * 3);
-        if (c > 0) fillRect(out, x0 - 2, 0, 4, H, 255, 255, 255, reveal);
+        if (u < STRIP_AT + c * 0.15) continue;
+        magnifyRect(frames[NAMES[c]], out, gridX, gridY, 270, 480, (c % 2) * 540, Math.floor(c / 2) * 960, 540, 960);
       }
+      fillRect(out, 538, 0, 4, H, 255, 255, 255);
+      fillRect(out, 0, 958, W, 4, 255, 255, 255);
       return out;
     }
-    const seg = SEG.find(([, a, b]) => u >= a && u < b) || SEG[3];
-    const src = await tierDec[seg[0]].at(k);
-    for (const name of ["draft", "standard", "high", "ultra"]) if (name !== seg[0]) await tierDec[name].at(k);
-    src.copy(out);
+    // Current tier, wiping in from the left over the previous one at each step.
+    const segI = Math.max(0, SEG.findIndex(([, a, b]) => u >= a && u < b));
+    const cur = frames[NAMES[segI]];
+    const prev = segI > 0 ? frames[NAMES[segI - 1]] : cur;
+    const w = segI > 0 ? smooth(clamp((u - SEG[segI][1]) / WIPE, 0, 1)) : 1;
+    const xi = Math.round(W * w);
+    prev.copy(out);
+    copyCols(cur, out, 0, xi);
+    divider(out, xi);
     if (u >= 0.4) {
-      const m = magnifierFrame(out);
-      magnify(src, out, magX, magY, magS, m.x0, m.y0, m.d);
+      magnifierFrame(out, MAG_BOX);
+      magnify(xi >= W / 2 ? cur : prev, out, magX, magY, magS, MAG_BOX.x0, MAG_BOX.y0, MAG_BOX.d);
     }
     return out;
   }
@@ -177,12 +200,20 @@ async function composite(f) {
     const X = v < 1.3 ? W : v < 2.3 ? W - (W / 2) * smooth((v - 1.3) / 1.0) : v < 5.7 ? W / 2 : v < 6.7 ? (W / 2) * (1 - smooth((v - 5.7) / 1.0)) : 0;
     const xi = Math.round(X);
     base.copy(out);
-    for (let y = 0; y < H; y++) fz.copy(out, (y * W + xi) * 3, (y * W + xi) * 3, (y + 1) * W * 3);
+    copyCols(fz, out, xi, W);
+    divider(out, xi);
     if (xi > 0 && xi < W) {
-      fillRect(out, xi - 5, 0, 10, H, 15, 23, 42, 0.35);
-      fillRect(out, xi - 3, 0, 6, H, 255, 255, 255);
       fillRect(out, xi - 26, H / 2 - 26, 52, 52, 255, 255, 255);
       fillRect(out, xi - 16, H / 2 - 4, 32, 8, 15, 23, 42);
+    }
+    if (v >= 2.3 && v < 5.7) {
+      // x2 across the divider: left half of the box from the clear cut, right half from the fuzzy one.
+      const { d, x0, y0 } = magnifierFrame(out, STY_BOX);
+      magnify(base, out, styX, styY, styS, x0, y0, d);
+      const half = Buffer.alloc(FRAME);
+      magnify(fz, half, styX, styY, styS, x0, y0, d);
+      for (let y = y0; y < y0 + d; y++) half.copy(out, (y * W + x0 + d / 2) * 3, (y * W + x0 + d / 2) * 3, (y * W + x0 + d) * 3);
+      fillRect(out, x0 + d / 2 - 2, y0, 4, d, 255, 255, 255);
     }
     return out;
   }
@@ -210,18 +241,19 @@ SEG.forEach(([, a, b], i) => {
   add(A, B, "Tier", TIERS[i][0], "{\\an8\\pos(540,150)\\fad(120,0)}");
   add(A, B, "TierSub", `${TIERS[i][1]}\\N${TIERS[i][2]}`, "{\\an8\\pos(540,268)\\fad(120,0)}");
   add(A, B, "Pills", pills(i), "{\\an8\\pos(540,410)}");
-  if (b > 0.4) add(Math.max(A, ladStart + 0.4), B, "Mag", "细节放大 ×1.8", "{\\an2\\pos(540,1232)}");
+  if (b > 0.4) add(Math.max(A, ladStart + 0.4), B, "Mag", "细节放大 ×2.5", `{\\an2\\pos(540,${MAG_BOX.y0 - 18})}`);
 });
-add(ladStart + STRIP_AT, ladStart + 13.5, "Tier", "四档同框", "{\\an8\\pos(540,150)\\fad(150,0)}");
-add(ladStart + STRIP_AT, ladStart + 13.5, "TierSub", "同一个剧本、同一个镜头，--quality 随你选", "{\\an8\\pos(540,268)\\fad(150,0)}");
-["草稿", "标准", "高清", "超清"].forEach((n, c) => add(ladStart + STRIP_AT + 0.12 * c + 0.15, ladStart + 13.5, "Strip", n, `{\\an8\\pos(${135 + 270 * c},420)\\fad(120,0)}`));
+[["草稿", "270×480"], ["标准", "360×640"], ["高清", "540×960"], ["超清", "720×1280"]].forEach(([n, res], c) =>
+  add(ladStart + STRIP_AT + 0.15 * c, ladStart + 13.5, "Strip", `${n}  {\\fs34}${res}`, `{\\an8\\pos(${270 + (c % 2) * 540},${36 + Math.floor(c / 2) * 960})\\fad(120,0)}`));
+add(ladStart + STRIP_AT + 0.6, ladStart + 13.5, "Flag", "同一处细节 · 四档放大 ×2", "{\\an5\\pos(540,960)\\fad(150,0)}");
 add(styStart, styStart + 1.3, "Tier", "清晰版 Clear", "{\\an8\\pos(540,150)\\fad(120,0)}");
 add(styStart, styStart + 1.3, "TierSub", "锐利清爽，适合宣传", "{\\an8\\pos(540,268)\\fad(120,0)}");
 add(styStart + 2.3, styStart + 5.7, "Side", "清晰版", "{\\an8\\pos(270,170)\\fad(150,100)}");
 add(styStart + 2.3, styStart + 5.7, "Side", "模糊版", "{\\an8\\pos(810,170)\\fad(150,100)}");
 add(styStart + 6.7, styStart + 8, "Tier", "模糊版 Fuzzy", "{\\an8\\pos(540,150)\\fad(120,0)}");
-add(styStart + 6.7, styStart + 8, "TierSub", "柔和还原，更像游戏实录", "{\\an8\\pos(540,268)\\fad(120,0)}");
-add(styStart, styStart + 8, "Flag", "--style clear | fuzzy　换风格不用重渲染", "{\\an2\\pos(540,1800)}");
+add(styStart + 6.7, styStart + 8, "TierSub", "轻微柔和，像游戏实机画面", "{\\an8\\pos(540,268)\\fad(120,0)}");
+add(styStart + 2.5, styStart + 5.7, "Mag", "分割线放大 ×2", `{\\an2\\pos(540,${STY_BOX.y0 - 18})\\fad(150,100)}`);
+add(styStart, styStart + 8, "Flag", "--style clear | fuzzy　换风格不用重渲染", "{\\an2\\pos(540,1890)}");
 const endA = mainFrames / FPS, endB = endA + END_SEC;
 add(endA, endB, "End", "画质，你来选", "{\\an5\\pos(540,700)\\fad(200,0)}");
 add(endA + 0.25, endB, "EndFlag", `{\\c${GOLD}}--quality{\\c${WHITE}}  draft · standard · high · ultra`, "{\\an5\\pos(540,900)\\fad(200,0)}");
