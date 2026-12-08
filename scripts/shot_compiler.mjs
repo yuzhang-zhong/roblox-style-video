@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { buildAvatarSpec, buildCastSpec } from "./avatar_spec.mjs";
 import { CAMERA_MOVES, TRANSITIONS, describeCamera, isCinematicCamera } from "./cinema_rig.mjs";
-import { buildEditTimeline, resolveQualityProfile } from "./edit_pipeline.mjs";
+import { buildEditTimeline, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 import { describeAsset, describeOutfit, describeSet, isAssetPlacement } from "./scene_kit.mjs";
 
 export const ACTING_ANCHORS = {
@@ -1462,7 +1462,7 @@ export function compileStoryboard(rawOpts = {}) {
         cameraMotivation: cine ? cine.motivation : "",
         transitionIn: transIn.type,
         transitionInZh: (TRANSITIONS[transIn.type] || TRANSITIONS.cut).zh,
-        dialogue: Array.isArray(s.dialogue) ? s.dialogue.map((d) => ({ speaker: d.speaker, zh: d.zh || "", en: d.en || "" })) : [],
+        dialogue: Array.isArray(s.dialogue) ? s.dialogue.map((d) => ({ speaker: d.speaker, zh: stripEmphasis(d.zh || ""), en: stripEmphasis(d.en || "") })) : [],
         clipPlan,
         chatEn: s.chatEn || "",
         sfx: s.sfx || "Plastic clack",
@@ -1685,7 +1685,7 @@ export function formatStoryboardMarkdown(plan, rawLang = "en") {
     }
     if (s.transitionIn && s.transitionIn !== "cut") lines.push(`- **${useZhText ? "入场转场" : "Transition in"}**: ${useZhText ? s.transitionInZh : s.transitionIn}`);
     if (Array.isArray(s.dialogue) && s.dialogue.length) {
-      lines.push(`- **${useZhText ? "台词（后期字幕/配音，不写进画面提示词）" : "Dialogue (captions / voice in post, not in the image prompt)"}**: ${s.dialogue.map((d) => `${d.speaker}: ${useZhText ? d.zh || d.en : d.en || d.zh}`).join(" / ")}`);
+      lines.push(`- **${useZhText ? "台词（后期字幕/配音，不写进画面提示词）" : "Dialogue (captions / voice in post, not in the image prompt)"}**: ${s.dialogue.map((d) => `${d.speaker}: ${stripEmphasis(useZhText ? d.zh || d.en : d.en || d.zh)}`).join(" / ")}`);
     }
     lines.push("");
   }

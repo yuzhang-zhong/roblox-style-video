@@ -6,7 +6,7 @@ description: |
   中文触发词包括 Roblox 视频生成、罗布乐思方块人短视频、R6/R15 动画、Obby 跑酷与 Bacon Hair 小剧场、竖屏剧情分镜、角色一致性、眼神表演控制、防长五根人类手指/乐高积木凸点C型爪与 AI 视频防串味。
 license: MIT
 metadata:
-  version: "1.8.0"
+  version: "1.9.0"
 ---
 
 # Roblox Style Video Skill
@@ -81,13 +81,16 @@ Long shorts fail when every beat is one static slot. Write the story as beats an
 ```bash
 # 1. Script (templates/screenplay_template.txt) or story JSON (templates/story_template.json) -> episode spec + shot list
 node scripts/director.mjs --script ./my-episode/script.txt --target 90 --out ./my-episode/episode.json --notes ./my-episode/shotlist.md
-# 2. Gate 1-11 audit (gate 11 = hook, establishing shots, jump cuts, shot variety, reading time, smooth motion)
+# 2. Gate 1-12 audit (gate 11 = hook, establishing shots, jump cuts, shot variety, reading time, smooth motion;
+#    gate 12 = advisory publish readiness: opening, pacing, places, shot mix, ending)
 node scripts/drift_check.mjs --pack ./my-episode/episode.json --out ./my-episode/drift_report.md
 # 3a. Local render: draft for timing, then standard/high for delivery (parallel workers, resumable)
 node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/draft --quality draft
 node scripts/render_preview.mjs --spec ./my-episode/episode.json --out-dir ./my-episode/assets --quality high
-#     picture quality: --quality draft|standard|high|ultra (720p -> 1080p, AA from high), finish: --style clear|fuzzy
-#     (fuzzy = slight in-game softness, not a defocus; same shots, applied while encoding so --keep-tmp plates are reused)
+#     picture quality: --quality draft|standard|high|ultra (720p -> 1080p, AA from high)
+#     finish: --style cinematic (episode default: depth of field, bloom, film look from the tone) | clear | fuzzy
+#     (fuzzy = slight in-game softness, not a defocus; the finish is applied while editing, so --keep-tmp plates are reused)
+#     every render also writes publish/ (covers, publish.md with titles, hashtags and a delivery check)
 # 3b. Or external I2V: per-shot prompts with engine camera vocabulary + clip plan, then assemble
 node scripts/shot_compiler.mjs --spec ./my-episode/episode.json --engine kling --lang zh-en --out ./my-episode/prompts_kling.md
 node scripts/assemble_clips.mjs --spec ./my-episode/episode.json --clips ./my-episode/clips --out ./my-episode/final.mp4
@@ -97,6 +100,10 @@ node scripts/assemble_clips.mjs --spec ./my-episode/episode.json --clips ./my-ep
 - Beats: `establish`, dialogue lines (`speaker (emotion->listener): 中文 / English`), `reaction`, `insert`, `realize`, `action`, `gag`, `reveal`, `standoff`, `chase`, `celebrate`, `enter`/`exit`/`move`, `time_skip`, `title`, `button`, `cta`.
 - The director warns when a story is too thin or too long for `--target` instead of stretching shots: add reaction/insert beats or a second scene.
 - Render time scales with duration × quality (the shot list prints an estimate); render `draft` first. Every profile animates characters and camera on every delivered frame.
+- **Finish and posting.** Episodes default to `--style cinematic`; pass `--style clear` for the sharp look without a film grade. Never add blur that looks deliberate: characters stay sharp, and grain is opt-in (`look.grain`). After a render, read `publish/publish.md` with the user: fix every "to fix" line (dark or still opening, no readable face by 1.5 s, caption over a face, loudness, black or frozen pictures) before calling the video done, then hand over `cover.jpg` / `cover_3x4.jpg` with the title options, hashtags and comment prompt. Posting text comes from the script (`LOGLINE:`, `COVER:`, `HASHTAGS:`, `PART:`, `PLATFORM:`) or the spec's `publish` block; nothing is invented. See [`references/shareability.md`](references/shareability.md).
+- Close shots must show the face: the director shoots singles from the side the character faces. When you write `camera.side` by hand, pick the side the character's body is turned to.
+- An ffmpeg without libx264 works: the encoder falls back to libopenh264 or a hardware H.264 encoder (`--encoder <name>` picks one).
+- `seat=true` on a placed prop sits the actor on its seat slab, not on the backrest (`seat=0.5` sets a height); `floor=carpet:#2563eb` is a wall-to-wall carpet in that colour.
 
 ### Free-form props, sets and looks / 自由道具、场景与造型
 
@@ -185,7 +192,7 @@ node scripts/drift_check.mjs --pack ./my-episode/episode.json --assets-dir ./my-
 node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./my-episode/studio_scene.luau
 ```
 
-`--style clear` (default) keeps crisp promotional frames; `--style fuzzy` keeps the same characters/props/camera with the slight softness of in-game footage (resampled from ~55% of delivery size, a faint glow, no sharpening; never a heavy blur). `shot_compiler.mjs` defaults to `--prompt-profile compact` (algorithmic dedupe/front-loading for weaker models); pass `--prompt-profile full` for the verbose form.
+`--style clear` (the default for stills and 4-shot packages; director episodes default to `cinematic`) keeps crisp promotional frames; `--style fuzzy` keeps the same characters/props/camera with the slight softness of in-game footage (resampled from ~55% of delivery size, a faint glow, no sharpening; never a heavy blur). `shot_compiler.mjs` defaults to `--prompt-profile compact` (algorithmic dedupe/front-loading for weaker models); pass `--prompt-profile full` for the verbose form.
 
 > **I2V First-Frame Anchor Best Practice (Local 3D vs. External Video Models)**: When feeding first-frame turnarounds or shot keyframes into external I2V engines (Kling, Seedance/Jimeng, Hailuo, Wan, Sora, Runway), prefer `--backend blender` true polygon-mesh turnarounds, native Roblox Studio captures, or high-fidelity T2I Roblox turnarounds (`avatar_spec.mjs`) rather than low-res placeholder frames so external video diffusion models inherit authentic Roblox proportions, crisp micro-bevels, and official face geometry.
 
@@ -203,6 +210,7 @@ node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./m
 - [`references/rescue-and-anti-drift.md`](references/rescue-and-anti-drift.md): diagnostic matrix and prompt patches for the 8 most common Roblox AI video generation failures.
 - [`references/short-video-beats-and-audio.md`](references/short-video-beats-and-audio.md): 0 to 3s hook patterns, shot pacing, camera transitions, SFX cues, and caption placement for 9:16 vertical shorts.
 - [`references/cinematography-and-editing.md`](references/cinematography-and-editing.md): why long shorts looked frame-by-frame, quality profiles, the camera object, director coverage rules, script format, external-engine clip planning and assembly, gate 11, and free-form props / sets / looks (§8).
+- [`references/shareability.md`](references/shareability.md): the first 1.5 seconds, pacing and shot-mix ranges, captions, loudness, the cinematic finish, the publish kit (covers, `publish` block, delivery check) and a posting checklist.
 - [`references/viral-archetypes-catalog.md`](references/viral-archetypes-catalog.md): 12 reusable short-video templates with shot-by-shot breakdowns.
 - [`references/classic-roblox-catalog.md`](references/classic-roblox-catalog.md): classic Roblox avatars, outfits, gear, and 2D face decals.
 - [`templates/`](templates/): character card, storyboard and shot prompt templates, `screenplay_template.txt` / `story_template.json` for the director, and `custom_story_spec.json`.

@@ -26,9 +26,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CAMERA_MOVES, SHOT_SIZES, SHOT_SIZE_ORDER, TRANSITIONS, describeCamera, hash01 } from "./cinema_rig.mjs";
-import { readingSeconds } from "./edit_pipeline.mjs";
+import { readingSeconds, stripEmphasis } from "./edit_pipeline.mjs";
 import { GESTURES } from "./acting.mjs";
-import { FLOOR_STYLES, MATERIALS, SHAPES, compileAsset, floorStyleName, parseColor } from "./scene_kit.mjs";
+import { FLOOR_STYLES, MATERIALS, SHAPES, compileAsset, floorStyleName, parseColor, seatSurfaceHeight } from "./scene_kit.mjs";
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
@@ -71,6 +71,13 @@ const seatsOf = (backdrop) => {
 };
 const SET_FIELDS = ["base", "sky", "floor", "wall", "parts", "landmarks", "seats"];
 const SHAPE_WORDS = new Set([...SHAPES, "cube", "block", "panel", "slab", "plank", "ball", "orb", "egg", "tube", "can", "disc", "disk", "pill", "rod", "stick", "ring", "donut", "ramp", "pyramid"]);
+
+/**
+ * The side a single is shot from: the side its subject faces. Bodies are cheated toward their
+ * partner (and the head turns a little further), so a camera on the far side of the pair sees
+ * the back of a cheek; from the partner's side it sees the face.
+ */
+const faceSide = (x, partnerX = 0) => (x <= partnerX ? "right" : "left");
 
 /** "cylinder 0.18x0.24 gold metal @0,0.2,0 rot=0,0,90 stripes color2=white" -> part object. */
 export function parsePartSpec(str = "") {
@@ -220,7 +227,10 @@ const TONE_DEFAULTS = {
   drama: { sceneTransition: "dip_black", grade: "cool", mood: "drama" },
   tension: { sceneTransition: "dip_black", grade: "cool", mood: "tension" },
   action: { sceneTransition: "zoom_through", grade: "pop", mood: "action" },
-  horror: { sceneTransition: "dip_black", grade: "horror", mood: "horror" }
+  horror: { sceneTransition: "dip_black", grade: "horror", mood: "horror" },
+  // Trailer tone: the epic score (drone, ostinato, taiko) and, in the cinematic style, the
+  // blockbuster film look (film_finish.mjs picks it from the tone).
+  epic: { sceneTransition: "dip_black", grade: "cool", mood: "epic" }
 };
 
 // ---------------------------------------------------------------------------------------
@@ -232,6 +242,11 @@ const TONE_DEFAULTS = {
  *
  *   TITLE: 地铁抢座大战 / Subway Seat War
  *   TONE: comedy            TARGET: 75        HOOK: cold_open
+ *   STYLE: cinematic        PLATFORM: douyin, xiaohongshu
+ *   HOOKTEXT: 最后一个座位，谁先坐到？ / One seat left. Who gets it?
+ *   LOGLINE: 两个人抢一个座位 / Two commuters, one seat      (the description when posting)
+ *   COVER: 这个座位是*我的* / This seat is *mine*            (text on the cover; default: the hook)
+ *   HASHTAGS: roblox, 搞笑, 地铁        PART: 1               (write tags without the # sign)
  *   CAST: mo=commuter:Mo:grin, noob=noob:Noob:deadpan
  *   ## SCENE subway_car | 早高峰 8:02 / 8:02 AM rush hour | mo:left noob:right
  *   [establish]
@@ -265,7 +280,7 @@ export function parseScreenplay(text = "") {
       const t = splitBi(m[1]);
       story.titleZh = t.zh;
       story.titleEn = t.en || t.zh;
-    } else if ((m = line.match(/^(TONE|TARGET|HOOK|SLUG|QUALITY|CAPTIONS|PACING|FPS):\s*(.+)$/i))) {
+    } else if ((m = line.match(/^(TONE|TARGET|HOOK|SLUG|QUALITY|CAPTIONS|PACING|FPS|STYLE|PLATFORM):\s*(.+)$/i))) {
       for (const kv of line.split(/\s{2,}|\t/)) {
         const mm = kv.match(/^(\w+):\s*(.+)$/);
         if (!mm) continue;
@@ -277,6 +292,15 @@ export function parseScreenplay(text = "") {
       }
     } else if ((m = line.match(/^HOOKTEXT:\s*(.+)$/i))) {
       story.hookText = splitBi(m[1]);
+    } else if ((m = line.match(/^LOGLINE:\s*(.+)$/i))) {
+      story.logline = splitBi(m[1]);
+    } else if ((m = line.match(/^COVER:\s*(.+)$/i))) {
+      const pub = (story.publish = story.publish || {});
+      pub.cover = { ...(pub.cover || {}), title: splitBi(m[1]) };
+    } else if ((m = line.match(/^(?:HASHTAGS|TAGS):\s*(.+)$/i))) {
+      (story.publish = story.publish || {}).hashtags = m[1].split(/[\s,，、]+/).map((t) => t.replace(/^#+/, "").trim()).filter(Boolean);
+    } else if ((m = line.match(/^PART:\s*(.+)$/i))) {
+      (story.publish = story.publish || {}).part = /^\d+$/.test(m[1].trim()) ? Number(m[1].trim()) : m[1].trim();
     } else if ((m = line.match(/^CAST:\s*(.+)$/i))) {
       // id=theme3d:Name:face[:shirt=#hex][:pants=navy][:hair=brown][:hat=crown][:hold=asset][:wear=asset@face+asset@back]
       for (const item of m[1].split(",")) {
@@ -527,7 +551,8 @@ export function directStory(story = {}, options = {}) {
       const frontZ = z + (turned ? Math.max(box[3], box[5]) : box[5]) * sc + 0.32;
       fronts[pl.id] = { x: x + (turned ? 0 : ((box[0] + box[3]) / 2) * sc), halfW, z: Math.max(-0.9, Math.min(0.6, frontZ)) };
       if (pl.seat !== undefined && pl.seat !== false) {
-        const h = typeof pl.seat === "number" ? y + pl.seat : top;
+        // seat=true: the seat slab, not the top of the prop (that is a chair's backrest).
+        const h = typeof pl.seat === "number" ? y + pl.seat : y + (seatSurfaceHeight(compiled) ?? ((compiled && compiled.height) || 0.45)) * (Number(pl.scale) || 1);
         seats[pl.id] = [x, Number((h - 0.52).toFixed(3)), z + 0.14];
       }
     }
@@ -857,7 +882,7 @@ export function directStory(story = {}, options = {}) {
           const isShort = (beat.zh && beat.zh.length <= 8) || (!beat.zh && String(beat.en || "").split(/\s+/).length <= 4);
           const bubble = dialogueStyle === "bubble" || (dialogueStyle === "auto" && isShort);
           const line = { speaker, ...bilingual(beat.zh, beat.en), emotion, bubble: bubble || undefined, audio: beat.audio };
-          const outside = st.pos[0] <= (listener ? state.get(listener).pos[0] : 0) ? "left" : "right";
+          const facing = faceSide(st.pos[0], listener ? state.get(listener).pos[0] : 0);
           let camera;
           let why;
           if (firstOfExchange && listener) {
@@ -868,11 +893,11 @@ export function directStory(story = {}, options = {}) {
             why = `Shot/reverse-shot over ${listener}'s shoulder keeps both characters in the geography of the argument.`;
           } else {
             const size = intense ? "cu" : "mcu";
-            camera = { size, subject: speaker, side: outside, move: intense ? "zoom_punch" : read > 3.2 ? "push_in" : "static", intensity: intense ? 0.7 : 0.5, handheld: 0.12 };
+            camera = { size, subject: speaker, side: facing, move: intense ? "zoom_punch" : read > 3.2 ? "push_in" : "static", intensity: intense ? 0.7 : 0.5, handheld: 0.12 };
             if (intense && (emotion === "angry" || emotion === "furious")) Object.assign(camera, { shake: 0.35, shakeAt: 0.1 });
             why = intense
               ? `${emotion} line: tighter ${SHOT_SIZES[size].en} with a snap zoom sells the outburst.`
-              : `Single on ${speaker} from the outside angle (180° rule respected); ${read > 3.2 ? "slow push-in for a longer line" : "locked-off so the line lands"}.`;
+              : `Single on ${speaker} from the side they face (face to the lens, 180° rule respected); ${read > 3.2 ? "slow push-in for a longer line" : "locked-off so the line lands"}.`;
           }
           // Long lines are split across speaker + listener reaction (classic L-cut coverage).
           if (read > 3.7 && listener) {
@@ -886,8 +911,8 @@ export function directStory(story = {}, options = {}) {
                 camera,
                 actors: snapshot({ [listener]: { gaze: speaker } }),
                 dialogue: [{ ...line, ...bilingual(zhParts[0], enParts[0]) }],
-                actionEn: `${nm(speaker)} says the first half of the line`,
-                actionZh: `${nm(speaker)}说出台词前半句`
+                actionEn: `${nm(speaker)} starts the line "${short(enParts[0] || zhParts[0], 30)}"`,
+                actionZh: `${nm(speaker)}说出前半句「${short(zhParts[0] || enParts[0], 16)}」`
               },
               why
             );
@@ -896,11 +921,11 @@ export function directStory(story = {}, options = {}) {
               {
                 role: "Listener reaction / 听者反应",
                 durationSec: readingSeconds(zhParts[1] || enParts[1]) + 0.35,
-                camera: { size: "mcu", subject: listener, side: state.get(listener).pos[0] <= st.pos[0] ? "left" : "right", move: "push_in", intensity: 0.4, handheld: 0.1 },
+                camera: { size: "mcu", subject: listener, side: faceSide(state.get(listener).pos[0], st.pos[0]), move: "push_in", intensity: 0.4, handheld: 0.1 },
                 actors: snapshot({ [listener]: { gaze: speaker } }),
                 dialogue: [{ ...line, ...bilingual(zhParts[1], enParts[1]) }],
-                actionEn: `${nm(listener)} listens and reacts while ${nm(speaker)} keeps talking`,
-                actionZh: `${nm(speaker)}继续说，镜头给到${nm(listener)}的反应`
+                actionEn: `${nm(listener)} listens and reacts while ${nm(speaker)} finishes the line "${short(enParts[1] || zhParts[1], 30)}"`,
+                actionZh: `${nm(speaker)}继续说「${short(zhParts[1] || enParts[1], 16)}」，镜头给到${nm(listener)}的反应`
               },
               `Long line continues over ${listener}'s reaction (L-cut): the audience reads how it lands.`
             );
@@ -937,7 +962,7 @@ export function directStory(story = {}, options = {}) {
             {
               role: "Reaction / 反应",
               durationSec: comedic ? 1.2 : 1.6,
-              camera: { size: "cu", subject: actor, side: st.pos[0] <= 0 ? "left" : "right", move: comedic && face !== "deadpan" ? "zoom_punch" : face === "deadpan" ? "static" : "push_in", intensity: 0.6 },
+              camera: { size: "cu", subject: actor, side: faceSide(st.pos[0]), move: comedic && face !== "deadpan" ? "zoom_punch" : face === "deadpan" ? "static" : "push_in", intensity: 0.6 },
               actors: snapshot({ [actor]: { expression: prev, expressionTo: face, expressionAt: 0.25, gaze: cause } }),
               actionEn: `${nm(actor)}'s face turns ${face} in response to ${short(lastEvent.en, 40)}`,
               actionZh: `${nm(actor)}听到/看到「${short(lastEvent.zh, 18)}」，表情变为${face}`,
@@ -1020,7 +1045,7 @@ export function directStory(story = {}, options = {}) {
               {
                 role: "Witness reaction / 旁观反应",
                 durationSec: 1.1,
-                camera: { size: "cu", subject: witness, move: tone === "comedy" ? "zoom_punch" : "push_in", intensity: 0.5, side: w.pos[0] <= 0 ? "left" : "right" },
+                camera: { size: "cu", subject: witness, move: tone === "comedy" ? "zoom_punch" : "push_in", intensity: 0.5, side: faceSide(w.pos[0]) },
                 actors: snapshot({ [witness]: { expression: w.expression, expressionTo: wFace, expressionAt: 0.2, gaze: actor }, [actor]: { pose: "idle" } }),
                 actionEn: `${nm(witness)} watches ${nm(actor)}'s ${pose} and reacts`,
                 actionZh: `${nm(witness)}看着${nm(actor)}${pose}后的反应`
@@ -1101,13 +1126,13 @@ export function directStory(story = {}, options = {}) {
           const prev = st.expression;
           const face = faceFor(emotion || beat.expression, "shocked");
           st.expression = face;
-          const dramatic = tone === "drama" || tone === "tension" || tone === "horror";
+          const dramatic = tone === "drama" || tone === "tension" || tone === "horror" || tone === "epic";
           addShot(
             beat,
             {
               role: "Realization / 意识到",
               durationSec: dramatic ? 2.4 : 1.9,
-              camera: { size: "cu", subject: actor, move: dramatic && beat.vertigo !== false ? "dolly_zoom" : "push_in", intensity: dramatic ? 0.8 : 0.7, side: st.pos[0] <= 0 ? "left" : "right" },
+              camera: { size: "cu", subject: actor, move: dramatic && beat.vertigo !== false ? "dolly_zoom" : "push_in", intensity: dramatic ? 0.8 : 0.7, side: faceSide(st.pos[0]) },
               actors: snapshot({ [actor]: { expression: prev, expressionTo: face, expressionAt: 0.45, brows: "raised" } }),
               actionEn: `${nm(actor)} freezes, realizing what ${short(lastEvent.en, 36)} means`,
               actionZh: `${nm(actor)}愣住，意识到「${short(lastEvent.zh, 18)}」意味着什么`,
@@ -1168,7 +1193,7 @@ export function directStory(story = {}, options = {}) {
               {
                 role: "Standoff / 对峙",
                 durationSec: 1.0,
-                camera: { size: "ecu", subject: who, angle: "low", move: "push_in", intensity: 0.6, side: st.pos[0] <= 0 ? "left" : "right" },
+                camera: { size: "ecu", subject: who, angle: "low", move: "push_in", intensity: 0.6, side: faceSide(st.pos[0], state.get(who === a ? b : a).pos[0]) },
                 actors: snapshot({ [who]: { gaze: who === a ? b : a } }),
                 actionEn: `${nm(who)} glares at ${nm(who === a ? b : a)}`,
                 actionZh: `${nm(who)}怒视${nm(who === a ? b : a)}`,
@@ -1296,6 +1321,20 @@ export function directStory(story = {}, options = {}) {
   });
   const directorNotes = notes.filter((n) => n !== null);
 
+  // A picture the story comes back to (the same insert twice, a second face-off) says so, so
+  // prompts and the duplicate-shot check read it as a callback and not as a copied shot.
+  const timesSeen = new Map();
+  for (const s of shots) {
+    const key = String(s.actionEn || "").trim().toLowerCase();
+    if (!key) continue;
+    const n = (timesSeen.get(key) || 0) + 1;
+    timesSeen.set(key, n);
+    if (n > 1) {
+      s.actionEn = `${s.actionEn} (seen again${n > 2 ? `, time ${n}` : ""})`;
+      if (s.actionZh) s.actionZh = `${s.actionZh}（${n > 2 ? `第 ${n} 次出现` : "再次出现"}）`;
+    }
+  }
+
   // ---- Global passes -------------------------------------------------------------------
 
   // 1. Anti jump-cut: consecutive shots on the same subject must change size by >= 2 steps
@@ -1404,8 +1443,12 @@ export function directStory(story = {}, options = {}) {
     tone,
     quality: story.quality || "standard",
     fps: story.fps || 24,
+    style: story.style || undefined,
+    platform: story.platform || story.platforms || undefined,
     captions: story.captions || "zh+en",
     hookText: story.hookText || undefined,
+    logline: story.logline || undefined,
+    publish: story.publish || undefined,
     look: { grade: toneDef.grade, vignette: 0.16, ...(story.look || {}) },
     audio: { mood: toneDef.mood, ...(story.audio || {}) },
     durationSeconds: Number(total.toFixed(2)),
@@ -1496,7 +1539,7 @@ export function formatShotList(spec, notes = [], warnings = [], lang = "zh") {
   let t = 0;
   spec.shots.forEach((s, i) => {
     const trans = s.transitionIn ? (TRANSITIONS[s.transitionIn] ? (zh ? TRANSITIONS[s.transitionIn].zh : TRANSITIONS[s.transitionIn].en) : s.transitionIn) : zh ? "切" : "cut";
-    const line = (s.dialogue || []).map((d) => `${d.speaker}: ${zh ? d.zh || d.en : d.en || d.zh}`).join(" / ") || (s.titleCard ? `【${s.titleCard.zh || s.titleCard.en}】` : "");
+    const line = (s.dialogue || []).map((d) => `${d.speaker}: ${stripEmphasis(zh ? d.zh || d.en : d.en || d.zh)}`).join(" / ") || (s.titleCard ? `【${s.titleCard.zh || s.titleCard.en}】` : "");
     lines.push(
       `| ${String(i + 1).padStart(2, "0")} | ${t.toFixed(1)}s | ${s.scene ?? ""} | ${s.role} | ${zh ? s.cameraZh : s.cameraEn} | ${s.durationSec}s | ${trans} | ${line.replace(/\|/g, "/")} | ${(notes[i] || "").replace(/\|/g, "/")} |`
     );
@@ -1522,7 +1565,7 @@ function printHelp() {
 
 Options:
   --target <sec>   target duration (60-120 s typical); overrides story.targetSec
-  --tone <t>       comedy | cozy | drama | tension | action | horror
+  --tone <t>       comedy | cozy | drama | tension | action | horror | epic
   --quality <q>    draft | standard | high | ultra (written into the episode spec)
   --lang <l>       zh | en  (shot-list language, default zh)
   --json           print { spec, stats, warnings } to stdout instead of writing files`);

@@ -2,6 +2,10 @@
 TITLE: 地铁最后一个座位 / The Last Subway Seat
 TONE: comedy  TARGET: 80  HOOK: cold_open  QUALITY: standard
 HOOKTEXT: 最后一个座位，谁能抢到？ / One seat left. Who gets it?
+# Optional: finish, platforms (caption-safe area) and posting text for the publish kit (tags without the # sign)
+STYLE: cinematic  PLATFORM: douyin, xiaohongshu
+LOGLINE: 早高峰，两个人抢最后一个座位 / Rush hour: two commuters, one last seat
+HASHTAGS: roblox, 搞笑, 地铁
 CAST: mo=commuter:Mo:sleepy, noob=noob:Noob:deadpan, bacon=bacon:Bacon:grin
 
 ## SCENE subway_car | 早高峰 8:02 / 8:02 AM rush hour | mo:left noob:right

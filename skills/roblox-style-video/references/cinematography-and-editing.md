@@ -49,7 +49,9 @@ avatars have no black outline. Kept plates carry a manifest and are re-rendered 
 profile or renderer changes. The director's shot list prints a render-time estimate.
 
 Override with `--quality`, `--fps 30`, `--render-fps`, `--resolution 720p|1080p|1440p`, and pick the finish
-with `--style clear|fuzzy` (or `"style"` in the spec; fuzzy is the slight softness of in-game footage: the frame is
+with `--style cinematic|clear|fuzzy` (or `"style"` in the spec; episodes default to cinematic: depth of
+field on closer shots, bloom on near-white highlights and a film look from the tone, see
+[shareability](shareability.md) §7; clear is the sharp finish without a film look; fuzzy is the slight softness of in-game footage: the frame is
 resampled from ~55% of delivery size with a faint highlight glow, applied by the encoder at
 delivery size, so every quality gets the same amount and kept plates serve both looks). Renders run
 in parallel workers (`--workers`, default CPU threads − 1) and resume from kept plates (`--keep-tmp`).
@@ -90,8 +92,9 @@ camera swing around the subject or crane up automatically.
 ## 4. Coverage rules the director applies / 导演覆盖规则
 
 1. **New location = wide first** (crane down / truck), with the scene heading as a title card.
-2. **Dialogue**: the first exchange of a pair gets a two-shot, then singles from the outside
-   angle (180° rule) and an over-the-shoulder every few lines; no OTS when one actor is seated.
+2. **Dialogue**: the first exchange of a pair gets a two-shot, then singles shot from the side
+   the character faces (the lens sees the face, the 180° rule holds) and an over-the-shoulder
+   every few lines; no OTS when one actor is seated.
 3. **Long lines** (> ~3.7 s to read) are split: speaker, then the listener's reaction while the
    line continues (L-cut).
 4. **Intense lines** (angry, shocked, panic) go tighter with a snap zoom and impact shake.

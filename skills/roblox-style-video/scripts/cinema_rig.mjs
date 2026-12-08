@@ -39,7 +39,10 @@ export const FLOOR_Y = -0.86;
  * -0.16..0.52, head 0.48..0.90 (Roblox head mesh seated on the torso; hair / hats to ~1.0), eyes
  * ~0.78, head 0.425 wide, torso 0.68,
  * arms to +-0.51. A 9:16 frame is width-limited, so sizes are set by how much of the body's
- * WIDTH fits (CU: head ~65% of frame width) and aimY puts the eyes near the upper third.
+ * WIDTH fits (CU: head ~65% of frame width) and aimY puts the eyes near the upper third. On the
+ * close sizes that also keeps the face between the hook text at the top and the captions below:
+ * a head centred in a 9:16 frame leaves a third of the picture empty above it and puts the mouth
+ * under the caption.
  */
 export const SHOT_SIZES = {
   ews: { frameH: 5.8, aimY: 0.1, en: "extreme wide shot", zh: "大远景", code: "EWS" },
@@ -48,8 +51,8 @@ export const SHOT_SIZES = {
   mws: { frameH: 2.3, aimY: 0.22, en: "medium wide (cowboy) shot", zh: "中远景", code: "MWS" },
   ms: { frameH: 1.98, aimY: 0.38, en: "medium shot", zh: "中景", code: "MS" },
   mcu: { frameH: 1.7, aimY: 0.53, en: "medium close-up", zh: "中近景", code: "MCU" },
-  cu: { frameH: 1.2, aimY: 0.72, en: "close-up", zh: "近景特写", code: "CU" },
-  ecu: { frameH: 0.82, aimY: 0.77, en: "extreme close-up", zh: "大特写", code: "ECU" },
+  cu: { frameH: 1.2, aimY: 0.53, en: "close-up", zh: "近景特写", code: "CU" },
+  ecu: { frameH: 0.82, aimY: 0.6, en: "extreme close-up", zh: "大特写", code: "ECU" },
   insert: { frameH: 0.95, aimY: 0, en: "insert detail shot", zh: "道具插入特写", code: "INS" }
 };
 export const SHOT_SIZE_ORDER = ["ews", "ws", "fs", "mws", "ms", "mcu", "cu", "ecu"];
@@ -411,7 +414,10 @@ export function solveCinematicCamera(camSpec = {}, ctx = {}, u = 0.5) {
       const camDist = Math.max(dist, dFgAim + 0.75);
       const dFg = camDist - dFgAim;
       const hwAtFg = (dFg / fov) * aspect;
-      const beside = add3(fgHead, add3(mul3(perp, hwAtFg + 0.13), v3(0, 0.06, 0)));
+      // Keep the near head and hair to roughly a quarter of the frame width: a foreground that
+      // fills a third or more reads as a blocked shot and can cover the subject's face.
+      const margin = Math.max(0.13, 0.34 - 0.56 * hwAtFg);
+      const beside = add3(fgHead, add3(mul3(perp, hwAtFg + margin), v3(0, 0.06, 0)));
       ro = add3(aim, mul3(norm3(sub3(beside, aim)), camDist));
       const camFwd = norm3(sub3(aim, ro));
       const camRight = norm3(cross3(camFwd, v3(0, 1, 0)));

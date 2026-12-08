@@ -9,7 +9,7 @@ An Agent Skill for Claude Code, Cursor, GitHub Copilot, and Codex that turns a s
 [![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#under-the-hood)
 [![MIT license](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[Subway acting comparison](#subway-acting-comparison)** · [Video examples](#video-examples) · [Install v1.8.0](#install-as-an-agent-skill) · [Skill guide](skills/roblox-style-video/SKILL.md)
+**[Subway acting comparison](#subway-acting-comparison)** · [Video examples](#video-examples) · [Install v1.9.0](#install-as-an-agent-skill) · [Skill guide](skills/roblox-style-video/SKILL.md)
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
@@ -60,10 +60,10 @@ Twelve classic blocky story formats are built in, from Obby runs and Brookhaven 
 
 ## Install as an Agent Skill
 
-Pin the [v1.8.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.8.0) to get the director engine, selectable quality and acting workflow shown above:
+Pin the [v1.9.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.9.0) to get the director engine, cinematic finish, publish kit and acting workflow shown above:
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.8.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.9.0
 ```
 
 Or install from the default branch with the cross-agent Skills CLI (Claude Code, GitHub Copilot, Codex, Cursor, Gemini CLI, and Pi):
@@ -72,7 +72,7 @@ Or install from the default branch with the cross-agent Skills CLI (Claude Code,
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
-If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.8.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
+If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.9.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
 
 Once installed, try prompting your agent:
 
@@ -117,7 +117,9 @@ node scripts/shot_compiler.mjs --spec out/seat-war/episode.json --engine kling -
 node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/seat-war/clips --out out/seat-war/final.mp4
 ```
 
-Quality profiles: `draft` (720p), `standard`, `high` and `ultra` (1080×1920, 24 fps; edge anti-aliasing from `high`), each in a `--style clear` (sharp) or `--style fuzzy` (slightly soft, like in-game footage) finish; characters and camera animate on every delivered frame, with no black outlines around the avatars. See [cinematography and editing](references/cinematography-and-editing.md) and the [80-second example](examples/director-subway-seat-war/).
+Quality profiles: `draft` (720p), `standard`, `high` and `ultra` (1080×1920, 24 fps; edge anti-aliasing from `high`), each in a `--style cinematic` (the default for episodes: depth of field on closer shots, bloom on highlights and a film look picked from the story's tone), `--style clear` (sharp, no film look) or `--style fuzzy` (slightly soft, like in-game footage) finish; characters and camera animate on every delivered frame, with no black outlines around the avatars. See [cinematography and editing](references/cinematography-and-editing.md) and the [80-second example](examples/director-subway-seat-war/).
+
+**Ready to post.** Every render and every assembly also writes a `publish/` folder next to the video: a cover in 9:16 and 3:4 (plus one without text), the first 1.5 seconds as a strip, a contact sheet, and `publish.md` with title options, description, hashtags, a comment prompt, per-platform notes and a check of the finished file (format and colour tags, loudness, silence, black or frozen pictures, a readable face in the opening, captions over faces). Run it on any MP4 with `node scripts/publish_kit.mjs --video final.mp4 --spec episode.json`, or skip it with `--no-publish-kit`. See the [shareability guide](references/shareability.md).
 
 **Free-form props, sets and looks.** Nothing has to come from a preset: build props from primitive parts (any size, colour, material, pattern), make your own set (sky, floor, wall, set pieces that actors walk to, sit on or put things on), dress the cast in any colours and worn or held items, and hand objects over with `[give]` / `[drop]` beats — all in the script:
 
@@ -155,7 +157,7 @@ See also the [three-view character turnaround example](assets/showcase/momo_turn
 
 ## Good to know
 
-The default local renderer runs on Node.js 18+ with zero npm dependencies, and needs no Roblox Studio installation or video-model API key. You only need `ffmpeg` when packaging MP4 and GIF files.
+The default local renderer runs on Node.js 18+ with zero npm dependencies, and needs no Roblox Studio installation or video-model API key. You only need `ffmpeg` when packaging MP4 and GIF files; a build without libx264 works too (the encoder falls back to libopenh264 or a hardware H.264 encoder, and `--encoder` picks one).
 
 Local previews come with synthesized sound so you can judge pacing, staging, and proportions before paying for video generation. When you want finished AI video clips, paste the generated prompts into Kling, Seedance, Hailuo, Wan, Sora, or Runway.
 
@@ -183,15 +185,17 @@ Use `--style fuzzy` for the slight softness of in-game footage with the same cha
 | [`skills/roblox-style-video/SKILL.md`](skills/roblox-style-video/SKILL.md) | Skill instructions, production modes (including `Direct` for 1–2 minute shorts), and geometry rules. |
 | [`scripts/director.mjs`](scripts/director.mjs) | Script → shot list for 1–2 minute shorts: coverage, film-grammar cameras, blocking, anti jump-cut, hooks, pacing to a target duration, music and SFX cues, plus a director's shot list. Reads free-form `PROP` / `SET` / `PLACE` lines, custom cast looks and `[give]` / `[drop]` beats. |
 | [`scripts/scene_kit.mjs`](scripts/scene_kit.mjs) | Free-form props, sets, worn / held items and character colours built from primitive parts, plus their prompt descriptions for external engines. |
-| [`scripts/assemble_clips.mjs`](scripts/assemble_clips.mjs) | Conforms and edits external AI clips with the same transitions, captions and soundtrack as the local renderer. |
+| [`scripts/assemble_clips.mjs`](scripts/assemble_clips.mjs) | Conforms and edits external AI clips with the same transitions, captions, soundtrack and film look as the local renderer. |
+| [`scripts/film_finish.mjs`](scripts/film_finish.mjs) | The finish of each style: depth of field from the plate's depth, bloom, film looks as a 3D LUT, BT.709 delivery. |
+| [`scripts/publish_kit.mjs`](scripts/publish_kit.mjs) | Covers (9:16, 3:4, clean), opening strip, contact sheet, posting copy per platform and a delivery check of the finished MP4. |
 | [`scripts/avatar_spec.mjs`](scripts/avatar_spec.mjs) | Builds character specs, face presets, multi-character casts, and turnaround/acting sheet prompts. |
 | [`scripts/shot_compiler.mjs`](scripts/shot_compiler.mjs) | Compiles custom JSON specs, director episodes, or 12 built-in templates into acting-first shot prompts across supported models. |
-| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | Checks prompts and rendered assets for geometry leaks, action overload, gaze/prop readability, `64x64` thumbnail contrast, and cinematic grammar (hook, establishing shots, jump cuts, shot variety, reading time, timing). |
-| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | Renders local 3D MP4/GIF animatics (`--backend sdf|blender|auto`) with exact shot timing and synthesized audio; director episodes animate every frame at `--quality draft|standard|high|ultra` in a `--style clear|fuzzy` finish. |
+| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | Checks prompts and rendered assets for geometry leaks, action overload, gaze/prop readability, `64x64` thumbnail contrast, and cinematic grammar (hook, establishing shots, jump cuts, shot variety, reading time, timing), plus an advisory publish-readiness gate (opening, pacing, places, shot mix, ending). |
+| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | Renders local 3D MP4/GIF animatics (`--backend sdf|blender|auto`) with exact shot timing and synthesized audio; director episodes animate every frame at `--quality draft|standard|high|ultra` in a `--style cinematic|clear|fuzzy` finish, and write the `publish/` kit. |
 | [`scripts/render_blender.py`](scripts/render_blender.py) | Optional Blender 4.2+/5.x backend for beveled R6/R15 meshes and PBR clothing/face decals (showcase renders and per-shot keyframe stills). |
 | [`scripts/export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | Exports an episode spec to a runnable Roblox Studio `.luau` scene. |
 
-Reference guides: [Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md) · [Cinematography and editing](references/cinematography-and-editing.md)
+Reference guides: [Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md) · [Cinematography and editing](references/cinematography-and-editing.md) · [Shareability and posting](references/shareability.md)
 
 Local verification:
 

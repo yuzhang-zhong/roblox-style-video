@@ -17,7 +17,7 @@
  */
 
 import { hash01 } from "./cinema_rig.mjs";
-import { readingSeconds } from "./edit_pipeline.mjs";
+import { readingSeconds, stripEmphasis } from "./edit_pipeline.mjs";
 
 const TAU = Math.PI * 2;
 const CJK_RE = /[぀-ヿ㐀-鿿가-힯＀-￯]/;
@@ -117,7 +117,7 @@ export function speakingWindows(shot = {}, shotDur = 3) {
   let cursor = 0.15;
   for (const ln of lines) {
     if (!ln) continue;
-    const text = ln.zh || ln.text || ln.en || "";
+    const text = stripEmphasis(ln.zh || ln.text || ln.en || "");
     const start = ln.start !== undefined ? Number(ln.start) : cursor;
     const dur = ln.dur !== undefined ? Number(ln.dur) : readingSeconds(text);
     const end = Math.min(shotDur + 0.6, start + dur);

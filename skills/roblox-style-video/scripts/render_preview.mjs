@@ -39,9 +39,16 @@ import {
   buildSoundtrack,
   createFrameSource,
   encodeEpisode,
+  finishStill,
   hasFfmpeg,
   makePreviewGif,
+  planShotDurations,
+  prepareFinish,
+  resolveEpisodeStyle,
+  resolveFinish,
   resolveQualityProfile,
+  stripEmphasis,
+  encodeDepth,
   RENDER_STYLES,
   normalizeRenderStyle,
   applyRenderStyle
@@ -49,7 +56,8 @@ import {
 
 export { RENDER_STYLES, normalizeRenderStyle, applyRenderStyle };
 
-// --style clear | fuzzy for the built-in showcase renders (episodes apply it in the edit stage).
+// --style for the built-in showcase stills (episodes resolve theirs in the edit stage, where
+// the default is cinematic).
 let ACTIVE_RENDER_STYLE = "clear";
 export function setRenderStyle(value) {
   ACTIVE_RENDER_STYLE = normalizeRenderStyle(value);
@@ -1605,6 +1613,11 @@ function evalFloorSurface(fp, floorStyle, col1, col2, phase = 0.5) {
     const noise = Math.sin(fp.x * 23) * Math.cos(fp.z * 23) * 3;
     return [col1[0] + noise, col1[1] + noise, col1[2] + noise];
   }
+  if (floorStyle === "plain_carpet") {
+    // Wall-to-wall carpet in the set's own colours: a soft woven fleck, no runner border.
+    const pat = Math.abs(Math.sin(fp.x * 9) * Math.sin(fp.z * 9)) > 0.55;
+    return pat ? col1 : col2;
+  }
   if (floorStyle === "hotel_carpet") {
     const ax = Math.abs(fp.x);
     if (ax > 0.82) {
@@ -1663,6 +1676,9 @@ function evalFloorSurface(fp, floorStyle, col1, col2, phase = 0.5) {
  * - aa        supersample pixels on object silhouettes (4 extra rays) to remove stair-steps
  *             before the delivery upscale.
  * - maxSteps  ray-march step budget.
+ * - depthAlpha  store camera distance (along the view axis) in the alpha channel as
+ *             encodeDepth() codes instead of 255. Episode animation plates use it for depth of
+ *             field; stills that are composited as images keep an opaque alpha.
  */
 export function render3DViewport(width, height, sceneFn, camCfg = {}) {
   const buf = new Uint8Array(width * height * 4);
@@ -1678,6 +1694,7 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
   const floorColor2 = camCfg.floorColor2 || [142, 156, 178];
   const maxSteps = camCfg.maxSteps || 34;
   const roll = Number(camCfg.roll) || 0;
+  const wantDepth = Boolean(camCfg.depthAlpha);
 
   const fw = norm3(sub3(ta, ro));
   let rt = norm3(cross3(fw, v3(0, 1, 0)));
@@ -1718,8 +1735,9 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
   const cSphere = ocx * ocx + ocy * ocy + ocz * ocz - 4.4 * 4.4;
 
   // Shade one continuous pixel position (fx, fy measured in pixels, pixel centres at +0.5).
-  // Writes [r, g, b] into out and returns a surface id (-1 sky, -2 floor, >0 object id).
+  // Writes [r, g, b, alpha] into out and returns a surface id (-1 sky, -2 floor, >0 object id).
   const shade = (fx, fy, out) => {
+    let dist = 0;
     const ny = 1 - (2 * fy) / height;
     const vGrad = clamp((fy - 0.5) / height, 0, 1);
     const nx = ((2 * fx) / width - 1) * aspect;
@@ -1779,6 +1797,7 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
 
     if (hit && (tf <= 0 || hit.t <= tf)) {
       surfaceId = hit.res.id || 1;
+      dist = hit.t;
       const rough = hit.res.roughness ?? 0.32;
       if (rough <= 0.06) {
         const base = hit.res.color;
@@ -1820,6 +1839,7 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
       }
     } else if (tf > 0 && tf < 14.0 && floorY !== null) {
       surfaceId = -2;
+      dist = tf;
       const fp = add3(ro, mul3(rd, tf));
       const tileCol = evalFloorSurface(fp, floorStyle, floorColor1, floorColor2, floorPhase);
       const floorShadow =
@@ -1837,17 +1857,19 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
     out[0] = r;
     out[1] = g;
     out[2] = b;
+    // Depth along the view axis (0 = sky), so the plane of focus is flat like a real lens's.
+    out[3] = wantDepth ? encodeDepth(dist * dot3(rd, fw)) : 255;
     return surfaceId;
   };
 
   const ids = new Int32Array(width * height);
-  const px3 = [0, 0, 0];
+  const px3 = [0, 0, 0, 255];
   const writePixel = (px, py, id) => {
     const idx = (py * width + px) * 4;
     buf[idx] = px3[0];
     buf[idx + 1] = px3[1];
     buf[idx + 2] = px3[2];
-    buf[idx + 3] = 255;
+    buf[idx + 3] = px3[3];
     ids[py * width + px] = id;
   };
 
@@ -1913,6 +1935,11 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
             const bot = buf[k01 * 4 + c] * (1 - wx) + buf[k11 * 4 + c] * wx;
             px3[c] = top * (1 - wy) + bot * wy;
           }
+          if (wantDepth) {
+            const top = buf[k00 * 4 + 3] * (1 - wx) + buf[k10 * 4 + 3] * wx;
+            const bot = buf[k01 * 4 + 3] * (1 - wx) + buf[k11 * 4 + 3] * wx;
+            px3[3] = top * (1 - wy) + bot * wy + 0.5;
+          } else px3[3] = 255;
           writePixel(px, py, id);
         } else {
           const sid = shade(px + 0.5, py + 0.5, px3);
@@ -1923,9 +1950,10 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
   }
 
   if (camCfg.aa) {
-    // Silhouette-only supersampling: average 4 jittered rays where the surface id changes.
+    // Silhouette-only supersampling: average 4 jittered rays where the surface id changes
+    // (colour only: the pixel keeps the depth of its centre ray).
     const acc = [0, 0, 0];
-    const sub = [0, 0, 0];
+    const sub = [0, 0, 0, 255];
     const offsets = [
       [-0.25, -0.25],
       [0.25, -0.25],
@@ -3977,17 +4005,8 @@ function resolveDeclarativeCamera(shot = {}, backdrop = "studio", phase = 0.5) {
 
 export function computeEpisodeTimingPlan(specData = {}) {
   const shots = Array.isArray(specData.shots) && specData.shots.length > 0 ? specData.shots : [{}];
-  const explicitClipSec = Number(specData.clipSecPerShot) || 0;
-  const sumShotSec = shots.reduce((acc, s) => acc + (Number(s.durationSec) || 0), 0);
-  const targetTotalSec =
-    explicitClipSec > 0
-      ? shots.length * explicitClipSec
-      : Number(specData.durationSeconds) || (sumShotSec > 0 ? sumShotSec : shots.length * 3.75);
-  const fallbackShotSec = targetTotalSec / shots.length;
-  const rawDurations = shots.map((s) => (explicitClipSec > 0 ? explicitClipSec : Number(s.durationSec) || fallbackShotSec));
-  const rawSum = rawDurations.reduce((a, b) => a + b, 0) || targetTotalSec;
-  const scaleSec = explicitClipSec > 0 || !specData.durationSeconds ? 1 : targetTotalSec / rawSum;
-  const shotDurations = rawDurations.map((d) => Number((d * scaleSec).toFixed(3)));
+  // One timing rule for the renderer and the clip assembler: edit_pipeline planShotDurations.
+  const shotDurations = planShotDurations(specData);
   const totalDurationSec = shotDurations.reduce((a, b) => a + b, 0);
 
   let shotFrameCounts;
@@ -4442,6 +4461,41 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
     }
     const targetMap = withExtraTargets(resolveStageTargetMap(shot, specData, actorMotById, baseBackdrop, cam, phase));
     for (const [aid, mot] of actorMotById.entries()) targetMap.set(aid, v3(mot.pos.x, mot.pos.y + 0.65, mot.pos.z));
+
+    // Focus for depth of field: the aim point and every subject of the shot stay sharp, and so
+    // does any other character standing behind them (only the set falls off; a blurred person in
+    // the background reads as a mistake). A character in front of the subjects, such as the
+    // shoulder of an over-the-shoulder shot, may go soft. A shot can name its own focus instead
+    // ("focus": a target id or [x, y, z]) and rack to a second one ("focusTo") over
+    // "focusWindow" [from, to] of the shot (default 0.35 - 0.65).
+    const camObj = shot.camera && typeof shot.camera === "object" ? shot.camera : {};
+    const focusOf = (ref) => {
+      if (Array.isArray(ref) && ref.length >= 3) return v3(Number(ref[0]) || 0, Number(ref[1]) || 0, Number(ref[2]) || 0);
+      if (typeof ref !== "string") return null;
+      return targetMap.get(ref) || targetMap.get(ref.split(":")[0]) || null;
+    };
+    let focusPoints = [aimPoint];
+    if (camObj.focus !== undefined || camObj.focusTo !== undefined) {
+      const fromPt = focusOf(camObj.focus) || aimPoint;
+      const toPt = focusOf(camObj.focusTo);
+      const win = Array.isArray(camObj.focusWindow) ? camObj.focusWindow : [0.35, 0.65];
+      const w0 = clamp(Number(win[0]) || 0, 0, 1);
+      const w1 = Math.max(w0 + 1e-3, clamp(Number(win[1]) || 1, 0, 1));
+      focusPoints = [toPt ? lerpVec(fromPt, toPt, smoothstep(w0, w1, phase)) : fromPt];
+    } else {
+      const rawSubj = camObj.subject;
+      const subjects = new Set();
+      for (const s of Array.isArray(rawSubj) ? rawSubj : [rawSubj]) if (typeof s === "string") subjects.add(s.split(":")[0]);
+      if (subjects.size === 0) for (const ac of actors) if (ac.castId) subjects.add(ac.castId);
+      for (const id of subjects) if (targetMap.has(id) && !hiddenActors.has(id)) focusPoints.push(targetMap.get(id));
+      const axis = norm3(sub3(cam.ta, cam.ro));
+      const depthOf = (p) => dot3(sub3(p, cam.ro), axis);
+      const nearest = Math.min(...focusPoints.map(depthOf));
+      for (const [aid] of actorMotById.entries()) {
+        if (subjects.has(aid) || hiddenActors.has(aid) || !targetMap.has(aid)) continue;
+        if (depthOf(targetMap.get(aid)) > nearest) focusPoints.push(targetMap.get(aid));
+      }
+    }
     const resolvedActors = actors
       .map((ac, idx) => ({
         ac,
@@ -4493,8 +4547,9 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
     return {
       cam,
       aimPoint,
+      focusPoints,
       autoBubble,
-      actorWorld: resolvedActors.map(({ ac, mot }) => ({ castId: ac.castId, pos: mot.pos, yaw: mot.yaw })),
+      actorWorld: resolvedActors.map(({ ac, mot }) => ({ castId: ac.castId, pos: mot.pos, yaw: mot.yaw, headYaw: Number(mot.headYaw) || 0, headPitch: Number(mot.headPitch) || 0 })),
       // The same scene as data (avatar rigs, placed free-form instances, built-in backdrop /
       // props / blocks) for other back ends such as the experimental GPU renderer.
       scene: { actorCfgs, instances, backdrop: baseBackdrop, props, blocks },
@@ -4649,7 +4704,32 @@ function plateName(prefix, s, k) {
 }
 
 // Bump when the renderer output changes so kept plates (--keep-tmp) are re-rendered.
-const PLATE_RENDERER_VERSION = "1.9.1-main-lighting-r15";
+const PLATE_RENDERER_VERSION = "1.10.0-depth-plates";
+
+// Spec keys only the edit stage reads (finish, captions, sound, publishing). They stay out of
+// the plate signatures, so re-grading, re-captioning or re-scoring reuses kept plates.
+const EDIT_STAGE_SPEC_KEYS = ["style", "look", "audio", "captions", "captionSpeakers", "hookText", "platform", "platforms", "safeZone", "publish", "logline"];
+const EDIT_STAGE_SHOT_KEYS = ["grade", "sfx", "sfxCue", "music", "titleCard", "bloom", "stickers"];
+const EDIT_STAGE_CAMERA_KEYS = ["dof", "aperture", "focus", "focusTo", "focusWindow"];
+
+/** A shot as the plate renderer sees it (JSON), without its edit-stage keys and caption marks. */
+function plateShotKey(shot = {}) {
+  const rest = { ...shot };
+  for (const key of EDIT_STAGE_SHOT_KEYS) delete rest[key];
+  if (rest.camera && typeof rest.camera === "object") {
+    rest.camera = { ...rest.camera };
+    for (const key of EDIT_STAGE_CAMERA_KEYS) delete rest.camera[key];
+  }
+  if (Array.isArray(rest.dialogue)) {
+    rest.dialogue = rest.dialogue.map((d) => {
+      if (!d || typeof d !== "object") return d;
+      const line = { ...d };
+      for (const key of ["zh", "en", "text"]) if (typeof line[key] === "string") line[key] = stripEmphasis(line[key]);
+      return line;
+    });
+  }
+  return JSON.stringify(rest);
+}
 
 /**
  * Resumable renders reuse plates that already exist. A per-shot signature (renderer version,
@@ -4664,12 +4744,8 @@ function syncPlateManifest(tmpRoot, prefix, specData, timeline, profile, extraDi
   } catch {
     prev = {};
   }
-  // The render style is an edit-stage finish, so switching it reuses kept plates.
-  const { shots: _ignored, style: _style, ...globalSpec } = specData;
-  if (globalSpec.look && globalSpec.look.style !== undefined) {
-    const { style: _lookStyle, ...look } = globalSpec.look;
-    globalSpec.look = look;
-  }
+  const { shots: _ignored, ...globalSpec } = specData;
+  for (const key of EDIT_STAGE_SPEC_KEYS) delete globalSpec[key];
   const globalKey = JSON.stringify({ v: PLATE_RENDERER_VERSION, W: profile.renderW, H: profile.renderH, steps: profile.maxSteps, aa: profile.aa, adaptive: profile.adaptive, spec: globalSpec });
   const globalSig = crypto.createHash("sha1").update(globalKey).digest("hex");
   const next = { version: PLATE_RENDERER_VERSION, global: globalSig, shots: {} };
@@ -4691,8 +4767,8 @@ function syncPlateManifest(tmpRoot, prefix, specData, timeline, profile, extraDi
     const sig = crypto
       .createHash("sha1")
       .update(globalKey)
-      .update(JSON.stringify(specData.shots[e.index] || {}))
-      .update(JSON.stringify(specData.shots[e.index - 1] || {}))
+      .update(plateShotKey(specData.shots[e.index] || {}))
+      .update(plateShotKey(specData.shots[e.index - 1] || {}))
       .update(e.plateTimes.map((t) => t.toFixed(5)).join(","))
       .digest("hex");
     next.shots[e.index] = sig;
@@ -4804,7 +4880,8 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
           ...cam,
           maxSteps: profile.maxSteps,
           adaptive: profile.adaptive,
-          aa: profile.aa
+          aa: profile.aa,
+          depthAlpha: true
         });
       });
       if (rendered > 0 && rendered % 24 === 0 && taskCounter % shardCount === shardIdx) {
@@ -4814,6 +4891,28 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
       }
     }
   }
+}
+
+/**
+ * Where each character's head lands in a W x H frame of a solved shot (a buildShotScene result):
+ * [{ castId, x0, y0, x1, y1, share, visible }], share being the head height as a share of the
+ * frame height. Estimated from the camera and the standing head position; it does not test
+ * whether something stands in front of the head.
+ */
+export function actorHeadBoxes(sc, W, H) {
+  const fov = (sc.cam && sc.cam.fov) || 1.9;
+  return (sc.actorWorld || []).map((a) => {
+    const c = projectPoint(v3(a.pos.x, a.pos.y + AVATAR_HEAD_Y, a.pos.z), sc.cam, W, H);
+    // 1 = the face looks straight into the lens, 0 = profile, -1 = the back of the head.
+    const faceYaw = (Number(a.yaw) || 0) + (Number(a.headYaw) || 0);
+    const toCam = Math.hypot(sc.cam.ro.x - a.pos.x, sc.cam.ro.z - a.pos.z) || 1;
+    const facing = (Math.sin(faceYaw) * (sc.cam.ro.x - a.pos.x) + Math.cos(faceYaw) * (sc.cam.ro.z - a.pos.z)) / toCam;
+    if (!(c.depth > 0.05)) return { castId: a.castId, x0: 0, y0: 0, x1: 0, y1: 0, share: 0, visible: false, facing };
+    const k = ((fov / c.depth) * H) / 2;
+    const hw = HEAD_RA * k;
+    const hh = HEAD_H * k;
+    return { castId: a.castId, x0: c.x - hw, y0: c.y - hh, x1: c.x + hw, y1: c.y + hh, share: (2 * hh) / H, visible: c.x >= 0 && c.x <= W && c.y >= 0 && c.y <= H, facing };
+  });
 }
 
 /** Write the review-friendly edit decision list next to the deliverables. */
@@ -4836,7 +4935,7 @@ function writeEditDecisionList(outDir, specData, timeline, profile) {
         camera: isCinematicCamera(sh.camera) ? describeCamera(sh.camera, "en") : sh.cameraEn || (sh.camera && sh.camera.preset) || "",
         cameraZh: isCinematicCamera(sh.camera) ? describeCamera(sh.camera, "zh") : sh.cameraZh || "",
         grade: sh.grade || (specData.look && specData.look.grade) || "",
-        dialogue: (sh.dialogue || []).map((d) => ({ speaker: d.speaker, zh: d.zh, en: d.en })),
+        dialogue: (sh.dialogue || []).map((d) => ({ speaker: d.speaker, zh: d.zh === undefined ? undefined : stripEmphasis(d.zh), en: d.en === undefined ? undefined : stripEmphasis(d.en) })),
         plates: e.plateCount
       };
     })
@@ -4879,7 +4978,7 @@ if (isMain) {
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
     console.log(`Usage:
   node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir> [options]
-  node scripts/render_preview.mjs [--raw-dir <dir>] [--backend sdf|blender|auto] [--style clear|fuzzy] [--force] [--only <prefixes>] [--shots-only]
+  node scripts/render_preview.mjs [--raw-dir <dir>] [--backend sdf|blender|auto] [--style clear|fuzzy|cinematic] [--force] [--only <prefixes>] [--shots-only]
 
 Render self-contained 3D Roblox-style turnaround sheets, 9:16 storyboard sheets and a
 finished, edited H.264 MP4 (smooth camera moves, transitions, captions, score, SFX).
@@ -4895,10 +4994,20 @@ Episode options:
   --render-fps <n>   faster blocking preview: animate characters at n fps (e.g. 12 = on twos);
                      the camera still moves on every frame
   --resolution <r>   720p | 1080p | 1440p delivery override
-  --style <s>        clear | fuzzy   (default: spec.style or clear)
-                     clear  sharp, promotional finish
-                     fuzzy  slight in-game softness, not a defocus (same shots, props, camera;
-                            applied while encoding, so kept plates are reused)
+  --style <s>        cinematic | clear | fuzzy   (default: spec.style or cinematic)
+                     cinematic  depth of field on closer shots, bloom on highlights, film curve
+                                with split toning (tune any part in spec.look; grain is opt-in)
+                     clear      sharp, promotional finish
+                     fuzzy      slight in-game softness, not a defocus
+                     Same shots, props and camera in every style; the finish is applied in the
+                     edit, so kept plates are reused.
+  --platform <p>     caption-safe area: universal (default) | douyin | tiktok | reels | shorts |
+                     xiaohongshu | kuaishou | wechat | bilibili, or several separated by commas
+  --encoder <name>   video encoder (default: libx264, or the best one this ffmpeg has when it
+                     was built without it: libopenh264, a hardware H.264 encoder, mpeg4)
+  --no-publish-kit   skip the publish folder (cover.jpg, publish.md with titles / hashtags /
+                     posting checklist, the delivery check of the finished MP4)
+  --lang <zh|en>     language of publish.md (default: the language of the captions)
   --workers <n>      parallel render processes (default: CPU cores - 1, max 8)
   --music <file>     mix an external music bed (looped, ducked by loudness normalization)
   --no-gif           skip the preview GIF
@@ -5042,7 +5151,7 @@ Backends (--backend):
           shots: specData.shots.map((sh, idx) => {
             const num = String(idx + 1).padStart(2, "0");
             const { autoBubble } = buildShotScene(idx, 0.55);
-            const firstLine = Array.isArray(sh.dialogue) && sh.dialogue[0] ? sh.dialogue[0].en || "" : "";
+            const firstLine = Array.isArray(sh.dialogue) && sh.dialogue[0] ? stripEmphasis(sh.dialogue[0].en || "") : "";
             return {
               frameCount: 0,
               labelZh: sh.labelZh || `${num} · ${sh.role || `镜头 ${num}`}`,
@@ -5084,8 +5193,9 @@ Backends (--backend):
     // Edit: soundtrack + subtitles + composited frames -> MP4.
     const cameraAt = (s, phase, t) => {
       const sc = buildShotScene(s, phase, t);
-      return { cam: sc.cam, aimPoint: sc.aimPoint };
+      return { cam: sc.cam, aimPoint: sc.aimPoint, focusPoints: sc.focusPoints };
     };
+    const platformArg = getArg("--platform");
     const headAnchor = (s, castId, phase) => {
       const sc = buildShotScene(s, phase);
       const who = sc.actorWorld.find((a) => a.castId === castId) || sc.actorWorld[0];
@@ -5096,13 +5206,15 @@ Backends (--backend):
     const assName = `${slug}.ass`;
     fs.writeFileSync(
       path.join(tmpRoot, assName),
-      buildAssSubtitles(specData, timeline, { outW: profile.outW, outH: profile.outH, headAnchor, speakerLabel: specData.captionSpeakers ? (id) => nameOf.get(id) || id : null }),
+      buildAssSubtitles(specData, timeline, { outW: profile.outW, outH: profile.outH, headAnchor, platform: platformArg, speakerLabel: specData.captionSpeakers ? (id) => nameOf.get(id) || id : null }),
       "utf8"
     );
     fs.copyFileSync(path.join(tmpRoot, assName), path.join(outDir, `${slug}.subtitles.ass`));
     const wavName = `${slug}_audio.wav`;
     fs.writeFileSync(path.join(tmpRoot, wavName), buildSoundtrack(specData, timeline, { baseDir: path.dirname(absSpec) }));
 
+    const style = resolveEpisodeStyle(specData, getArg("--style"));
+    const finish = prepareFinish(resolveFinish(specData, style), tmpRoot, slug);
     const frameSource = createFrameSource({
       timeline,
       spec: specData,
@@ -5110,11 +5222,14 @@ Backends (--backend):
       H: profile.renderH,
       platePath: (s, k) => path.join(tmpRoot, plateName(slug, s, k)),
       cameraAt,
-      style: getArg("--style") || specData.style || (specData.look && specData.look.style)
+      style,
+      finish,
+      depthPlates: true
     });
     const mp4Path = path.join(outDir, `${slug}.mp4`);
     const musicArg = getArg("--music") || (specData.audio && specData.audio.music ? path.resolve(path.dirname(absSpec), specData.audio.music) : null);
-    console.log(`Editing ${Math.round(timeline.totalSec * profile.fps)} frames -> ${mp4Path} [style ${frameSource.style}]`);
+    const finishNote = [finish.film ? `film ${finish.film}` : "", finish.dof > 0 ? `f/${finish.aperture}` : "", finish.bloom > 0 ? "bloom" : "", finish.grain > 0 ? "grain" : ""].filter(Boolean).join(", ");
+    console.log(`Editing ${Math.round(timeline.totalSec * profile.fps)} frames -> ${mp4Path} [style ${style}${finishNote ? `: ${finishNote}` : ""}]`);
     await encodeEpisode({
       frameSource,
       timeline,
@@ -5125,8 +5240,12 @@ Backends (--backend):
       assName,
       wavName,
       mp4Path,
+      style,
+      finish,
+      encoder: getArg("--encoder"),
       musicFile: musicArg,
       musicVolume: specData.audio && specData.audio.musicVolume,
+      loudness: specData.audio && specData.audio.loudness,
       onProgress: (f, n, ms) => {
         if (f > 0) console.log(`  edit ${f}/${n} frames (${((ms / f) * (n - f) / 1000).toFixed(0)}s left)`);
       }
@@ -5136,6 +5255,35 @@ Backends (--backend):
         makePreviewGif(mp4Path, path.join(outDir, `${slug}.gif`), { maxSec: timeline.totalSec > 20 ? 12 : 20 });
       } catch (err) {
         console.warn(`WARN: preview GIF failed: ${err.message}`);
+      }
+    }
+    // Publish kit: a cover rendered at full size (not pulled from the compressed video), the
+    // check of the finished file and the posting copy. Advisory: it never fails the render.
+    if (!process.argv.includes("--no-publish-kit")) {
+      try {
+        const kit = await import("./publish_kit.mjs");
+        const coverW = 1080;
+        const coverH = 1920;
+        const { dir, report } = kit.writePublishKit({
+          videoPath: mp4Path,
+          spec: specData,
+          timeline,
+          outDir,
+          workDir: tmpRoot,
+          platform: platformArg,
+          lang: getArg("--lang"),
+          headBoxes: (s, phase, t, W, H) => actorHeadBoxes(buildShotScene(s, phase, t), W, H),
+          renderCover: (s, phase) => {
+            const sc = buildShotScene(s, phase, phase * timeline.shots[s].dur);
+            const rgba = render3DViewport(coverW, coverH, sc.sceneFn, { ...sc.cam, maxSteps: Math.max(40, profile.maxSteps), adaptive: true, aa: true, depthAlpha: true });
+            finishStill(rgba, coverW, coverH, { spec: specData, shot: specData.shots[s] || {}, view: { cam: sc.cam, aimPoint: sc.aimPoint, focusPoints: sc.focusPoints }, finish });
+            return { rgba, width: coverW, height: coverH, heads: actorHeadBoxes(sc, coverW, coverH) };
+          }
+        });
+        console.log(kit.summarizePublishKit(report));
+        console.log(`Publish kit: ${dir}`);
+      } catch (err) {
+        console.warn(`WARN: publish kit skipped (${err.message}); the video itself is complete.`);
       }
     }
     if (!process.argv.includes("--keep-tmp")) {

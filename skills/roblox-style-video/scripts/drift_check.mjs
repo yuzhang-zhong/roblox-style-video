@@ -23,13 +23,19 @@
  * 11. Hook <= 3 s, establishing shot per location, shot-size variety, no jump cuts, dialogue
  *     shots >= reading time, camera language (not all static), smooth motion (fps / plate rate),
  *     no over-long static takes, sane average shot length.
+ *
+ * [Shareability Gate 12: "Would a stranger stop scrolling and stay?"] (episode specs, advisory)
+ * 12. A character readable in the opening frame, hook text, captions on, never silent, pacing,
+ *     few places revisited, close-up share, people sharing the frame, cast size, an ending that
+ *     invites a comment. Tendencies measured on small samples, so it only warns and never
+ *     changes the overall verdict.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { SHOT_SIZE_ORDER, isCinematicCamera } from "./cinema_rig.mjs";
-import { readingSeconds, resolveQualityProfile } from "./edit_pipeline.mjs";
+import { readingSeconds, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 
 const VALID_ENGINES = new Set(["local3d", "kling", "seedance", "hailuo", "wan", "sora", "runway"]);
 const VALID_INTERACTION_INTENTS = new Set(["hold", "present", "tap", "slam", "point", "drop", "receive"]);
@@ -291,7 +297,9 @@ function stripNegatedSpans(text) {
 
 function countActionVerbsAndConnectors(prompt) {
   // Neutralize camera framing, static outfit/decal adjectives, and spatial prepositions ("close-up", "medium-close", "pull-back", "open jacket", "open gasp mouth", "sweat drop", "next to")
+  // Words a character says are not movements: a line such as "Tap, tap, tap" is one beat.
   const scrubbed = prompt
+    .replace(/"[^"\n]{0,200}"|“[^”\n]{0,200}”|「[^」\n]{0,200}」|『[^』\n]{0,200}』/g, " spoken_line ")
     .replace(/\b(?:extreme\s+|medium[-\s]+)?close[-\s]?ups?\b/gi, "closeup_lens")
     .replace(/\bmedium-close\b/gi, "medium_lens")
     .replace(/\bpop-ups?\b/gi, "popup_ui")
@@ -1056,6 +1064,124 @@ export function inspectCinematicGrammar(spec = {}) {
   return { status, applicable: true, checks };
 }
 
+/**
+ * Gate 12: shareability of an episode spec. Advisory: PASS / INFO / WARN, never FAIL, and it
+ * does not change the overall verdict. The thresholds are tendencies measured on small samples
+ * of viral and weak Roblox story shorts (references/shareability.md gives the sources), read
+ * them as "what the hits had in common", not as laws: the story decides.
+ * Returns { status, applicable, checks: [{ gate, status, reasonEn, reasonZh, shots }], metrics }.
+ */
+export function inspectPublishReadiness(spec = {}) {
+  const shots = Array.isArray(spec.shots) ? spec.shots : [];
+  const checks = [];
+  const add = (gate, status, reasonEn, reasonZh, shotList = []) => checks.push({ gate, status, reasonEn, reasonZh, shots: shotList });
+  if (shots.length === 0) return { status: "PASS", applicable: false, checks, metrics: {} };
+  const id = (s, i) => s.id || `shot_${String(i + 1).padStart(2, "0")}`;
+  const sizeOf = (s) => (s.camera && typeof s.camera === "object" && s.camera.size) || "";
+  const subjectsOf = (s) => {
+    const c = s.camera && typeof s.camera === "object" ? s.camera : {};
+    const list = Array.isArray(c.subject) ? c.subject.slice() : c.subject ? [c.subject] : [];
+    if (c.ots && !list.includes(c.ots)) list.push(c.ots);
+    return list;
+  };
+  const actorsOf = (s) => (Array.isArray(s.actors) ? s.actors.length : Array.isArray(s.castIds) ? s.castIds.length : 0);
+  const durs = shots.map((s) => Number(s.durationSec) || 0);
+  const total = durs.reduce((a, b) => a + b, 0) || Number(spec.durationSeconds) || 0;
+  const tone = String(spec.tone || (spec.audio && spec.audio.mood) || "").toLowerCase();
+  const dramatic = /drama|horror|tension|thriller|epic|sad/.test(tone);
+  const pct = (x) => `${Math.round(x * 100)}%`;
+
+  // Opening frame: a character has to read big and clear within the first second and a half.
+  const first = shots[0];
+  const firstSize = sizeOf(first);
+  const firstGrade = String(first.grade || (spec.look && spec.look.grade) || "");
+  const openMove = String((first.camera && first.camera.move) || "");
+  const noPeople = firstSize === "insert" || (subjectsOf(first).length === 0 && actorsOf(first) === 0 && !firstSize);
+  if (noPeople) {
+    add("Opening Frame / 开场画面", "WARN", "The video opens on an object or an empty place. Open on a character at medium distance or closer; show the object second.", "开场是道具或空场景。建议先给一个中景或更近的角色，再给道具。", [id(first, 0)]);
+  } else if (firstSize === "ews") {
+    add("Opening Frame / 开场画面", "WARN", "The video opens on an extreme wide shot: characters are tiny on a phone. Open closer, or start close and pull back within a second.", "开场是大远景，手机上角色太小。建议从更近的景别开场，或先近后拉远（1 秒内）。", [id(first, 0)]);
+  } else if (["night", "horror", "noir"].includes(firstGrade)) {
+    add("Opening Frame / 开场画面", "INFO", `The opening shot uses the "${firstGrade}" grade. Dark first frames get skipped: keep the face bright and readable.`, `开场镜头用了「${firstGrade}」调色。偏暗的第一帧容易被划走：请保证脸部明亮可读。`, [id(first, 0)]);
+  } else if (["cu", "ecu"].includes(firstSize) && shots[1] && ["cu", "ecu"].includes(sizeOf(shots[1]))) {
+    add("Opening Frame / 开场画面", "INFO", "The video opens with two close-ups in a row. After a close opening, pull back to show the place.", "开场连续两个特写。近景开场后，建议拉开交代场景。", [id(first, 0), id(shots[1], 1)]);
+  } else if (firstSize === "ws" && subjectsOf(first).length >= 3 && !["push_in", "crash_zoom", "zoom_punch", "crane_down", "whip_in", "dolly_zoom"].includes(openMove)) {
+    add("Opening Frame / 开场画面", "INFO", "The video opens on a group wide shot. Check that one character reads big by 1.5 s (the publish check measures it on the finished video).", "开场是多人全景。请确认 1.5 秒内有一个角色足够大（发布检查会在成片上实测）。", [id(first, 0)]);
+  } else {
+    add("Opening Frame / 开场画面", "PASS", "A character is on screen in the opening shot.", "开场镜头里就有角色。");
+  }
+
+  // Hook text: the premise has to read with the sound off.
+  const hook = spec.hookText;
+  const hookText = stripEmphasis(typeof hook === "string" ? hook : (hook && (hook.zh || hook.en)) || "");
+  if (!hookText) add("Hook Text / 钩子文字", "WARN", "No hookText. One line on screen in the first seconds tells a muted viewer what the video is about.", "没有 hookText。前几秒用一行字说清楚看点，静音刷到也能懂。");
+  else if (Array.from(hookText).length > 22 && !/\s/.test(hookText.trim()) || hookText.trim().split(/\s+/).length > 12) add("Hook Text / 钩子文字", "INFO", "The hook text is long. Put the surprising part in the first few words.", "钩子文字偏长。请把最反常的部分放在最前面。");
+  else add("Hook Text / 钩子文字", "PASS", "Hook text is set.", "已设置钩子文字。");
+
+  // Captions and sound.
+  const captionsOff = String(spec.captions || "zh").toLowerCase() === "none";
+  add("Captions / 字幕", captionsOff ? "WARN" : "PASS", captionsOff ? "Captions are off. Every measured hit had captions in sync with the words." : "Captions are on.", captionsOff ? "字幕已关闭。被统计的爆款全部带同步字幕。" : "字幕已开启。");
+  const audio = spec.audio || {};
+  const silent = audio.score === false && !audio.music && audio.sfx === false && audio.blips === false;
+  add("Sound / 声音", silent ? "WARN" : "PASS", silent ? "Score, effects and voice blips are all off: the video is silent. Keep music or room sound under the whole cut." : "The cut is never silent (score, effects or voice).", silent ? "配乐、音效和语音提示音都关了，成片是静音的。请全程保留音乐或环境声。" : "全程有声音（配乐、音效或语音）。");
+
+  // Pacing: hits changed the picture every 1.4-2.6 s and never held a static picture long.
+  const sorted = durs.filter((d) => d > 0).sort((a, b) => a - b);
+  const median = sorted.length ? sorted[sorted.length >> 1] : 0;
+  const staticLong = [];
+  shots.forEach((s, i) => {
+    const mv = s.camera && typeof s.camera === "object" ? s.camera.move : null;
+    if (durs[i] > 3 && (!mv || mv === "static") && !(Array.isArray(s.dialogue) && s.dialogue.length) && !s.titleCard) staticLong.push(id(s, i));
+  });
+  if (median > 3.2) add("Pacing / 换画面频率", "WARN", `Median shot length is ${median.toFixed(1)}s. Hits changed the picture every 1.4-2.6 s; split long shots into coverage.`, `镜头时长中位数 ${median.toFixed(1)} 秒。爆款约 1.4-2.6 秒换一次画面；请把长镜头拆成多个机位。`);
+  else if (staticLong.length) add("Pacing / 换画面频率", "INFO", `Static pictures longer than 3 s with nothing said: ${staticLong.join(", ")}. Add a move, a reaction or a cut.`, `超过 3 秒且无台词的固定画面：${staticLong.join("、")}。请加运镜、反应或剪一刀。`, staticLong);
+  else add("Pacing / 换画面频率", "PASS", `Median shot length ${median.toFixed(1)}s.`, `镜头时长中位数 ${median.toFixed(1)} 秒。`);
+
+  // Places: hits stay in few places and come back to them from new angles.
+  const place = (s) => `${s.backdrop || spec.backdrop || ""}|${s.scene ?? ""}`;
+  const cuts = shots.length - 1;
+  let samePlace = 0;
+  for (let i = 1; i < shots.length; i++) if (place(shots[i]) === place(shots[i - 1])) samePlace++;
+  const places = new Set(shots.map(place)).size;
+  const stay = cuts > 0 ? samePlace / cuts : 1;
+  if (cuts >= 5 && stay < 0.35) add("Places / 场景集中度", "WARN", `${places} places in ${shots.length} shots; only ${pct(stay)} of cuts stay in the same place. Hits kept 49-83%: tell the story in fewer places and revisit them.`, `${shots.length} 个镜头换了 ${places} 个场景，只有 ${pct(stay)} 的剪辑留在同一场景。爆款是 49-83%：请用更少的场景讲完故事，并回到同一场景。`);
+  else if (cuts >= 5 && stay < 0.49) add("Places / 场景集中度", "INFO", `${pct(stay)} of cuts stay in the same place (${places} places). Hits kept 49-83%.`, `${pct(stay)} 的剪辑留在同一场景（共 ${places} 个场景），爆款是 49-83%。`);
+  else add("Places / 场景集中度", "PASS", `${places} place(s); ${pct(stay)} of cuts stay in the same place.`, `${places} 个场景，${pct(stay)} 的剪辑留在同一场景。`);
+
+  // Shot mix: close-ups are an accent, and the place with its people belongs in the picture.
+  const sized = shots.filter((s) => sizeOf(s));
+  let closeShare = 0;
+  let togetherShare = 0;
+  if (sized.length >= 6) {
+    closeShare = sized.filter((s) => ["cu", "ecu"].includes(sizeOf(s))).length / sized.length;
+    togetherShare = sized.filter((s) => subjectsOf(s).length >= 2 || (["ews", "ws", "fs"].includes(sizeOf(s)) && actorsOf(s) >= 2)).length / sized.length;
+    const closeMax = dramatic ? 0.5 : 0.42;
+    if (closeShare > closeMax) add("Shot Mix / 景别配比", "WARN", `${pct(closeShare)} of shots are close-ups. The video becomes one face; keep close-ups for punchlines and key reactions (about a third in drama, 7-15% in comedy hits).`, `${pct(closeShare)} 的镜头是特写，整条片子只剩一张脸。特写留给包袱和关键反应（剧情向约三分之一，搞笑向爆款约 7-15%）。`);
+    else if (togetherShare < 0.2) add("Shot Mix / 景别配比", "INFO", `Only ${pct(togetherShare)} of shots show two or more characters together. Hits had 25-60%: let the place and its people share the frame.`, `只有 ${pct(togetherShare)} 的镜头里有两个及以上角色同框。爆款是 25-60%：让场景和其他角色一起入画。`);
+    else add("Shot Mix / 景别配比", "PASS", `${pct(closeShare)} close-ups, ${pct(togetherShare)} of shots with two or more characters.`, `特写占 ${pct(closeShare)}，${pct(togetherShare)} 的镜头有两个及以上角色同框。`);
+  }
+
+  // Cast: a hero and one or two partners carry most hits.
+  const castSize = Array.isArray(spec.cast) ? spec.cast.length : 0;
+  if (castSize > 6) add("Cast / 角色数量", "INFO", `${castSize} cast members. Hits were carried by one hero and one or two partners; the rest stay background.`, `共 ${castSize} 个角色。爆款多由一个主角加一两个搭档撑起来，其余做背景。`);
+  else if (castSize > 0) add("Cast / 角色数量", "PASS", `${castSize} cast member(s).`, `${castSize} 个角色。`);
+
+  // Ending: something to answer or to wait for.
+  const tail = shots.slice(-2);
+  const tailText = tail.map((s) => [s.titleCard && (typeof s.titleCard === "string" ? s.titleCard : `${s.titleCard.zh || ""} ${s.titleCard.en || ""}`), ...(Array.isArray(s.dialogue) ? s.dialogue.map((d) => `${d.zh || ""} ${d.en || ""}`) : [])].filter(Boolean).join(" ")).join(" ");
+  const cta = (spec.publish && (spec.publish.cta || spec.publish.commentPrompt)) || "";
+  const invites = Boolean(cta) || /[?？]|part\s*2|下集|下一集|未完待续|评论|关注|to be continued/i.test(tailText) || tail.some((s) => s.beat === "cta");
+  add("Ending / 结尾互动", invites ? "PASS" : "INFO", invites ? "The ending gives viewers something to answer or wait for." : "The ending does not invite a reply. End on a question that fits the story, or a reason to wait for part 2.", invites ? "结尾给了观众可以回答或期待的东西。" : "结尾没有互动点。建议用一个贴合剧情的提问收尾，或留一个等下集的理由。");
+
+  const status = checks.some((c) => c.status === "WARN") ? "WARN" : "PASS";
+  return {
+    status,
+    applicable: true,
+    checks,
+    metrics: { shots: shots.length, totalSec: Number(total.toFixed(2)), medianShotSec: Number(median.toFixed(2)), places, samePlaceCutShare: Number(stay.toFixed(3)), closeUpShare: Number(closeShare.toFixed(3)), togetherShare: Number(togetherShare.toFixed(3)), cast: castSize }
+  };
+}
+
 export function inspectPackageFile(filePath, opts = {}) {
   const abs = path.resolve(filePath);
   const raw = JSON.parse(fs.readFileSync(abs, "utf8").replace(/^\uFEFF/, ""));
@@ -1090,7 +1216,17 @@ export function inspectPackageFile(filePath, opts = {}) {
   }
 
   const seenActions = new Map();
+  const seenShots = new Map();
   const duplicateShots = [];
+  const repeatedShots = [];
+  // What makes two shots the same picture: the words said, the framing and the card on screen.
+  const shotPicture = (s) => {
+    const said = (Array.isArray(s.dialogue) ? s.dialogue : []).map((d) => (d && typeof d === "object" ? `${d.speaker || ""}:${d.zh || ""}|${d.en || ""}` : String(d || ""))).join("\n");
+    const c = s.camera;
+    const framing = c && typeof c === "object" ? JSON.stringify([c.size, c.subject, c.ots, c.pov, c.move, c.angle, c.side, c.azimuth]) : String(c || "");
+    const card = s.titleCard ? (typeof s.titleCard === "string" ? s.titleCard : `${s.titleCard.zh || ""}|${s.titleCard.en || ""}`) : "";
+    return [said, framing, card].join("\u0001");
+  };
   const constraintViolations = [];
 
   const shotReports = shots.map((s, idx) => {
@@ -1103,11 +1239,21 @@ export function inspectPackageFile(filePath, opts = {}) {
     const actionOnly = s.actionEn || s.actionZh || "";
     const actionSig = String(actionOnly).trim().toLowerCase();
     if (actionSig) {
-      if (seenActions.has(actionSig)) {
-        duplicateShots.push({ shotNumber: shotNum, duplicatesShot: seenActions.get(actionSig), action: actionSig });
+      // The same sentence is only the same shot when the words and the framing repeat too: a
+      // long line cut across two shots, or two lines covered the same way, share no more than
+      // their description. A framed shot the story returns to later (the same insert twice) is
+      // a callback: listed, not failed. Back to back it is a copy.
+      const shotSig = `${actionSig}\u0001${shotPicture(s)}`;
+      const prev = seenShots.get(shotSig);
+      const framed = Boolean(s.camera && typeof s.camera === "object");
+      if (prev === undefined) {
+        if (!seenActions.has(actionSig)) seenActions.set(actionSig, shotNum);
+      } else if (framed && idx - prev.idx > 1) {
+        repeatedShots.push({ shotNumber: shotNum, repeatsShot: prev.shotNum, action: actionSig });
       } else {
-        seenActions.set(actionSig, shotNum);
+        duplicateShots.push({ shotNumber: shotNum, duplicatesShot: prev.shotNum, action: actionSig });
       }
+      seenShots.set(shotSig, { shotNum, idx });
     }
     const banCheckpoint = Boolean(raw.constraints?.noCheckpoint || raw.constraints?.noCheckpoints);
     const banJetpack = Boolean(raw.constraints?.noJetpack || raw.constraints?.noJetpacks);
@@ -1199,11 +1345,16 @@ export function inspectPackageFile(filePath, opts = {}) {
   const cineFail = cinematic.status === "FAIL";
   const cineWarn = cinematic.status === "WARN";
   const overallStatus = geoFail || actFail || cineFail ? "FAIL" : geoWarn || actWarn || cineWarn ? "WARN" : "PASS";
+  // Gate 12 is advisory: reported next to the verdict, never part of it.
+  const publish = cinematic.applicable ? inspectPublishReadiness(raw) : { status: "PASS", applicable: false, checks: [], metrics: {} };
 
   return {
     file: abs,
     cinematicStatus: cinematic.applicable ? cinematic.status : "N/A",
     cinematicChecks: cinematic.checks,
+    publishStatus: publish.applicable ? publish.status : "N/A",
+    publishChecks: publish.checks,
+    publishMetrics: publish.metrics,
     shotCount: shots.length,
     uniqueActionCount: seenActions.size,
     overallStatus,
@@ -1211,6 +1362,7 @@ export function inspectPackageFile(filePath, opts = {}) {
     actingStatus,
     avatarCropStats,
     duplicateShots,
+    repeatedShots,
     constraintViolations,
     shotReports
   };
@@ -1290,7 +1442,7 @@ if (isMain) {
       const packReport = inspectPackageFile(opts.pack, opts);
       const outText = opts.json
         ? JSON.stringify(packReport, null, 2)
-        : `# Package Drift Audit: \`${packReport.overallStatus}\`\n\n- **Geometry Gates (1–8)**: \`${packReport.geometryStatus}\`\n- **Acting & Readability Gates (9–10)**: \`${packReport.actingStatus}\`\n- **Cinematic Grammar Gate (11)**: \`${packReport.cinematicStatus}\`${(packReport.cinematicChecks || []).filter((c) => c.status !== "PASS").map((c) => `\n  - ${c.status} ${c.gate}: ${opts.lang === "zh" ? c.reasonZh : c.reasonEn}`).join("")}\n- Shots: \`${packReport.shotCount}\` (Unique actions: \`${packReport.uniqueActionCount}\`)\n- Duplicate shots: \`${packReport.duplicateShots.length}\`\n- Constraint violations: \`${packReport.constraintViolations.length}\`${
+        : `# Package Drift Audit: \`${packReport.overallStatus}\`\n\n- **Geometry Gates (1–8)**: \`${packReport.geometryStatus}\`\n- **Acting & Readability Gates (9–10)**: \`${packReport.actingStatus}\`\n- **Cinematic Grammar Gate (11)**: \`${packReport.cinematicStatus}\`${(packReport.cinematicChecks || []).filter((c) => c.status !== "PASS").map((c) => `\n  - ${c.status} ${c.gate}: ${opts.lang === "zh" ? c.reasonZh : c.reasonEn}`).join("")}\n- **Shareability Gate (12, advisory)**: \`${packReport.publishStatus}\`${(packReport.publishChecks || []).filter((c) => c.status !== "PASS").map((c) => `\n  - ${c.status} ${c.gate}: ${opts.lang === "zh" ? c.reasonZh : c.reasonEn}`).join("")}\n- Shots: \`${packReport.shotCount}\` (Unique actions: \`${packReport.uniqueActionCount}\`)\n- Duplicate shots: \`${packReport.duplicateShots.length}\`${(packReport.repeatedShots || []).length ? ` (pictures the story returns to, allowed: \`${packReport.repeatedShots.length}\`)` : ""}\n- Constraint violations: \`${packReport.constraintViolations.length}\`${
             packReport.avatarCropStats.length
               ? `\n- Avatar 64x64 thumbnail contrast: ${packReport.avatarCropStats.map((a) => `\`${a.file}\` (stdDev=${a.stdDev})`).join(", ")}`
               : ""

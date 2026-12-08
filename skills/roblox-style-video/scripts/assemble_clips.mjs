@@ -12,19 +12,40 @@
  *   otherwise a dark slate keeps the timing intact so the edit can still be reviewed.
  * - Transitions: dissolve / dip to black / dip to white / whip / zoom-through / wipe via
  *   xfade, smash cuts with a flash frame, hard cuts via concat.
- * - Captions (libass), synthesized score + SFX + voice files, optional clip audio, -14 LUFS.
+ * - Colour: every source is brought to BT.709 (stills and slates converted, untagged clips
+ *   treated as BT.709, BT.601-tagged clips converted) and the output is tagged, so clips from
+ *   different engines and the stills between them match.
+ * - Finish: an optional film look that unifies clips from different engines (--style cinematic
+ *   or look.film), grain and letterbox, from the same film_finish.mjs the renderer uses.
+ * - Platform-safe captions (libass), the stereo score + SFX + voice files, optional clip audio
+ *   and music bed, measured and set to -14 LUFS with one fixed gain.
+ * - Publish kit (publish_kit.mjs): cover, delivery check and posting copy next to the video.
  *
  * Usage:
  *   node scripts/assemble_clips.mjs --spec episode.json --clips ./clips --out final.mp4
  *        [--quality standard|high] [--fps 24|30] [--resolution 720p|1080p|1440p]
- *        [--clip-audio] [--music bed.mp3] [--no-captions] [--dry-run]
+ *        [--style clear|cinematic] [--platform douyin,tiktok] [--clip-audio] [--music bed.mp3]
+ *        [--no-captions] [--no-publish-kit] [--dry-run]
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { buildAssSubtitles, buildEditTimeline, buildSoundtrack, hasFfmpeg, resolveQualityProfile } from "./edit_pipeline.mjs";
+import {
+  buildAssSubtitles,
+  buildEditTimeline,
+  buildSoundtrack,
+  hasFfmpeg,
+  loudnessChain,
+  measureLoudness,
+  planShotDurations,
+  prepareFinish,
+  resolveQualityProfile,
+  resolveVideoEncoder,
+  videoEncoderArgs
+} from "./edit_pipeline.mjs";
+import { BT709_OUTPUT_ARGS, TAG_BT709, TO_BT709, clipFinishChain, normalizeRenderStyle, resolveFinish } from "./film_finish.mjs";
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
@@ -41,16 +62,9 @@ export const XFADE_MAP = {
 const VIDEO_EXT = ["mp4", "mov", "webm", "mkv", "m4v"];
 const IMAGE_EXT = ["png", "jpg", "jpeg", "webp"];
 
-/** Editorial shot durations (same rule as render_preview computeEpisodeTimingPlan). */
+/** Editorial shot durations: the renderer's own rule (edit_pipeline planShotDurations). */
 export function editorialDurations(spec = {}) {
-  const shots = Array.isArray(spec.shots) && spec.shots.length ? spec.shots : [{}];
-  const sum = shots.reduce((acc, s) => acc + (Number(s.durationSec) || 0), 0);
-  const target = Number(spec.durationSeconds) || (sum > 0 ? sum : shots.length * 3.75);
-  const fallback = target / shots.length;
-  const raw = shots.map((s) => Number(s.durationSec) || fallback);
-  const rawSum = raw.reduce((a, b) => a + b, 0) || target;
-  const k = spec.durationSeconds ? target / rawSum : 1;
-  return raw.map((d) => Number((d * k).toFixed(3)));
+  return planShotDurations(spec);
 }
 
 /** Find the media for shot i: lettered segments, a single clip, or a keyframe still. */
@@ -79,23 +93,28 @@ export function findShotMedia(clipsDir, shot = {}, i = 0, files = null) {
   return { kind: "slate", files: [] };
 }
 
-function probeDuration(file) {
+/** One ffprobe call per clip: { duration, hasAudio, colorSpace, colorTransfer }. */
+function probeClip(file) {
   try {
-    const out = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file], { encoding: "utf8" });
-    return Number(out.trim()) || 0;
+    const out = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration:stream=codec_type,color_space,color_transfer", "-of", "json", file], { encoding: "utf8" });
+    const j = JSON.parse(out);
+    const streams = Array.isArray(j.streams) ? j.streams : [];
+    const video = streams.find((s) => s.codec_type === "video") || {};
+    return {
+      duration: Number(j.format && j.format.duration) || 0,
+      hasAudio: streams.some((s) => s.codec_type === "audio"),
+      colorSpace: video.color_space && video.color_space !== "unknown" ? video.color_space : "",
+      colorTransfer: video.color_transfer || ""
+    };
   } catch {
-    return 0;
+    return { duration: 0, hasAudio: false, colorSpace: "", colorTransfer: "" };
   }
 }
 
-function probeHasAudio(file) {
-  try {
-    const out = execFileSync("ffprobe", ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file], { encoding: "utf8" });
-    return out.trim().length > 0;
-  } catch {
-    return false;
-  }
-}
+const HDR_TRANSFERS = ["smpte2084", "arib-std-b67"];
+// Clips without a colour tag are HD video from an AI engine: BT.709 by convention. Tagging them
+// first keeps the scaler from "converting" them as if they were BT.601.
+const ASSUME_BT709 = "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709";
 
 /** Ken Burns expression for a still, matched to the shot's camera move. */
 function kenBurns(move = "static", frames, OW, OH, fps) {
@@ -168,7 +187,8 @@ export function buildAssemblyCommand(plan, opts = {}) {
   const report = [];
   let inputIdx = 0;
   const audioInputs = [];
-  const conform = `fps=${fps},scale=${OW}:${OH}:force_original_aspect_ratio=increase:flags=lanczos,crop=${OW}:${OH},setsar=1,format=yuv420p`;
+  const toDelivery = `setsar=1,format=yuv420p,${TAG_BT709}`;
+  const conform = (info) => `fps=${fps},${info && info.colorSpace ? "" : `${ASSUME_BT709},`}scale=${OW}:${OH}:force_original_aspect_ratio=increase:flags=lanczos:${TO_BT709},crop=${OW}:${OH},${toDelivery}`;
 
   plan.shots.forEach((s, k) => {
     const label = `s${k}`;
@@ -179,14 +199,16 @@ export function buildAssemblyCommand(plan, opts = {}) {
         args.push("-i", f);
         return inputIdx++;
       });
-      const srcDur = media.files.reduce((acc, f) => acc + (opts.probe ? probeDuration(f) : 0), 0);
+      const infos = media.files.map((f) => (opts.probe ? probeClip(f) : null));
+      const srcDur = infos.reduce((acc, info) => acc + (info ? info.duration : 0), 0);
+      if (infos.some((info) => info && HDR_TRANSFERS.includes(info.colorTransfer))) warnings.push(`Shot ${k + 1}: the clip is HDR (${infos.find((info) => info && HDR_TRANSFERS.includes(info.colorTransfer)).colorTransfer}); convert it to SDR BT.709 first or it will look washed out.`);
       let joined;
       if (idxs.length > 1) {
-        idxs.forEach((ix, j) => filters.push(`[${ix}:v]${conform}[seg${k}_${j}]`));
+        idxs.forEach((ix, j) => filters.push(`[${ix}:v]${conform(infos[j])}[seg${k}_${j}]`));
         filters.push(`${idxs.map((_, j) => `[seg${k}_${j}]`).join("")}concat=n=${idxs.length}:v=1:a=0[cat${k}]`);
         joined = `[cat${k}]`;
       } else {
-        filters.push(`[${idxs[0]}:v]${conform}[cat${k}]`);
+        filters.push(`[${idxs[0]}:v]${conform(infos[0])}[cat${k}]`);
         joined = `[cat${k}]`;
       }
       const avail = srcDur > 0 ? srcDur - s.clipIn : s.need;
@@ -194,18 +216,18 @@ export function buildAssemblyCommand(plan, opts = {}) {
       if (srcDur > 0 && s.need - avail > 0.3) warnings.push(`Shot ${k + 1}: clip is ${avail.toFixed(2)}s but the edit needs ${s.need.toFixed(2)}s; the last frame is held for ${(s.need - avail).toFixed(2)}s (regenerate longer or shorten the shot).`);
       chain = `${joined}trim=start=${s.clipIn.toFixed(3)},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=${pad.toFixed(3)},trim=duration=${s.need.toFixed(3)},setpts=PTS-STARTPTS`;
       report.push({ shot: k + 1, source: media.kind, files: media.files.map((f) => path.basename(f)), need: Number(s.need.toFixed(2)), available: srcDur ? Number(avail.toFixed(2)) : null });
-      if (opts.clipAudio) audioInputs.push({ k, idx: idxs[0], hasAudio: opts.probe ? probeHasAudio(media.files[0]) : false });
+      if (opts.clipAudio) audioInputs.push({ k, idx: idxs[0], file: media.files[0], hasAudio: Boolean(infos[0] && infos[0].hasAudio) });
     } else if (media.kind === "still") {
       args.push("-loop", "1", "-framerate", String(fps), "-t", (s.need + 0.1).toFixed(3), "-i", media.files[0]);
       const ix = inputIdx++;
       const frames = Math.round(s.need * fps);
-      chain = `[${ix}:v]${kenBurns(s.move, frames, OW, OH, fps)},setsar=1,format=yuv420p,trim=duration=${s.need.toFixed(3)},setpts=PTS-STARTPTS`;
+      chain = `[${ix}:v]${kenBurns(s.move, frames, OW, OH, fps)},scale=${TO_BT709},${toDelivery},trim=duration=${s.need.toFixed(3)},setpts=PTS-STARTPTS`;
       warnings.push(`Shot ${k + 1}: no clip found, animating the keyframe still (${path.basename(media.files[0])}) with a ${s.move} Ken Burns move.`);
       report.push({ shot: k + 1, source: "still", files: [path.basename(media.files[0])], need: Number(s.need.toFixed(2)) });
     } else {
       args.push("-f", "lavfi", "-t", (s.need + 0.1).toFixed(3), "-i", `color=c=0x1c1d24:s=${OW}x${OH}:r=${fps}`);
       const ix = inputIdx++;
-      chain = `[${ix}:v]setsar=1,format=yuv420p,trim=duration=${s.need.toFixed(3)},setpts=PTS-STARTPTS`;
+      chain = `[${ix}:v]scale=${TO_BT709},${toDelivery},trim=duration=${s.need.toFixed(3)},setpts=PTS-STARTPTS`;
       warnings.push(`Shot ${k + 1}: no clip or keyframe found (expected shot_${String(k + 1).padStart(2, "0")}.mp4); a slate holds its ${s.dur.toFixed(2)}s.`);
       report.push({ shot: k + 1, source: "slate", files: [], need: Number(s.need.toFixed(2)) });
     }
@@ -230,56 +252,89 @@ export function buildAssemblyCommand(plan, opts = {}) {
     }
     cur = out;
   }
-  const post = [];
-  if (opts.assName) post.push(`ass=${opts.assName}`);
-  post.push("format=yuv420p");
-  filters.push(`${cur}${post.join(",")}[v]`);
+  // Finish (film look, grain, letterbox), BT.709 tags, then captions on top.
+  const fin = clipFinishChain(profile, opts.finish || null, opts.assName || null);
+  if (fin.chain) filters.push(`${cur}${fin.chain}[v]`);
+  else filters.push(`${cur}${fin.extra[0]}`, fin.extra[1], `${fin.extra[2]}[v]`);
 
-  // Audio: synthesized soundtrack (+ optional clip audio, aligned to each shot's window).
-  let audioLabel = "";
+  // Audio: the mastered soundtrack, plus optional clip audio (aligned to each shot's window)
+  // and a music bed. `audio` describes the same mix for a measuring pass (see main).
+  let audio = null;
   if (opts.wavName) {
     args.push("-i", opts.wavName);
     const wavIdx = inputIdx++;
-    if (opts.clipAudio && audioInputs.length) {
-      const parts = [];
-      for (const a of audioInputs) {
-        const s = plan.shots[a.k];
-        if (a.hasAudio) filters.push(`[${a.idx}:a]atrim=start=${(s.clipIn + s.hIn).toFixed(3)}:duration=${s.dur.toFixed(3)},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=mono,apad=whole_dur=${s.dur.toFixed(3)}[ca${a.k}]`);
-        else filters.push(`anullsrc=r=48000:cl=mono,atrim=duration=${s.dur.toFixed(3)}[ca${a.k}]`);
-        parts.push(`[ca${a.k}]`);
-      }
-      // Shots without clips (stills / slates) get silence so the clip track stays aligned.
-      const withClip = new Set(audioInputs.map((a) => a.k));
-      const ordered = plan.shots.map((s, k) => {
-        if (withClip.has(k)) return `[ca${k}]`;
-        filters.push(`anullsrc=r=48000:cl=mono,atrim=duration=${s.dur.toFixed(3)}[ca${k}]`);
-        return `[ca${k}]`;
-      });
-      filters.push(`${ordered.join("")}concat=n=${ordered.length}:v=0:a=1[clipa]`);
-      filters.push(`[${wavIdx}:a]aresample=48000,volume=${Number(opts.scoreUnderClipAudio ?? 0.55)}[sa]`);
-      filters.push(`[sa][clipa]amix=inputs=2:duration=first:normalize=0[mixa]`);
-      audioLabel = "[mixa]";
-    } else {
-      audioLabel = `[${wavIdx}:a]`;
-    }
+    const clips = opts.clipAudio ? audioInputs : [];
+    let musicIdx = -1;
     if (opts.musicFile) {
       args.push("-stream_loop", "-1", "-i", opts.musicFile);
-      const mIdx = inputIdx++;
-      filters.push(`[${mIdx}:a]volume=${Number(opts.musicVolume ?? 0.35)},aresample=48000,aformat=channel_layouts=mono[bed]`);
-      filters.push(`${audioLabel}[bed]amix=inputs=2:duration=first:normalize=0[pre]`);
-      audioLabel = "[pre]";
+      musicIdx = inputIdx++;
     }
-    filters.push(`${audioLabel}loudnorm=I=-14:TP=-1.5:LRA=11[a]`);
+    const mix = audioMixGraph(plan, { ...opts, clips }, { wav: wavIdx, music: musicIdx, clip: (a) => a.idx });
+    filters.push(...mix.filters);
+    if (mix.mastered) filters.push(`${mix.label}anull[a]`);
+    else filters.push(`${mix.label}${opts.loudnessChain || loudnessChain(null)}[a]`);
+    // The same mix with its own inputs (audio only), for measureLoudness.
+    const own = [];
+    const ownClip = new Map();
+    let ownCount = 0;
+    for (const a of clips.filter((c) => c.hasAudio)) {
+      ownClip.set(a.k, ownCount++);
+      own.push("-i", a.file);
+    }
+    const ownWav = ownCount++;
+    own.push("-i", opts.wavName);
+    let ownMusic = -1;
+    if (opts.musicFile) {
+      ownMusic = ownCount++;
+      own.push("-stream_loop", "-1", "-i", opts.musicFile);
+    }
+    const measure = audioMixGraph(plan, { ...opts, clips }, { wav: ownWav, music: ownMusic, clip: (a) => ownClip.get(a.k) });
+    audio = { mastered: mix.mastered, inputs: own, graph: measure.filters.join(";"), label: measure.label.slice(1, -1) };
   }
 
   args.push("-filter_complex", filters.join(";"), "-map", "[v]");
-  if (opts.wavName) args.push("-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-ar", "48000");
+  if (opts.wavName) args.push("-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2");
   args.push(
-    "-c:v", "libx264", "-preset", profile.preset || "medium", "-crf", String(profile.crf || 18), "-tune", "film",
-    "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", String(fps), "-t", timeline.totalSec.toFixed(3), "-movflags", "+faststart",
+    ...videoEncoderArgs(opts.videoEncoder || "libx264", { preset: profile.preset, crf: profile.crf, tune: "film", width: OW, height: profile.outH, fps }),
+    "-pix_fmt", "yuv420p", ...BT709_OUTPUT_ARGS, "-r", String(fps), "-t", timeline.totalSec.toFixed(3), "-movflags", "+faststart",
     opts.outPath || "out.mp4"
   );
-  return { args, warnings, report, totalSec: timeline.totalSec };
+  return { args, warnings, report, totalSec: timeline.totalSec, audio };
+}
+
+/**
+ * The audio mix as filter graph segments. `idx` maps sources to ffmpeg input numbers:
+ * { wav, music (-1 = none), clip(a) }. Returns { filters, label, mastered }: `mastered` is true
+ * when the mix is the soundtrack alone, which buildSoundtrack already delivers at -14 LUFS.
+ */
+function audioMixGraph(plan, opts, idx) {
+  const filters = [];
+  const stereo = "aresample=48000,aformat=channel_layouts=stereo";
+  let label = `[${idx.wav}:a]`;
+  let mastered = true;
+  const clips = Array.isArray(opts.clips) ? opts.clips : [];
+  if (clips.length) {
+    const byShot = new Map(clips.map((a) => [a.k, a]));
+    // Shots without clip audio (stills, slates, silent clips) get silence so the track stays aligned.
+    const ordered = plan.shots.map((s, k) => {
+      const a = byShot.get(k);
+      if (a && a.hasAudio) filters.push(`[${idx.clip(a)}:a]atrim=start=${(s.clipIn + s.hIn).toFixed(3)}:duration=${s.dur.toFixed(3)},asetpts=PTS-STARTPTS,${stereo},apad=whole_dur=${s.dur.toFixed(3)}[ca${k}]`);
+      else filters.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${s.dur.toFixed(3)}[ca${k}]`);
+      return `[ca${k}]`;
+    });
+    filters.push(`${ordered.join("")}concat=n=${ordered.length}:v=0:a=1[clipa]`);
+    filters.push(`${label}${stereo},volume=${Number(opts.scoreUnderClipAudio ?? 0.55)}[sa]`);
+    filters.push("[sa][clipa]amix=inputs=2:duration=first:normalize=0[mixa]");
+    label = "[mixa]";
+    mastered = false;
+  }
+  if (idx.music >= 0) {
+    filters.push(`[${idx.music}:a]volume=${Number(opts.musicVolume ?? 0.35)},${stereo}[bed]`);
+    filters.push(`${label}${clips.length ? "" : `${stereo}[sw];[sw]`}[bed]amix=inputs=2:duration=first:normalize=0[pre]`);
+    label = "[pre]";
+    mastered = false;
+  }
+  return { filters, label, mastered };
 }
 
 function printHelp() {
@@ -293,9 +348,19 @@ Options:
   --quality <p>     draft | standard | high | ultra (delivery resolution / encoder settings)
   --fps <n>         delivery frame rate (default spec.fps or 24)
   --resolution <r>  720p | 1080p | 1440p
+  --style <s>       clear (default: clips keep their own look) | cinematic (a film look that
+                    unifies clips from different engines; pick one with look.film in the spec)
+  --platform <p>    caption-safe area: universal (default) | douyin | tiktok | reels | shorts |
+                    xiaohongshu | kuaishou | wechat | bilibili, or several separated by commas
   --clip-audio      keep each clip's own audio (lip-synced lines) under the score
   --music <file>    mix an external music bed
   --no-captions     skip burned-in captions
+  --encoder <name>  video encoder (default: libx264, or the best one this ffmpeg has when it
+                    was built without it: libopenh264, a hardware H.264 encoder, mpeg4)
+  --no-publish-kit  skip the publish folder (cover.jpg, publish.md with titles / hashtags /
+                    posting checklist, the delivery check of the finished MP4)
+  --lang <zh|en>    language of publish.md (default: the language of the captions)
+  --keep-tmp        keep the work folder (captions, soundtrack, film look LUT)
   --dry-run         print the plan and ffmpeg command without encoding`);
 }
 
@@ -332,23 +397,38 @@ if (isMain) {
     const nameOf = new Map((spec.cast || []).map((c) => [c.id, c.displayName || c.name || c.id]));
     fs.writeFileSync(
       path.join(workDir, assName),
-      buildAssSubtitles(spec, plan.timeline, { outW: plan.profile.outW, outH: plan.profile.outH, speakerLabel: spec.captionSpeakers ? (id) => nameOf.get(id) || id : null }),
+      buildAssSubtitles(spec, plan.timeline, { outW: plan.profile.outW, outH: plan.profile.outH, platform: get("--platform"), speakerLabel: spec.captionSpeakers ? (id) => nameOf.get(id) || id : null }),
       "utf8"
     );
   }
   const wavName = `${slug}_audio.wav`;
   fs.writeFileSync(path.join(workDir, wavName), buildSoundtrack(spec, plan.timeline, { baseDir: path.dirname(specPath) }));
   const musicArg = get("--music") || (spec.audio && spec.audio.music ? path.resolve(path.dirname(specPath), spec.audio.music) : null);
-  const cmd = buildAssemblyCommand(plan, {
+  // AI clips keep their own look unless a film look is asked for (--style cinematic, look.film).
+  const style = normalizeRenderStyle(get("--style") || spec.style || (spec.look && spec.look.style) || "clear");
+  const finish = prepareFinish(resolveFinish(spec, style, { external: true }), workDir, slug);
+  const cmdOpts = {
     probe: !dry,
     assName,
     wavName,
     outPath,
+    finish,
     clipAudio: argv.includes("--clip-audio"),
+    // libx264, or the best encoder this ffmpeg really has (a dry run only prints the command).
+    videoEncoder: dry ? get("--encoder") || "libx264" : resolveVideoEncoder(get("--encoder")),
     musicFile: musicArg,
     musicVolume: spec.audio && spec.audio.musicVolume
-  });
-  console.log(`Assembling ${plan.shots.length} shots / ${cmd.totalSec.toFixed(2)}s -> ${plan.profile.outW}x${plan.profile.outH}@${plan.profile.fps}fps`);
+  };
+  let cmd = buildAssemblyCommand(plan, cmdOpts);
+  if (!dry && cmd.audio && !cmd.audio.mastered) {
+    // Clip audio or a music bed changes the level of the mastered soundtrack: measure the mix,
+    // then set it with one fixed gain (single-pass loudnorm would ride the level instead).
+    const measured = measureLoudness({ inputs: cmd.audio.inputs, graph: cmd.audio.graph, label: cmd.audio.label, cwd: workDir, durationSec: cmd.totalSec });
+    if (measured) cmd = buildAssemblyCommand(plan, { ...cmdOpts, loudnessChain: loudnessChain(measured) });
+    else console.log("  WARN: could not measure the mix; using single-pass loudness normalization.");
+  }
+  const finishNote = [finish.film ? `film ${finish.film}` : "", finish.grain > 0 ? "grain" : "", finish.letterbox > 0 ? "letterbox" : ""].filter(Boolean).join(", ");
+  console.log(`Assembling ${plan.shots.length} shots / ${cmd.totalSec.toFixed(2)}s -> ${plan.profile.outW}x${plan.profile.outH}@${plan.profile.fps}fps${finishNote ? ` [${finishNote}]` : ""}`);
   const counts = cmd.report.reduce((acc, r) => ((acc[r.source] = (acc[r.source] || 0) + 1), acc), {});
   console.log(`  sources: ${Object.entries(counts).map(([k, v]) => `${k} x${v}`).join(", ")}`);
   for (const w of cmd.warnings) console.log(`  WARN: ${w}`);
@@ -376,5 +456,16 @@ if (isMain) {
     process.exit(1);
   }
   console.log(`Done in ${((Date.now() - t0) / 1000).toFixed(1)}s -> ${outPath}`);
+  // Publish kit: cover from the cut, the check of the finished file, posting copy. Advisory.
+  if (!argv.includes("--no-publish-kit")) {
+    try {
+      const kit = await import("./publish_kit.mjs");
+      const { dir, report } = kit.writePublishKit({ videoPath: outPath, spec, timeline: plan.timeline, outDir: path.dirname(outPath), workDir, platform: get("--platform"), lang: get("--lang") });
+      console.log(kit.summarizePublishKit(report));
+      console.log(`Publish kit: ${dir}`);
+    } catch (err) {
+      console.log(`  WARN: publish kit skipped (${err.message}); the video itself is complete.`);
+    }
+  }
   if (!argv.includes("--keep-tmp")) fs.rmSync(workDir, { recursive: true, force: true });
 }

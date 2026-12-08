@@ -21,7 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { computeEpisodeTimingPlan } from "../../scripts/render_preview.mjs";
-import { buildEditTimeline, resolveFrameAt, resolveQualityProfile } from "../../scripts/edit_pipeline.mjs";
+import { buildEditTimeline, resolveFrameAt, resolveQualityProfile, resolveVideoEncoder, videoEncoderArgs } from "../../scripts/edit_pipeline.mjs";
 
 const W = 1080, H = 1920, FPS = 24, FRAME = W * H * 3;
 const arg = (flag, dflt) => {
@@ -294,7 +294,8 @@ const enc = spawn(
     "-i", path.resolve(mainPath),
     "-filter_complex", `[0:v]ass=${assName},format=yuv420p[v];[1:a]apad=pad_dur=${END_SEC},afade=t=out:st=${(endA + 1.2).toFixed(2)}:d=${(END_SEC - 1.2).toFixed(2)}[a]`,
     "-map", "[v]", "-map", "[a]",
-    "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-tune", "animation", "-profile:v", "high",
+    // libx264, or the best encoder this ffmpeg has (--encoder <name> picks one).
+    ...videoEncoderArgs(resolveVideoEncoder(arg("--encoder", "")), { preset: "slow", crf: 17, tune: "animation", width: W, height: H, fps: FPS }),
     "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
     "-t", (total / FPS).toFixed(3), "-movflags", "+faststart", outPath
   ],

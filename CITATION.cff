@@ -1,9 +1,9 @@
 cff-version: 1.2.0
-date-released: "2026-11-27"
+date-released: "2026-12-08"
 message: "If you use or reference this project, please cite it using the metadata below."
 type: software
 title: "Roblox Style Video Skill: R6/R15 Blocky Avatar 9:16 Offline 3D Animatics, Instant-Acting Grammar, and 10-Gate Anti-Drift Prompts"
-version: "1.7.0"
+version: "1.9.0"
 authors:
   - family-names: "Zhong"
     given-names: "Yuzhang"

@@ -356,7 +356,7 @@ test("validate_skill CLI verifies repository files, versions, and manifests", ()
     cwd: ROOT,
     encoding: "utf8"
   });
-  assert.match(out, /roblox-style-video v1.8.0 package is valid/);
+  assert.match(out, /roblox-style-video v1.9.0 package is valid/);
 });
 
 // ---------------------------------------------------------------------------------------
@@ -832,7 +832,7 @@ test("render styles: clear stays sharp, fuzzy is a slight in-game softness at de
   // The frame source picks the style up from the spec and reports it.
   const timeline = buildEditTimeline({ shots: [{ durationSec: 1 }] }, [1], resolveQualityProfile({ quality: "draft" }));
   const src = (style) => createFrameSource({ timeline, spec: { shots: [{}], look: { vignette: 0, style } }, W, H, platePath: () => "", cameraAt: () => ({}) });
-  assert.equal(src(undefined).style, "clear");
+  assert.equal(src(undefined).style, "cinematic");
   assert.equal(src("fuzzy").style, "fuzzy");
   // Videos: the finish runs in the encoder at delivery size, before the captions.
   const standard = resolveQualityProfile({ quality: "standard" });

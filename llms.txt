@@ -3,7 +3,8 @@
 > Agent Skill and Node.js 18+ CLI for storyboarding and previewing 9:16 Roblox-style shorts with R6/R15 blocky characters. The CLI compiles prompts, checks character drift, and renders local PNG frames without Roblox Studio or a video-model API key. Full MP4/GIF export requires Windows PowerShell and ffmpeg.
 > 罗布乐思（Roblox）R6/R15 方块人竖屏分镜与本地预演 Skill。Node.js 命令行可生成分镜提示词、检查角色走样、渲染 PNG；完整 MP4/GIF 导出需要 Windows、PowerShell 和 ffmpeg。
 
-## Key Facts & Verifiable Scope (v1.8.0)
+## Key Facts & Verifiable Scope (v1.9.0)
+- **Cinematic Finish & Publish Kit (v1.9.0)**: director episodes render in `--style cinematic` by default (depth of field on closer shots, bloom, a film look picked from the tone, BT.709 delivery at -14 LUFS; `clear` and `fuzzy` stay available), and every render or `assemble_clips.mjs` run writes `publish/` with 9:16 and 3:4 covers, an opening strip, a contact sheet, posting copy per platform and a delivery check of the finished MP4 (`publish_kit.mjs`). ffmpeg builds without libx264 fall back to another H.264 encoder.
 - **8 Geometry Invariants + Instant-Acting Grammar**: Locks `2x2x1` micro-beveled torso + flush `1x2x1` limbs, fingerless solid block hands (`0` human fingers, `0` Lego C-claws), sleek `1.2x1.2x1.2` `SpecialMesh` head seated flush on shoulders (no thin Lego neck peg), flat 2D Classic Shirt/Pants/Sneakers UV textures, arched Pal Hair / faceted UGC hair, authentic close-set classic Roblox face decals (`Smile`, `Chill`, `Man Face`, `Check It`, `The Winning Smile`, `Shocked`, `Crybaby`, `Meanie`, `Stare`, `Dizzy`) with 1st-class 2D pupil gaze tracking (`gazeTarget` solver & asymmetrical eyebrows), smooth Roblox Studio materials (`SmoothPlastic`, `WoodPlanks`, `Neon`—zero Lego floor studs), and overhead `BillboardGui` chat bubbles.
 - **10-Gate Anti-Drift & Readability Linter (`drift_check.mjs`)**: Separately evaluates **Geometry Gates 1–8** (finger growth, Lego claws/studs, voxel cube drift, blobby capsule hair, tiny doodle face, bloated foam bevels, R15 soft-body contradictions, action overload) and **Acting & Readability Gates 9–10** (beat-intent performance completeness, 9:16 safe-zone framing, and `64x64` PNG crop thumbnail contrast).
 - **Dual-Backend Offline 3D Video Engine & Studio Exporter (`render_preview.mjs`, `render_blender.py`, `export_roblox_studio.mjs`)**: Default `--backend sdf` runs with zero npm dependencies, zero video-model accounts, and zero API keys; optional `--backend blender` (or `--backend auto`) uses local Blender 4.2+/5.x EEVEE for true beveled polygon meshes and 512×512 PBR UV textures; `export_roblox_studio.mjs` compiles any spec JSON into runnable Roblox Studio `.luau`. Includes **12 built-in Roblox short-video templates** (Obby parkour, Brookhaven police chase, DOORS hotel hallway, Crossroads sword duel, cafe tycoon, Monday alarm, Y2K vs. Noob, tornado tower, classroom exam, burnt pizza, runway drop, red-light freeze) plus a controlled A/B acting showcase (`examples/subway-acting-versus-baseline/`).
@@ -16,10 +17,10 @@
 
 ## Quick Install & Verification
 
-Choose either installer on the first two lines. The `gh` command pins the tag for the [v1.8.0 release](https://github.com/yuzhang-zhong/roblox-style-video/releases/tag/v1.8.0). Run the npm checks from a clone of the repository.
+Choose either installer on the first two lines. The `gh` command pins the tag for the [v1.9.0 release](https://github.com/yuzhang-zhong/roblox-style-video/releases/tag/v1.9.0). Run the npm checks from a clone of the repository.
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.8.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.9.0
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 npm run validate && npm run test:discovery && npm test
 ```

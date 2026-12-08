@@ -320,6 +320,31 @@ export function compileAsset(def, library = {}, depth = 0) {
   return out;
 }
 
+/**
+ * Height of the surface someone sits on (asset space): the top of the widest slab at sitting
+ * height, plus a cushion lying on it. The top of the whole prop is the backrest of a chair or
+ * the arm of a sofa, so "seat=true" on those put the sitter above the furniture.
+ */
+export function seatSurfaceHeight(asset) {
+  if (!asset || !Array.isArray(asset.parts) || asset.parts.length === 0) return null;
+  const area = (b) => Math.max(0, b[3] - b[0]) * Math.max(0, b[5] - b[2]);
+  let slab = null;
+  for (const p of asset.parts) {
+    const b = p.box;
+    if (!b || b[4] < 0.15 || b[4] > 0.85) continue;
+    if (!slab || area(b) > area(slab) + 1e-6 || (Math.abs(area(b) - area(slab)) <= 1e-6 && b[4] > slab[4])) slab = b;
+  }
+  if (!slab) return asset.height;
+  const cx = (slab[0] + slab[3]) / 2;
+  const cz = (slab[2] + slab[5]) / 2;
+  let top = slab[4];
+  for (const p of asset.parts) {
+    const b = p.box;
+    if (b && b[0] <= cx && b[3] >= cx && b[2] <= cz && b[5] >= cz && b[4] > top && b[4] <= slab[4] + 0.2) top = b[4];
+  }
+  return top;
+}
+
 const MISS_COLOR = [0, 0, 0];
 const SINGLE_PART = new WeakMap();
 
@@ -515,7 +540,7 @@ export function compileAttachment(def, library = {}, defaultPoint = "hand_r") {
 // Custom sets (backdrops) and character palettes
 // ---------------------------------------------------------------------------------------
 
-export const FLOOR_STYLES = ["studio_grid", "wood_planks", "checker_tile", "plaza_pavers", "asphalt_street", "hotel_carpet", "grass_lawn", "sand_court", "runway_gloss", "molten_lava"];
+export const FLOOR_STYLES = ["studio_grid", "wood_planks", "checker_tile", "plaza_pavers", "asphalt_street", "hotel_carpet", "plain_carpet", "grass_lawn", "sand_court", "runway_gloss", "molten_lava"];
 // Friendly names for the floor styles ("floor=grass", "floor=木地板:#c69260").
 const FLOOR_ALIASES = {
   grid: "studio_grid", studio: "studio_grid", wood: "wood_planks", planks: "wood_planks", parquet: "wood_planks",
@@ -569,6 +594,11 @@ export function customBackdropEnv(def) {
       env.floorColor2 = parseColor(cols[1] ?? cols[0], env.floorColor1.map((v) => Math.round(v * 0.92)));
     }
     if (!f.style && cols.length === 1) env.floorStyle = "studio_grid";
+    // "carpet" alone is the hotel runner (red, wooden border). With colours of its own the floor
+    // is a wall-to-wall carpet in those colours; the runner would ignore them.
+    if (cols.length && env.floorStyle === "hotel_carpet") env.floorStyle = "plain_carpet";
+    // One colour: the woven fleck is a slightly deeper shade of it.
+    if (cols.length === 1 && env.floorStyle === "plain_carpet") env.floorColor2 = env.floorColor1.map((v) => Math.round(v * 0.95));
   }
   return env;
 }

@@ -5,6 +5,8 @@
   "targetSec": 40,
   "hook": "auto",
   "hookText": { "zh": "最后一杯奶茶归谁？", "en": "Who gets the last boba?" },
+  "logline": { "zh": "便利店只剩最后一杯奶茶", "en": "One boba left at the corner store" },
+  "publish": { "platforms": ["douyin", "xiaohongshu"], "hashtags": ["roblox", "搞笑"] },
   "quality": "standard",
   "captions": "zh+en",
   "pacing": "standard",

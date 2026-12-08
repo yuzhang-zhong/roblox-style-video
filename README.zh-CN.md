@@ -9,7 +9,7 @@
 [![命令行需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#深入使用与脚本工具)
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[地铁场景对比](#subway-acting-comparison)** · [短片示例](#短片示例) · [安装 v1.8.0](#作为-agent-skill-安装调用) · [Skill 指南](skills/roblox-style-video/SKILL.md)
+**[地铁场景对比](#subway-acting-comparison)** · [短片示例](#短片示例) · [安装 v1.9.0](#作为-agent-skill-安装调用) · [Skill 指南](skills/roblox-style-video/SKILL.md)
 
 [English](README.md) · **简体中文** · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
@@ -60,10 +60,10 @@
 
 ## 作为 Agent Skill 安装调用
 
-固定安装 [v1.8.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.8.0)即可获得上面的导演引擎、可选画质与表演工作流：
+固定安装 [v1.9.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.9.0)即可获得上面的导演引擎、电影感成片、发布套件与表演工作流：
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.8.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.9.0
 ```
 
 也可以通过跨 Agent 的 Skills CLI 从默认分支安装（支持 Claude Code、GitHub Copilot、Codex、Cursor、Gemini CLI 与 Pi）：
@@ -72,7 +72,7 @@ gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.8.0
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
-如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.8.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
+如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.9.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
 
 装好后，可以直接这样向 Agent 提需求：
 
@@ -117,7 +117,9 @@ node scripts/shot_compiler.mjs --spec out/seat-war/episode.json --engine kling -
 node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/seat-war/clips --out out/seat-war/final.mp4
 ```
 
-画质档位：`draft`（720p 草稿）、`standard` / `high` / `ultra`（1080×1920、24fps，`high` 起边缘抗锯齿），并可选 `--style clear` 清晰版或 `--style fuzzy` 模糊版（轻微柔和，像游戏实机画面，不是失焦）。所有档位的角色和镜头都逐帧运动，不再“一帧一帧”，角色也不再有黑边。详见[镜头与剪辑指南](references/cinematography-and-editing.md)与 [80 秒示例](examples/director-subway-seat-war/)。
+画质档位：`draft`（720p 草稿）、`standard` / `high` / `ultra`（1080×1920、24fps，`high` 起边缘抗锯齿），成片风格可选 `--style cinematic` 电影感（整集默认：近景带景深、高光泛光、按故事基调选胶片色）、`--style clear` 清晰版（不加胶片色）或 `--style fuzzy` 模糊版（轻微柔和，像游戏实机画面，不是失焦）。所有档位的角色和镜头都逐帧运动，不再“一帧一帧”，角色也不再有黑边。详见[镜头与剪辑指南](references/cinematography-and-editing.md)与 [80 秒示例](examples/director-subway-seat-war/)。
+
+**出片即可发布。** 每次渲染或组装都会在视频旁生成 `publish/` 文件夹：9:16 与 3:4 封面（另有一张无字版）、开头 1.5 秒截图条、全片镜头总览，以及 `publish.md`（标题备选、简介、话题、评论区引导、各平台提示和成片质检：格式与色彩标记、响度、静音、黑帧与静帧、开头能否看清脸、字幕是否压脸）。也可以对任意 MP4 单独运行 `node scripts/publish_kit.mjs --video final.mp4 --spec episode.json`，不需要时加 `--no-publish-kit`。详见[传播度指南](references/shareability.md)。
 
 **自由道具、场景与造型。** 不必套用预设模板：道具用基础形状拼（尺寸、颜色、材质、花纹随意），场景自己搭（天空、地板、墙面，以及角色能走过去、能坐、能往上放东西的布景），角色衣服颜色、穿戴物和手持物随意设置，还能用 `[give]` / `[drop]` 拿起、放下道具，全部写在剧本里：
 
@@ -155,7 +157,7 @@ CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown
 
 ## 使用前须知
 
-默认本地渲染器直接运行在 Node.js 18+ 标准库上，没有 npm 依赖，也不用安装 Roblox Studio 或登录视频模型账号；只有在打包 MP4 和 GIF 文件时需要本机装有 `ffmpeg`。
+默认本地渲染器直接运行在 Node.js 18+ 标准库上，没有 npm 依赖，也不用安装 Roblox Studio 或登录视频模型账号；只有在打包 MP4 和 GIF 文件时需要本机装有 `ffmpeg`；没有 libx264 的 ffmpeg 也能用（自动改用 libopenh264 或硬件 H.264 编码器，也可用 `--encoder` 指定）。
 
 本地输出的预演自带合成音效，方便你在花钱调用外部模型之前确认构图、角色比例和剧情节奏。需要最终 AI 视频成片时，把编译好的提示词放进可灵、即梦、海螺、通义万相、Sora 或 Runway 即可。
 
@@ -183,15 +185,17 @@ node scripts/export_roblox_studio.mjs --spec templates/custom_story_spec.json --
 | [`skills/roblox-style-video/SKILL.md`](skills/roblox-style-video/SKILL.md) | Skill 主说明，定义制作模式（含 1–2 分钟短剧的导演模式 `Direct`）与角色造型规则。 |
 | [`scripts/director.mjs`](scripts/director.mjs) | 1–2 分钟短剧的剧本→分镜导演：镜头覆盖、景别运镜、走位、防跳切、黄金三秒钩子、按目标时长分配节奏、配乐与音效提示，并输出导演分镜表；支持自由 `PROP` / `SET` / `PLACE` 语句、自定义角色造型与 `[give]` / `[drop]` 道具动作。 |
 | [`scripts/scene_kit.mjs`](scripts/scene_kit.mjs) | 用基础形状自由搭建道具、场景、穿戴物/手持物与角色配色，并为外部模型生成对应的提示词描述。 |
-| [`scripts/assemble_clips.mjs`](scripts/assemble_clips.mjs) | 把外部模型生成的片段统一画幅帧率，并套用与本地渲染相同的转场、字幕和配乐成片。 |
+| [`scripts/assemble_clips.mjs`](scripts/assemble_clips.mjs) | 把外部模型生成的片段统一画幅帧率，并套用与本地渲染相同的转场、字幕、配乐和胶片色成片。 |
+| [`scripts/film_finish.mjs`](scripts/film_finish.mjs) | 各成片风格的后期：基于深度的景深、泛光、3D LUT 胶片色与 BT.709 交付。 |
+| [`scripts/publish_kit.mjs`](scripts/publish_kit.mjs) | 封面（9:16、3:4、无字版）、开头截图条、镜头总览、各平台发布文案与成片质检。 |
 | [`scripts/avatar_spec.mjs`](scripts/avatar_spec.mjs) | 生成角色外观与表演设定、经典表情、群像表演卡和三视图提示词。 |
 | [`scripts/shot_compiler.mjs`](scripts/shot_compiler.mjs) | 把自定义剧情 JSON、导演分镜或 12 套模板编译成按表演优先排序的分镜提示词。 |
-| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | 11 项中英防跑偏检查，覆盖几何串味、动作过载、视线可读性、缩略图对比度与镜头语法（钩子、建立镜头、跳切、景别变化、台词阅读时长、总时长）。 |
-| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | 本地 3D 预演渲染器（`--backend sdf|blender|auto`），输出 9:16 MP4/GIF 与合成音效；导演分镜逐帧动画，可选 `--quality draft|standard|high|ultra` 画质与 `--style clear|fuzzy` 清晰版/模糊版。 |
+| [`scripts/drift_check.mjs`](scripts/drift_check.mjs) | 11 项中英防跑偏检查，覆盖几何串味、动作过载、视线可读性、缩略图对比度与镜头语法（钩子、建立镜头、跳切、景别变化、台词阅读时长、总时长），另有一项只提示不拦截的发布准备度检查（开头、节奏、场景、景别、结尾）。 |
+| [`scripts/render_preview.mjs`](scripts/render_preview.mjs) | 本地 3D 预演渲染器（`--backend sdf|blender|auto`），输出 9:16 MP4/GIF 与合成音效；导演分镜逐帧动画，可选 `--quality draft|standard|high|ultra` 画质与 `--style cinematic|clear|fuzzy` 电影感/清晰版/模糊版，并生成 `publish/` 发布套件。 |
 | [`scripts/render_blender.py`](scripts/render_blender.py) | 可选 Blender 4.2+/5.x 渲染后端，生成微倒角网格和经典贴图（展示图与逐镜关键帧静帧）。 |
 | [`scripts/export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | 把分镜 JSON 转成可在 Roblox Studio 直接运行的 `.luau` 场景脚本。 |
 
-参考手册：[角色比例与材质](references/avatar-geometry-and-materials.md) · [经典道具词库](references/classic-roblox-catalog.md) · [各模型提示词](references/model-prompt-playbook.md) · [跑偏修复](references/rescue-and-anti-drift.md) · [镜头节奏与音效](references/short-video-beats-and-audio.md) · [12 套分镜模板](references/viral-archetypes-catalog.md) · [镜头与剪辑](references/cinematography-and-editing.md)
+参考手册：[角色比例与材质](references/avatar-geometry-and-materials.md) · [经典道具词库](references/classic-roblox-catalog.md) · [各模型提示词](references/model-prompt-playbook.md) · [跑偏修复](references/rescue-and-anti-drift.md) · [镜头节奏与音效](references/short-video-beats-and-audio.md) · [12 套分镜模板](references/viral-archetypes-catalog.md) · [镜头与剪辑](references/cinematography-and-editing.md) · [传播度与发布](references/shareability.md)
 
 本地验证：
 
