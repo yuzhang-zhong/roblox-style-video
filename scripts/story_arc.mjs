@@ -44,8 +44,14 @@ export const ARC_LIMITS = {
   peakDrop: 0.1, // ... and a second half that stays this far under it
   highRunSec: 14,
   lowRunSec: 9,
-  afterPromiseSec: 12 // wait for something new after the opening's promise is paid
+  afterPromiseSec: 12, // wait for something new after the opening's promise is paid
+  openingTravel: 0.35, // body heights a performer covers in the first second ...
+  openingLimb: 0.6 // ... or radians a joint swings, for the opening to count as moving
 };
+
+// Camera moves that put motion on screen from the first frame. A slow push on a still
+// performer does not.
+const LIVELY_CAMERA = new Set(["zoom_punch", "crash_zoom", "dolly_zoom", "truck_left", "truck_right", "orbit_left", "orbit_right", "follow", "whip_in", "whip_out", "handheld", "shake"]);
 
 // How charged a beat is on its own, before the feeling in it is read.
 const BEAT_TENSION = {
@@ -185,9 +191,12 @@ const smooth = (values, win) => values.map((_, i) => {
 /**
  * Returns { applicable, status, checks: [{ name, status: "PASS" | "INFO", en, zh, shots }],
  * shots: [{ id, start, dur, beat, tension, fortune, news }], curve, fortune, rivalFortune,
- * turns, reversals, gaps, strongGaps, hook }.
+ * turns, reversals, gaps, strongGaps, hook, opening }.
+ *
+ * opts.opening: what moves in the first second, as measured from the poses the renderer draws
+ * (measureOpeningMotion in render_preview.mjs). Without it the opening's motion is not judged.
  */
-export function analyzeStoryArc(spec = {}) {
+export function analyzeStoryArc(spec = {}, opts = {}) {
   const shots = Array.isArray(spec.shots) ? spec.shots : [];
   const { durs, starts, total } = shotTimes(spec);
   // Only specs that carry the director's beats can be read.
@@ -423,6 +432,35 @@ export function analyzeStoryArc(spec = {}) {
         "No question and no look ahead in the first three seconds. Open on a question, a threat, a goal or a moment from later. If the hook text is a statement, check that it leaves something the viewer wants to find out.",
         "开头三秒里没有提问，也没有预告后面的一幕。用一个疑问、一个威胁、一个目标或后面的一幕开场。如果钩子文字是一句陈述，请确认它留下了观众想知道的东西。", rows.slice(0, 1).map((r) => r.id));
     }
+    const om = opts.opening && typeof opts.opening === "object" ? opts.opening : null;
+    if (om) {
+      const moved = [];
+      const movedZh = [];
+      const who = nameOf(om.mover) || "someone";
+      if (Number(om.travel) >= LIM.openingTravel) {
+        moved.push(`${who} covers ${round(om.travel, 1)} body heights`);
+        movedZh.push(`${nameOf(om.mover) || "有人"}移动了 ${round(om.travel, 1)} 个身高`);
+      }
+      if (Number(om.limb) >= LIM.openingLimb) {
+        moved.push(`${who}'s body swings ${Math.round((om.limb * 180) / Math.PI)}°`);
+        movedZh.push(`${nameOf(om.mover) || "有人"}的肢体摆动了 ${Math.round((om.limb * 180) / Math.PI)}°`);
+      }
+      if (LIVELY_CAMERA.has(String(om.cameraMove))) {
+        moved.push(`the camera moves (${om.cameraMove})`);
+        movedZh.push(`镜头在动（${om.cameraMove}）`);
+      }
+      if (Number(om.cuts) > 0) {
+        moved.push(plural(om.cuts, "cut"));
+        movedZh.push(`有 ${om.cuts} 次切镜`);
+      }
+      if (moved.length) {
+        add("Opening motion / 开头动不动", "PASS", `In the first second ${moved.join(", ")}.`, `第一秒里${movedZh.join("，")}。`);
+      } else {
+        add("Opening motion / 开头动不动", "INFO",
+          `In the first second nobody covers more than ${round(Number(om.travel) || 0, 2)} body heights or swings a joint more than ${Math.round(((Number(om.limb) || 0) * 180) / Math.PI)}°, and the camera holds or drifts: on a feed it looks like a still picture. Open in the middle of the film's own action, at its peak (a fall, a grab, an arrival, a crowd), not on the moment before it.`,
+          `第一秒里没有人移动超过 ${round(Number(om.travel) || 0, 2)} 个身高，肢体摆动不超过 ${Math.round(((Number(om.limb) || 0) * 180) / Math.PI)}°，镜头也只是静止或缓推：在信息流里看起来像一张静止的图。请从这个故事自己的动作中段、最强的那一刻开场（摔倒、抢夺、闯入、人群），不要从动作发生前的那一刻开场。`, rows.slice(0, 1).map((r) => r.id));
+      }
+    }
     if (paidAt) {
       const early = paidAt.share < 0.55;
       if (early && (!afterPayoff || afterPayoff.wait > LIM.afterPromiseSec)) {
@@ -543,6 +581,7 @@ export function analyzeStoryArc(spec = {}) {
     curve: { step: STEP, values: curve.map((v) => round(v, 3)), low: round(lo), high: round(hi), swings, peak: { t: round(peakT, 1), share: round(peakT / (total || 1)), value: round(peakV) }, firstHalfPeak: round(firstHalf), secondHalfPeak: round(secondHalf) },
     fortune, rivalFortune, reversals, turns, gaps, strongGaps,
     hook: { teaser: Boolean(teaserRow), question: hookIsQuestion, paidAt, afterPayoff },
+    opening: opts.opening && typeof opts.opening === "object" ? opts.opening : null,
     firstTrouble: firstTrouble ? { id: firstTrouble.id, t: firstTrouble.start } : null,
     tailSec: round(tailSec, 1),
     checks
@@ -698,7 +737,7 @@ export function storyArcSvg(arc, lang = "zh", title = "") {
   return p.join("\n");
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const get = (name) => {
     const i = args.indexOf(name);
@@ -715,7 +754,14 @@ The notes are advisory: they never block a render and never change the spec.`);
   }
   const spec = JSON.parse(fs.readFileSync(path.resolve(get("--spec")), "utf8").replace(/^\uFEFF/, ""));
   const lang = get("--lang") === "en" ? "en" : "zh";
-  const arc = analyzeStoryArc(spec);
+  // The first second is measured from the renderer's poses when the renderer is next to this file.
+  let opening = null;
+  try {
+    opening = (await import("./render_preview.mjs")).measureOpeningMotion(spec);
+  } catch {
+    opening = null;
+  }
+  const arc = analyzeStoryArc(spec, { opening });
   if (args.includes("--json")) {
     console.log(JSON.stringify(arc, null, 2));
     return;

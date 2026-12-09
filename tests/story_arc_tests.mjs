@@ -335,8 +335,8 @@ test("the report: markdown section, summary line and chart", () => {
   assert.equal(en.split("\n").filter((l) => /^\| \d+ \| shot_\d+ \|/.test(l)).length, arc.turns.length, "one row per turn");
   assert.ok(!/undefined|NaN/.test(zh + en));
 
-  assert.match(storyArcSummary(arc, "en"), /^\d+ turns · 3 fortune flips · strongest moment at \d+% · 1 note to look at again$/);
-  assert.match(storyArcSummary(arc, "zh"), /^转折 \d+ 次 · 主角处境反转 3 次 · 最强的一刻在 \d+% · 1 处值得回头再看$/);
+  assert.match(storyArcSummary(arc, "en"), /^\d+ turns · 3 fortune flips · strongest moment at \d+% · 2 notes to look at again$/);
+  assert.match(storyArcSummary(arc, "zh"), /^转折 \d+ 次 · 主角处境反转 3 次 · 最强的一刻在 \d+% · 2 处值得回头再看$/);
   const calm = analyzeStoryArc(mk([shot("establish", 3), talk("a", "Is it?", "calm"), shot("gag", 3)]));
   assert.match(storyArcSummary(calm, "en"), /^1 turn · 0 fortune flips · /, "singular and plural read naturally");
 

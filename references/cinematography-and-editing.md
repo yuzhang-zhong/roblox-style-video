@@ -34,6 +34,33 @@ shot time (resumed and sharded renders match):
   frames the actor's mark, so bounces read in close-ups instead of being followed away.
 - `energy` (0–2) scales it, `acting: false` keeps an actor still on purpose.
 
+### Motion style / 动作风格
+
+`"motion": "bounce"` on the episode, or `--motion bounce` on the command line, plays the acting
+layer pose to pose (optional since 1.11.0; the default is the eased motion, `smooth`). Each joint
+holds its pose, travels to the next one in two or three frames, flies a little past it on a
+spring, swings back once and is still. Smooth eased curves read as floaty on a blocky rig; a
+dead hold followed by a two-frame snap reads as a decision.
+
+- The poses are the turning points of the acting layer's own curves, and each travel is centred
+  where the original move is half way, so gestures stay on their words and takes stay on their
+  beat. Lip flap, marks, hops and the camera are not touched.
+- A slow move stays slow: travel time scales with the original move (between 0.07 s and
+  0.24 s), so a sad sway does not turn into ticks. A fifth of the original curve stays under
+  each hold, so a held pose still breathes.
+- Overlap: the head and the left arm trail the torso by one frame, the right arm by a frame
+  and a half. A face swap therefore lands a frame before the body reacts.
+- Not sprung: falls and frozen poses (`faceplant`, `plank_fall`, `fall_rigid`, `one_leg_freeze`,
+  `hang_strap`, `ride_cart`) stop dead, and the arms and legs of a gait (`walk`, `run`, `sprint`,
+  `push_cart`, `zombie_walk`, or any actor travelling between marks) keep their cycle.
+- In a bounce episode, `"motion": "smooth"` on one actor keeps that performer eased and
+  `"bounce": 0.5` halves the effect. It suits comedy, arguments and fast gags; a quiet or sad
+  piece usually plays better eased.
+- The track is sampled once per actor and shot (`scripts/spring_motion.mjs`) and is a pure
+  function of the shot, so sharded and resumed renders still match.
+
+`motion: "bounce"` 或 `--motion bounce`（1.11.0 新增，可选；默认仍是缓动 `smooth`）让表演按“姿态到姿态”来演：每个关节先停在一个姿态上，两三帧内冲到下一个姿态，借弹簧略微过冲、回弹一次后静止。慢动作仍然慢，摔倒和走路循环不加弹簧，口型、走位和镜头不变。适合喜剧、争吵和快节奏的梗；安静或伤感的片子通常用缓动更好。
+
 ## 2. Quality profiles / 画质档位
 
 | `quality` | Plates | Delivery | Use |

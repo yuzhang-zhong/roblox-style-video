@@ -67,6 +67,7 @@ export function getRenderStyle() {
   return ACTIVE_RENDER_STYLE;
 }
 import { GESTURES, perform, speakingWindows } from "./acting.mjs";
+import { BOUNCE_CHANNELS, buildBounceTrack } from "./spring_motion.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -3915,6 +3916,152 @@ function resolveActorMotion(actor = {}, phase = 0.5, tSec = null, shotCtx = null
   return mot;
 }
 
+/**
+ * How performers move between poses.
+ * smooth: the eased curves of the acting layer as they are (the default);
+ * bounce: pose to pose, a fast travel that lands on a spring (overshoot, one swing back, hold).
+ */
+export const MOTION_STYLES = ["smooth", "bounce"];
+export const DEFAULT_MOTION = "smooth";
+export function resolveMotionStyle(spec = {}, cliMotion = null) {
+  const raw = String(cliMotion || (spec && spec.motion) || "").toLowerCase();
+  return MOTION_STYLES.includes(raw) ? raw : DEFAULT_MOTION;
+}
+
+// Falls and frozen poses stop dead: no spring on a body hitting the floor.
+const BOUNCE_SKIP_POSES = new Set(["faceplant", "plank_fall", "fall_rigid", "one_leg_freeze", "hang_strap", "ride_cart"]);
+// A gait is a cycle, not a pose change: arms and legs keep their swing, the head and torso bounce.
+const BOUNCE_GAIT_POSES = new Set(["walk", "run", "sprint", "push_cart", "zombie_walk"]);
+const BOUNCE_GAIT_CHANNELS = Object.fromEntries(["roll", "waistPitch", "headYaw", "headPitch", "headRoll"].map((k) => [k, BOUNCE_CHANNELS[k]]));
+const BOUNCE_TRACKS = new WeakMap();
+
+/** Flat numbers of a motion record, the way the bounce track reads them. Height is left alone: a hop is a ballistic arc, not a pose. */
+function motionChannels(mot) {
+  const rec = {};
+  for (const k of Object.keys(BOUNCE_CHANNELS)) rec[k] = Number(mot[k]) || 0;
+  return rec;
+}
+
+function actorBounces(actor = {}) {
+  if (actor.motion === "smooth" || actor.bounce === false || actor.acting === false) return false;
+  return !BOUNCE_SKIP_POSES.has(String(actor.pose || "idle"));
+}
+
+/**
+ * The bounce track of one actor in one shot: sampled once over the whole shot and kept, so a
+ * frame costs a lookup. A pure function of the shot, so shards and resumed renders agree.
+ */
+function bounceTrackFor(actor, actorIdx, shotCtx) {
+  const dur = Number(shotCtx.dur) || 3;
+  const owner = shotCtx.shot && typeof shotCtx.shot === "object" ? shotCtx.shot : actor;
+  let perShot = BOUNCE_TRACKS.get(owner);
+  if (!perShot || perShot.dur !== dur) {
+    // Kept per shot object and duration; the motion style is not part of the key because only
+    // the bounce style builds tracks.
+    perShot = { dur, tracks: new Map() };
+    BOUNCE_TRACKS.set(owner, perShot);
+  }
+  const key = `${actorIdx}:${actor.castId || actor.id || ""}:${actor.pose || "idle"}`;
+  let track = perShot.tracks.get(key);
+  if (!track) {
+    const pStart = vecFromArr(actor.fromPos || actor.pos, v3(0, 0, 0));
+    const pEnd = vecFromArr(actor.toPos || actor.pos, pStart);
+    const gait = BOUNCE_GAIT_POSES.has(String(actor.pose || "idle")) || len3(sub3(pEnd, pStart)) > 0.15;
+    const amount = clamp(Number(actor.bounce ?? shotCtx.bounce ?? 1), 0, 1);
+    track = buildBounceTrack((t) => motionChannels(resolveActorMotion(actor, clamp(t / dur, 0, 1), t, shotCtx)), dur, {
+      channels: gait ? BOUNCE_GAIT_CHANNELS : BOUNCE_CHANNELS,
+      amount: Number.isFinite(amount) ? amount : 1
+    });
+    perShot.tracks.set(key, track);
+  }
+  return track;
+}
+
+/** resolveActorMotion in the episode's motion style. */
+function resolveActorMotionStyled(actor = {}, phase = 0.5, tSec = null, shotCtx = null, actorIdx = 0) {
+  const mot = resolveActorMotion(actor, phase, tSec, shotCtx);
+  if (!shotCtx || shotCtx.motion !== "bounce" || tSec === null || tSec === undefined || !Number.isFinite(Number(tSec))) return mot;
+  if (!actorBounces(actor)) return mot;
+  const rec = bounceTrackFor(actor, actorIdx, shotCtx).at(Number(tSec));
+  for (const [k, v] of Object.entries(rec)) mot[k] = v;
+  return mot;
+}
+
+/**
+ * One actor's pose at tSec seconds into a shot, in the episode's motion style (or in
+ * opts.motion). For tools and tests: the renderer draws exactly this record.
+ */
+export function sampleActorMotion(specData = {}, shotIdx = 0, actorIdx = 0, tSec = 0, opts = {}) {
+  const shot = (Array.isArray(specData.shots) ? specData.shots : [])[shotIdx] || {};
+  const actor = (Array.isArray(shot.actors) ? shot.actors : [])[actorIdx];
+  if (!actor) return null;
+  const dur = Number(computeEpisodeTimingPlan(specData).shotDurations[shotIdx]) || 3;
+  const shotCtx = { dur, speech: speakingWindows(shot, dur), motion: resolveMotionStyle(specData, opts.motion), shot };
+  return resolveActorMotionStyled(actor, clamp(Number(tSec) / dur, 0, 1), Number(tSec), shotCtx, actorIdx);
+}
+
+/**
+ * How much moves in the first moments of an episode, read from the poses the renderer will
+ * draw (not from the words of the spec). Returns
+ * { seconds, travel (body heights the farthest-moving performer covers), limb (largest joint
+ *   swing, radians), mover (cast id), cameraMove (name or null), cuts, shots }.
+ */
+export function measureOpeningMotion(specData = {}, opts = {}) {
+  const seconds = Math.max(0.2, Number(opts.seconds) || 1);
+  const shots = Array.isArray(specData.shots) ? specData.shots : [];
+  const out = { seconds, travel: 0, limb: 0, mover: null, cameraMove: null, cuts: 0, shots: 0 };
+  if (!shots.length) return out;
+  const { shotDurations } = computeEpisodeTimingPlan(specData);
+  const motion = resolveMotionStyle(specData);
+  const height = AVATAR_HEAD_Y * 2;
+  const limbKeys = ["bodyPitch", "waistPitch", "roll", "headYaw", "headPitch", "armLPitch", "armRPitch", "armLRoll", "armRRoll", "legLPitch", "legRPitch"];
+  const best = new Map();
+  let start = 0;
+  for (let s = 0; s < shots.length && start < seconds; s += 1) {
+    const shot = shots[s] || {};
+    const dur = Number(shotDurations[s]) || 3;
+    const span = Math.min(dur, seconds - start);
+    out.shots += 1;
+    if (s > 0) out.cuts += 1;
+    const camSpec = shot.camera && typeof shot.camera === "object" ? shot.camera : {};
+    const shakeAt = Number(camSpec.shakeAt ?? 0) * dur;
+    const camMove = camSpec.move && camSpec.move !== "static" ? String(camSpec.move) : Number(camSpec.shake) > 0 && shakeAt < span ? "shake" : null;
+    if (camMove && !out.cameraMove) out.cameraMove = camMove;
+    const shotCtx = { dur, speech: speakingWindows(shot, dur), motion, shot };
+    const steps = Math.max(2, Math.round(span * 24));
+    (Array.isArray(shot.actors) ? shot.actors : []).forEach((ac, idx) => {
+      if (!ac || typeof ac !== "object") return;
+      const id = String(ac.castId || ac.id || `actor_${idx}`);
+      const acc = best.get(id) || { travel: 0, limb: 0 };
+      let prev = null;
+      const lo = {};
+      const hi = {};
+      for (let i = 0; i <= steps; i += 1) {
+        const t = (span * i) / steps;
+        const m = resolveActorMotionStyled(ac, clamp(t / dur, 0, 1), t, shotCtx, idx);
+        if (prev) acc.travel += len3(sub3(m.pos, prev)) / height;
+        prev = v3(m.pos.x, m.pos.y, m.pos.z);
+        for (const k of limbKeys) {
+          const v = Number(m[k]) || 0;
+          lo[k] = Math.min(lo[k] ?? v, v);
+          hi[k] = Math.max(hi[k] ?? v, v);
+        }
+      }
+      for (const k of limbKeys) acc.limb = Math.max(acc.limb, hi[k] - lo[k]);
+      best.set(id, acc);
+    });
+    start += dur;
+  }
+  for (const [id, acc] of best) {
+    if (acc.travel + acc.limb > out.travel + out.limb) out.mover = id;
+    out.travel = Math.max(out.travel, acc.travel);
+    out.limb = Math.max(out.limb, acc.limb);
+  }
+  out.travel = Math.round(out.travel * 100) / 100;
+  out.limb = Math.round(out.limb * 100) / 100;
+  return out;
+}
+
 function resolveDeclarativeCamera(shot = {}, backdrop = "studio", phase = 0.5) {
   const camSpec = shot.camera && typeof shot.camera === "object" ? shot.camera : { preset: shot.cameraPreset || "medium" };
   const preset = camSpec.preset || "medium";
@@ -4308,6 +4455,7 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
   const primaryCast = castEntries[0];
 
   const { shotDurations } = computeEpisodeTimingPlan(specData);
+  const motionStyle = resolveMotionStyle(specData);
 
   /**
    * phase = normalized shot time [0, 1] (eased one-shot actions and camera moves);
@@ -4397,8 +4545,8 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
     const blocks = Array.isArray(shot.blocks) ? shot.blocks : [];
 
     // Precompute actor base motions & 3D stage targets so every actor's pupil gaze & interaction resolve deterministically
-    const shotCtx = { dur: shotDurations[sIdx] || 3, speech: speakingWindows(shot, shotDurations[sIdx] || 3) };
-    const baseMotList = actors.map((ac) => resolveActorMotion(ac, phase, tLocal, shotCtx));
+    const shotCtx = { dur: shotDurations[sIdx] || 3, speech: speakingWindows(shot, shotDurations[sIdx] || 3), motion: motionStyle, shot };
+    const baseMotList = actors.map((ac, idx) => resolveActorMotionStyled(ac, phase, tLocal, shotCtx, idx));
     const actorMotById = new Map();
     actors.forEach((ac, idx) => {
       if (ac.castId) actorMotById.set(ac.castId, baseMotList[idx]);
@@ -4687,7 +4835,11 @@ export function buildEpisodeWavBuffer(shots = [], shotDurationsOrScalar = 2.0) {
 }
 
 function readSpecFile(specPath) {
-  return JSON.parse(fs.readFileSync(specPath, "utf8").replace(/^﻿/, ""));
+  const spec = JSON.parse(fs.readFileSync(specPath, "utf8").replace(/^﻿/, ""));
+  // --motion overrides spec.motion for this run (the render shards read it the same way).
+  const at = process.argv.indexOf("--motion");
+  if (at !== -1 && process.argv[at + 1] && spec && typeof spec === "object") spec.motion = String(process.argv[at + 1]).toLowerCase();
+  return spec;
 }
 
 function profileOverridesFromArgv(argv) {
@@ -5001,6 +5153,9 @@ Episode options:
                      fuzzy      slight in-game softness, not a defocus
                      Same shots, props and camera in every style; the finish is applied in the
                      edit, so kept plates are reused.
+  --motion <m>       smooth | bounce   (default: spec.motion or smooth)
+                     smooth  eased motion
+                     bounce  pose to pose: a fast travel that lands on a spring, then a hold
   --platform <p>     caption-safe area: universal (default) | douyin | tiktok | reels | shorts |
                      xiaohongshu | kuaishou | wechat | bilibili, or several separated by commas
   --encoder <name>   video encoder (default: libx264, or the best one this ffmpeg has when it
@@ -5091,7 +5246,7 @@ Backends (--backend):
     );
     const renderStart = Date.now();
     const passthrough = [];
-    for (const flag of ["--quality", "--fps", "--render-fps", "--resolution"]) {
+    for (const flag of ["--quality", "--fps", "--render-fps", "--resolution", "--motion"]) {
       if (getArg(flag)) passthrough.push(flag, getArg(flag));
     }
     await Promise.all(

@@ -30,8 +30,14 @@ loud. / 三条线都平，故事就平。安静的故事只要处境和新东西
   biggest moment first. When the story reaches that moment the viewer has their answer; what
   keeps them is a second question raised in the same breath (who is at the door, what happens to
   the loser, whether the winner gets to keep it).
+- **Something moves in the first second.** On a feed the first frames are seen before any line
+  is read. The director measures the first second from the poses the renderer will draw: how
+  far the farthest-moving performer travels, how far a joint swings, whether the camera does
+  more than hold or drift, whether there is a cut. If none of these happens the opening looks
+  like a still picture. Open in the middle of this story's own action, at its peak (the fall,
+  the grab, the arrival), and let the set-up come after it.
 
-开头三秒里要有一个悬着的问题；第一个麻烦尽早出现；开头预告的那一幕兑现之后，马上抛出第二个问题。
+开头三秒里要有一个悬着的问题；第一个麻烦尽早出现；开头预告的那一幕兑现之后，马上抛出第二个问题；第一秒里要有东西在动（从这个故事自己的动作中段开场）。
 
 ## 3. Turns / 转折
 
@@ -95,6 +101,7 @@ fix the script and direct again. / 提示只供参考，不拦渲染、不改分
 | Note | What it saw | What to try in the script |
 | --- | --- | --- |
 | Opening question | no question and no cold open in the first 3 s | `HOOK: cold_open`, or a `HOOKTEXT:` that asks something |
+| Opening motion | in the first second nobody travels 0.35 body heights or swings a joint 0.6 rad, the camera holds or drifts, and there is no cut | start on an `[action …]`, an `[enter …]` or a `[gag …]`; or make the cold open a moment with movement in it |
 | After the promise | the cold open's moment is paid in the first half and nothing new opens for 12 s | an `[enter …]`, a question or a `[realize …]` right after the payoff |
 | First trouble | no turn, action or outburst before 10 s (or 18% of the film) | cut setup lines, or start on the problem |
 | Attention gaps | 6 s with nothing new, or 14 s with nothing strong | an `[insert …]`, a `[reaction …]` that changes a face, an arrival; or cut the stretch |
@@ -116,9 +123,12 @@ orange bands are stretches with nothing new, dashed verticals are scene changes.
 | Story | Turns | Fortune flips | Strongest moment | Notes |
 | --- | --- | --- | --- | --- |
 | [The Last Subway Seat](../examples/director-subway-seat-war/), 80 s, two scenes | 6 | 3 | 41% | Strongest moment |
-| [The Last Cake](../examples/director-last-cake/), 45 s | 3 | 1 | 31% | After the promise, Strongest moment |
-| A café chat, first draft, 36 s | 0 | 0 | 98% | Opening question, Attention gaps, Turns, Hero's fortune, Rise and fall, Sag |
-| The same café and cast, rewritten, 43 s | 4 | 3 | 40% | First trouble |
+| [The Last Cake](../examples/director-last-cake/), 45 s | 3 | 1 | 31% | Opening motion, After the promise, Strongest moment |
+| A café chat, first draft, 36 s | 0 | 0 | 98% | Opening question, Opening motion, Attention gaps, Turns, Hero's fortune, Rise and fall, Sag |
+| The same café and cast, rewritten, 43 s | 4 | 3 | 40% | Opening motion, First trouble |
+
+The subway film opens on Mo's fall (his body swings 49° in the first second). The cake film
+opens on a stare: a joint moves 7° and the camera pushes in slowly, so it gets the note.
 
 - **Subway**: the face-plant at 32 s is the moment the cold open promised and the peak of the
   film (0.96). Scene 2 turns Mo's fortune twice more but tops out at 0.84, so the ending plays a
@@ -169,6 +179,9 @@ after three lines of setup. Cut one, or open on the empty pocket.
 - Only specs made by the director can be read; a hand-written spec without `beat` fields
   reports N/A.
 - The hero is the first cast member unless somebody else has 1.5 times the screen weight.
+- Opening motion counts performers and the camera. A prop that moves on its own in the first
+  second is not measured, and a stare can be the right opening: the note says the frame is
+  still, not that it is wrong.
 
 这些都是根据节拍、台词后面的情绪词、表情和姿势估出来的，读不懂台词的意思；阈值是初值，没有用留存数据校准；调性说了算。
 

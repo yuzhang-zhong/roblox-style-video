@@ -30,6 +30,18 @@ import { readingSeconds, stripEmphasis } from "./edit_pipeline.mjs";
 import { GESTURES } from "./acting.mjs";
 import { FLOOR_STYLES, MATERIALS, SHAPES, compileAsset, floorStyleName, parseColor, seatSurfaceHeight } from "./scene_kit.mjs";
 import { analyzeStoryArc, formatStoryArc, storyArcSummary, storyArcSvg } from "./story_arc.mjs";
+import { measureOpeningMotion } from "./render_preview.mjs";
+
+/** The story arc of a spec, with the first second measured from the poses the renderer draws. */
+export function readStoryArc(spec) {
+  let opening = null;
+  try {
+    opening = measureOpeningMotion(spec);
+  } catch {
+    opening = null;
+  }
+  return analyzeStoryArc(spec, { opening });
+}
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
@@ -1464,7 +1476,7 @@ export function directStory(story = {}, options = {}) {
   };
   // How the story rises and falls and where attention may drop: advice for the writer, read
   // from the finished shots. It never changes the spec.
-  const arc = analyzeStoryArc(spec);
+  const arc = readStoryArc(spec);
   const notesMd = formatShotList(spec, directorNotes, warnings, options.lang || story.lang || "zh", { arc, arcImage: options.arcImage });
   return { spec, notes: notesMd, warnings, stats: shotStats(spec), arc };
 }
@@ -1520,7 +1532,7 @@ export function estimateRenderMinutes(spec, quality = "standard", logicalCores =
 export function formatShotList(spec, notes = [], warnings = [], lang = "zh", opts = {}) {
   const zh = lang === "zh" || lang === "zh-en";
   const st = shotStats(spec);
-  const arc = opts.arc || analyzeStoryArc(spec);
+  const arc = opts.arc || readStoryArc(spec);
   const lines = [];
   lines.push(`# ${zh ? "导演分镜表" : "Director's Shot List"}: ${spec.titleZh || spec.titleEn}`);
   lines.push("");

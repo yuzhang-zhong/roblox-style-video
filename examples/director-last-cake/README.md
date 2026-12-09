@@ -23,9 +23,9 @@
 </p>
 
 - Mo wins early and loses late: the three-tier cake at 35 s turns his fortune down while Noob's goes up, and the film ends 3 s after its last turn.
-- Two notes. The stare-down the cold open promised arrives at 12.5 s (28%), and the next thing that opens a question, Bacon walking in, comes 15 s later. That stare-down is also the strongest moment (31%): the second half peaks at 0.76 against 0.88.
+- Three notes. The film opens on a stare: in the first second a joint moves 7° and the camera pushes in slowly, so the opening looks like a still picture. The stare-down the cold open promised arrives at 12.5 s (28%), and the next thing that opens a question, Bacon walking in, comes 15 s later. That stare-down is also the strongest moment (31%): the second half peaks at 0.76 against 0.88.
 
-Mo 先赢后输：35 秒三层大蛋糕出现，Mo 的处境转坏，Noob 转好。两条提示：开头预告的对峙在 12.5 秒（28%）就兑现了，之后要等 15 秒 Bacon 进门才有新的悬念；最强的一刻也是这场对峙，后半段没有再到这个强度。完整报告见 [`story_arc.md`](story_arc.md)，读法见[故事设计](../../references/story-design.md)。
+Mo 先赢后输：35 秒三层大蛋糕出现，Mo 的处境转坏，Noob 转好。三条提示：开头是一场对视，第一秒里几乎没有东西在动，看起来像一张静止的图；开头预告的对峙在 12.5 秒（28%）就兑现了，之后要等 15 秒 Bacon 进门才有新的悬念；最强的一刻也是这场对峙，后半段没有再到这个强度。完整报告见 [`story_arc.md`](story_arc.md)，读法见[故事设计](../../references/story-design.md)。
 
 ## Files / 文件
 

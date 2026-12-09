@@ -44,6 +44,7 @@ import zlib from "node:zlib";
 import { SHOT_SIZE_ORDER, isCinematicCamera } from "./cinema_rig.mjs";
 import { readingSeconds, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 import { analyzeStoryArc } from "./story_arc.mjs";
+import { measureOpeningMotion } from "./render_preview.mjs";
 
 const VALID_ENGINES = new Set(["local3d", "kling", "seedance", "hailuo", "wan", "sora", "runway"]);
 const VALID_INTERACTION_INTENTS = new Set(["hold", "present", "tap", "slam", "point", "drop", "receive"]);
@@ -1197,7 +1198,13 @@ export function inspectPublishReadiness(spec = {}) {
  * Returns { status, applicable, checks: [{ gate, status, reasonEn, reasonZh, shots }], metrics }.
  */
 export function inspectStoryArc(spec = {}) {
-  const arc = analyzeStoryArc(spec);
+  let opening = null;
+  try {
+    opening = measureOpeningMotion(spec);
+  } catch {
+    opening = null;
+  }
+  const arc = analyzeStoryArc(spec, { opening });
   if (!arc.applicable) return { status: "PASS", applicable: false, checks: [], metrics: {} };
   return {
     status: arc.status,
@@ -1213,7 +1220,10 @@ export function inspectStoryArc(spec = {}) {
       tensionHigh: arc.curve.high,
       firstTroubleSec: arc.firstTrouble ? arc.firstTrouble.t : null,
       tailSec: arc.tailSec,
-      newsGaps: arc.gaps.length
+      newsGaps: arc.gaps.length,
+      openingTravel: opening ? opening.travel : null,
+      openingLimb: opening ? opening.limb : null,
+      openingCamera: opening ? opening.cameraMove : null
     }
   };
 }

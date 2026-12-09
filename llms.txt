@@ -3,7 +3,8 @@
 > Agent Skill and Node.js 18+ CLI for storyboarding and previewing 9:16 Roblox-style shorts with R6/R15 blocky characters. The CLI compiles prompts, checks character drift, and renders local PNG frames without Roblox Studio or a video-model API key. Full MP4/GIF export requires Windows PowerShell and ffmpeg.
 > 罗布乐思（Roblox）R6/R15 方块人竖屏分镜与本地预演 Skill。Node.js 命令行可生成分镜提示词、检查角色走样、渲染 PNG；完整 MP4/GIF 导出需要 Windows、PowerShell 和 ffmpeg。
 
-## Key Facts & Verifiable Scope (v1.10.0)
+## Key Facts & Verifiable Scope (v1.11.0)
+- **Bounce Motion & Opening Motion (v1.11.0)**: with `"motion": "bounce"` or `--motion bounce` performers move pose to pose (`spring_motion.mjs`, optional; the default stays eased): a joint holds, travels to the next pose in two or three frames, overshoots on a damped spring, swings back once and is still. Gestures stay on their words, slow moves stay slow, falls stop dead, walk cycles keep their swing. The director also measures the first second from the poses the renderer will draw and adds an advisory *Opening motion* note to the story arc when nothing in it moves. Guide: *Motion style* in `references/cinematography-and-editing.md`.
 - **Story Arc (v1.10.0)**: `director.mjs` ends the shot list with a *Story arc and attention* section and writes `story_arc.svg`: a tension curve, the hero's fortune, every turn and the stretches with nothing new, estimated from the beats, emotions and faces in the script (`story_arc.mjs`). It points at an opening that asks nothing, a late first trouble, a hero whose fortune never changes side, a strongest moment that comes too early and an ending that runs on. Advisory only: the notes, repeated as Gate 13 in `drift_check.mjs`, never block a render and never change the spec. Guide: `references/story-design.md`.
 - **Cinematic Finish & Publish Kit (v1.9.0)**: director episodes render in `--style cinematic` by default (depth of field on closer shots, bloom, a film look picked from the tone, BT.709 delivery at -14 LUFS; `clear` and `fuzzy` stay available), and every render or `assemble_clips.mjs` run writes `publish/` with 9:16 and 3:4 covers, an opening strip, a contact sheet, posting copy per platform and a delivery check of the finished MP4 (`publish_kit.mjs`). ffmpeg builds without libx264 fall back to another H.264 encoder.
 - **8 Geometry Invariants + Instant-Acting Grammar**: Locks `2x2x1` micro-beveled torso + flush `1x2x1` limbs, fingerless solid block hands (`0` human fingers, `0` Lego C-claws), sleek `1.2x1.2x1.2` `SpecialMesh` head seated flush on shoulders (no thin Lego neck peg), flat 2D Classic Shirt/Pants/Sneakers UV textures, arched Pal Hair / faceted UGC hair, authentic close-set classic Roblox face decals (`Smile`, `Chill`, `Man Face`, `Check It`, `The Winning Smile`, `Shocked`, `Crybaby`, `Meanie`, `Stare`, `Dizzy`) with 1st-class 2D pupil gaze tracking (`gazeTarget` solver & asymmetrical eyebrows), smooth Roblox Studio materials (`SmoothPlastic`, `WoodPlanks`, `Neon`—zero Lego floor studs), and overhead `BillboardGui` chat bubbles.
@@ -18,10 +19,10 @@
 
 ## Quick Install & Verification
 
-Choose either installer on the first two lines. The `gh` command pins the tag for the [v1.10.0 release](https://github.com/yuzhang-zhong/roblox-style-video/releases/tag/v1.10.0). Run the npm checks from a clone of the repository.
+Choose either installer on the first two lines. The `gh` command pins the tag for the [v1.11.0 release](https://github.com/yuzhang-zhong/roblox-style-video/releases/tag/v1.11.0). Run the npm checks from a clone of the repository.
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.10.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.11.0
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 npm run validate && npm run test:discovery && npm test
 ```

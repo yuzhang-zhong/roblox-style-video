@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.0
+
+- **Bounce motion** (`scripts/spring_motion.mjs`, optional: `"motion": "bounce"` in the episode or `--motion bounce`): performers move pose to pose. Each joint holds its pose, travels to the next in two or three frames, flies a little past it on a damped spring, swings back once and is still. The poses are the turning points of the acting layer's own curves and each travel is centred where the original move is half way, so gestures stay on their words. A slow move stays slow (travel between 0.07 s and 0.24 s, scaled from the original), a fifth of the original curve stays under each hold, and the head and arms trail the torso by a frame. Falls and frozen poses stop dead; the arms and legs of a walk or run keep their cycle; lip flap, marks, hops and the camera are untouched.
+- The default stays the eased motion (`smooth`), so an episode without `motion` renders the same frames as 1.10.0 and kept plates are reused. In a bounce episode one actor can opt out with `"motion": "smooth"` or soften it with `"bounce": 0.5`. The track is sampled once per actor and shot and is a pure function of the shot, so sharded and resumed renders match.
+- **Opening motion** (a new story-arc note, advice only): the director measures the first second from the poses the renderer will draw (`measureOpeningMotion` in `render_preview.mjs`): how far the farthest-moving performer travels, how far a joint swings, whether the camera does more than hold or drift, and whether there is a cut. When nothing moves the shot list says the opening looks like a still picture and suggests opening in the middle of the story's own action. The note appears in `shotlist.md`, in `story_arc.mjs` and in Gate 13 (`storyMetrics.openingTravel`, `openingLimb`, `openingCamera`). It never blocks a render.
+- **What changes for existing scripts**: `episode.json` and the rendered frames are the same as 1.10.0. The shot list can gain the opening note.
+- `sampleActorMotion(spec, shot, actor, seconds)` in `render_preview.mjs` returns the pose the renderer draws, for tools and tests.
+- Docs: *Motion style* in `references/cinematography-and-editing.md`; the opening-motion rule, its note and the updated cases in `references/story-design.md`.
+- Tests: `tests/motion_tests.mjs` covers pose finding, the stepped target, the spring, quick against slow moves, determinism, the opt-outs, falls and gaits, the opening measurement and its note in the director and the audit.
+- The pose-to-pose spring idea follows the style notes of [town-story-engine](https://github.com/CocajolaOffical/town-story-engine) (MIT); no code or assets were taken from it.
+
 ## 1.10.0
 
 - **Story arc** (`scripts/story_arc.mjs`): the director now reads how a story rises and falls and where attention may drop. From the beats, the emotion written after each line, faces and poses it estimates, shot by shot, how tight the moment is (tension), whether things go well or badly for the hero and for the second lead (fortune), and what the viewer gets that is new (a turn, an arrival, a new place, an action, an outburst, a detail, a question, a change of feeling). It is a way to look at any story, not a template: nothing is added to the script or to the picture.
