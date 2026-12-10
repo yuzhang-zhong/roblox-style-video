@@ -6,7 +6,7 @@ description: |
   中文触发词包括 Roblox 视频生成、罗布乐思方块人短视频、R6/R15 动画、Obby 跑酷与 Bacon Hair 小剧场、竖屏剧情分镜、角色一致性、眼神表演控制、防长五根人类手指/乐高积木凸点C型爪与 AI 视频防串味。
 license: MIT
 metadata:
-  version: "1.11.0"
+  version: "1.12.0"
 ---
 
 # Roblox Style Video Skill
@@ -103,6 +103,7 @@ node scripts/assemble_clips.mjs --spec ./my-episode/episode.json --clips ./my-ep
 - Beats: `establish`, dialogue lines (`speaker (emotion->listener): 中文 / English`), `reaction`, `insert`, `realize`, `action`, `gag`, `reveal`, `standoff`, `chase`, `celebrate`, `enter`/`exit`/`move`, `time_skip`, `title`, `button`, `cta`.
 - The director warns when a story is too thin or too long for `--target` instead of stretching shots: add reaction/insert beats or a second scene.
 - Render time scales with duration × quality (the shot list prints an estimate); render `draft` first. Every profile animates characters and camera on every delivered frame.
+- **Every cast member, their own look / 角色造型.** Do not dress a whole cast in presets. Give background or new characters `"theme3d": "auto"` (`CAST: ava=auto:Ava`) for a generated outfit, describe anyone in words with `look` (`look=red hoodie+black ponytail` on the CAST entry, or `LOOK mo: 红色卫衣、牛仔裤、黑色马尾、戴眼镜`), and use `noob~2` for a recoloured twin. `LOOKSEED:` re-rolls the generated looks. Read the shot list's *Cast looks* line back to the user before rendering. See [`references/character-looks.md`](references/character-looks.md).
 - **Finish and posting.** Episodes default to `--style cinematic`; pass `--style clear` for the sharp look without a film grade. Never add blur that looks deliberate: characters stay sharp, and grain is opt-in (`look.grain`). After a render, read `publish/publish.md` with the user: fix every "to fix" line (dark or still opening, no readable face by 1.5 s, caption over a face, loudness, black or frozen pictures) before calling the video done, then hand over `cover.jpg` / `cover_3x4.jpg` with the title options, hashtags and comment prompt. Posting text comes from the script (`LOGLINE:`, `COVER:`, `HASHTAGS:`, `PART:`, `PLATFORM:`) or the spec's `publish` block; nothing is invented. See [`references/shareability.md`](references/shareability.md).
 - Close shots must show the face: the director shoots singles from the side the character faces. When you write `camera.side` by hand, pick the side the character's body is turned to.
 - An ffmpeg without libx264 works: the encoder falls back to libopenh264 or a hardware H.264 encoder (`--encoder <name>` picks one).
@@ -219,5 +220,6 @@ node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./m
 - [`references/story-design.md`](references/story-design.md): the three lines to design before writing (tension, the hero's fortune, what is new), the opening, turns, rise and fall, attention, how to read the story-arc notes and Gate 13, worked cases and the limits of the estimate.
 - [`references/viral-archetypes-catalog.md`](references/viral-archetypes-catalog.md): 12 reusable short-video templates with shot-by-shot breakdowns.
 - [`references/classic-roblox-catalog.md`](references/classic-roblox-catalog.md): classic Roblox avatars, outfits, gear, and 2D face decals.
+- [`references/character-looks.md`](references/character-looks.md): generated and described looks (`auto`, `look`, `~N`, `LOOK` / `LOOKSEED`), the words they understand and how they render.
 - [`templates/`](templates/): character card, storyboard and shot prompt templates, `screenplay_template.txt` / `story_template.json` for the director, and `custom_story_spec.json`.
 - [`examples/`](https://github.com/yuzhang-zhong/roblox-style-video/tree/main/examples): 12 complete checked-in short-video packages (`monday-alarm-meltdown`, `obby-sky-run`, `duo-bestie-contrast`, `cozy-cafe-tycoon`, `runway-outfit-drop`, `burnt-pizza-slapstick`, `disaster-tower-tornado`, `brookhaven-police-chase`, `doors-flashlight-hallway`, `crossroads-sword-duel`, `classroom-exam-panic`, `red-light-freeze`) with rendered PNG sheets, GIFs, and MP4 videos.

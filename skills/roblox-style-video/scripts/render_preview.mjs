@@ -68,6 +68,7 @@ export function getRenderStyle() {
 }
 import { GESTURES, perform, speakingWindows } from "./acting.mjs";
 import { BOUNCE_CHANNELS, buildBounceTrack } from "./spring_motion.mjs";
+import { colorway, describeLook, episodeLookSeed, isAutoTheme, resolveCastLooks, shadeRGB as lookShade, splitVariant } from "./look_kit.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -238,7 +239,60 @@ function sdRobloxHead(p, ra = 0.2125, rb = 0.10625, h = 0.2125, bulge = 0.0) {
 }
 
 /** Face decal colour at planar head coordinates (u, v) over the skin colour. */
+/**
+ * Face decal plus the look's face features (faceMod.features): blush, freckles, a beard and a
+ * mustache print under the expression; glasses and sunglasses print over it.
+ */
 export function evalFaceDecal(u, v, skinCol, expression = "smile", faceMod = {}) {
+  const feats = faceMod.features;
+  if (!feats || !feats.length) return evalFaceDecalBase(u, v, skinCol, expression, faceMod);
+  if (Math.abs(u) > 0.95 || Math.abs(v) > 0.95) return skinCol;
+  let base = skinCol;
+  const fur = faceMod.featureColor || [66, 42, 28];
+  const soft = (sd, w = 0.012) => clamp(0.5 - sd / w, 0, 1);
+  if (feats.includes("blush")) {
+    for (const s of [-1, 1]) {
+      const a = soft(hyp2((u - s * 0.46) / 0.15, (v + 0.1) / 0.085) - 1, 0.25) * 0.55;
+      if (a > 0) base = blendRGB(base, [244, 130, 146], a);
+    }
+  }
+  if (feats.includes("freckles")) {
+    for (const s of [-1, 1]) {
+      for (const [fx, fy] of [[0.36, -0.02], [0.47, 0.03], [0.44, -0.1], [0.55, -0.04]]) {
+        const a = soft(hyp2(u - s * fx, v - fy) - 0.022, 0.01);
+        if (a > 0) base = blendRGB(base, scaleRGB(skinCol, 0.7), a * 0.9);
+      }
+    }
+  }
+  if (feats.includes("beard")) {
+    const edge = -0.2 - 0.16 * (1 - Math.min(1, (u / 0.78) * (u / 0.78)));
+    const a = soft(v - edge, 0.03) * soft(Math.abs(u) - 0.8, 0.03);
+    if (a > 0) base = blendRGB(base, fur, a);
+  }
+  if (feats.includes("mustache")) {
+    for (const s of [-1, 1]) {
+      const a = soft(hyp2((u - s * 0.14) / 0.17, (v + 0.2 - Math.abs(u) * 0.14) / 0.065) - 1, 0.2);
+      if (a > 0) base = blendRGB(base, fur, a);
+    }
+  }
+  let col = evalFaceDecalBase(u, v, base, expression, faceMod);
+  const sun = feats.includes("sunglasses");
+  if (sun || feats.includes("glasses")) {
+    for (const s of [-1, 1]) {
+      const qx = Math.abs(u - s * 0.27) - 0.15;
+      const qy = Math.abs(v - 0.34) - 0.115;
+      const dBox = Math.min(Math.max(qx, qy), 0) + hyp2(Math.max(qx, 0), Math.max(qy, 0)) - 0.03;
+      if (sun && dBox < 0) col = blendRGB([22, 26, 34], [120, 132, 150], clamp((v - 0.34 + (u - s * 0.27) * 0.5) * 3 + 0.2, 0, 0.35));
+      const ring = soft(Math.abs(dBox) - 0.022, 0.012);
+      if (ring > 0) col = blendRGB(col, FACE_INK, ring);
+    }
+    const bridge = soft(sdSeg2D(u, v, -0.09, 0.37, 0.09, 0.37) - 0.02, 0.012);
+    if (bridge > 0) col = blendRGB(col, FACE_INK, bridge);
+  }
+  return col;
+}
+
+function evalFaceDecalBase(u, v, skinCol, expression = "smile", faceMod = {}) {
   if (Math.abs(u) > 0.85 || Math.abs(v) > 0.85) return skinCol;
 
   const ink = FACE_INK;
@@ -670,6 +724,71 @@ const HAIR_CHUNKS_STYLE = {
     [[-0.216, 0.084, 0.012], [0.040, 0.098, 0.100], [0, 0, -0.04], 0.022, -1],
     [[0.216, 0.084, 0.012], [0.040, 0.098, 0.100], [0, 0, 0.04], 0.022, -1]
   ],
+  // Looks (look_kit): buzz is the bare cap; the rest add fringes, lengths, tails and puffs.
+  buzz: [],
+  short: [
+    [[0, 0.176, 0.150], [0.205, 0.044, 0.066], [0.14, 0, 0], 0.024, 1],
+    [[-0.214, 0.096, 0.020], [0.036, 0.070, 0.095], [0, 0, -0.04], 0.020, 0],
+    [[0.214, 0.096, 0.020], [0.036, 0.070, 0.095], [0, 0, 0.04], 0.020, 0]
+  ],
+  spiky: [
+    [[-0.130, 0.272, 0.080], [0.050, 0.090, 0.050], [0.35, 0, 0.45], 0.018, 1],
+    [[0.000, 0.300, 0.100], [0.052, 0.100, 0.052], [0.45, 0, 0], 0.018, 0],
+    [[0.130, 0.272, 0.080], [0.050, 0.090, 0.050], [0.35, 0, -0.45], 0.018, 1],
+    [[-0.090, 0.300, -0.070], [0.050, 0.095, 0.050], [-0.25, 0, 0.3], 0.018, 0],
+    [[0.090, 0.300, -0.070], [0.050, 0.095, 0.050], [-0.25, 0, -0.3], 0.018, 1],
+    [[0.000, 0.176, 0.152], [0.200, 0.040, 0.062], [0.14, 0, 0], 0.022, 0],
+    [[-0.214, 0.090, 0.010], [0.036, 0.080, 0.100], [0, 0, -0.04], 0.020, -1],
+    [[0.214, 0.090, 0.010], [0.036, 0.080, 0.100], [0, 0, 0.04], 0.020, -1]
+  ],
+  curly: [
+    [[-0.150, 0.250, 0.090], [0.095, 0.090, 0.095], [0, 0, 0], 0.088, 1],
+    [[0.000, 0.285, 0.050], [0.105, 0.095, 0.105], [0, 0, 0], 0.095, 0],
+    [[0.150, 0.250, 0.090], [0.095, 0.090, 0.095], [0, 0, 0], 0.088, 1],
+    [[-0.180, 0.240, -0.100], [0.100, 0.095, 0.100], [0, 0, 0], 0.092, 0],
+    [[0.180, 0.240, -0.100], [0.100, 0.095, 0.100], [0, 0, 0], 0.092, 0],
+    [[0.000, 0.260, -0.170], [0.110, 0.100, 0.100], [0, 0, 0], 0.095, -1],
+    [[-0.245, 0.090, -0.030], [0.075, 0.095, 0.095], [0, 0, 0], 0.07, 0],
+    [[0.245, 0.090, -0.030], [0.075, 0.095, 0.095], [0, 0, 0], 0.07, 0],
+    [[-0.200, 0.060, -0.180], [0.080, 0.090, 0.080], [0, 0, 0], 0.075, -1],
+    [[0.200, 0.060, -0.180], [0.080, 0.090, 0.080], [0, 0, 0], 0.075, -1],
+    [[-0.080, 0.200, 0.175], [0.070, 0.055, 0.055], [0, 0, 0], 0.052, 1],
+    [[0.080, 0.200, 0.175], [0.070, 0.055, 0.055], [0, 0, 0], 0.052, 1]
+  ],
+  long: [
+    [[-0.090, 0.182, 0.146], [0.125, 0.045, 0.070], [0.12, 0.10, 0.04], 0.024, 1],
+    [[0.110, 0.178, 0.140], [0.105, 0.043, 0.068], [0.12, -0.12, -0.04], 0.024, 0],
+    [[-0.226, -0.020, 0.010], [0.042, 0.215, 0.120], [0, 0, -0.03], 0.026, 0],
+    [[0.226, -0.020, 0.010], [0.042, 0.215, 0.120], [0, 0, 0.03], 0.026, 0],
+    [[0.000, -0.090, -0.168], [0.226, 0.270, 0.075], [0.06, 0, 0], 0.03, -1]
+  ],
+  bob: [
+    [[0.000, 0.178, 0.152], [0.205, 0.048, 0.066], [0.10, 0, 0], 0.026, 1],
+    [[-0.228, 0.020, 0.040], [0.046, 0.150, 0.125], [0, 0, -0.06], 0.028, 0],
+    [[0.228, 0.020, 0.040], [0.046, 0.150, 0.125], [0, 0, 0.06], 0.028, 0],
+    [[0.000, -0.010, -0.168], [0.230, 0.185, 0.076], [0, 0, 0], 0.03, -1]
+  ],
+  ponytail: [
+    [[-0.090, 0.180, 0.148], [0.120, 0.044, 0.068], [0.12, 0.12, 0], 0.024, 1],
+    [[0.100, 0.176, 0.142], [0.110, 0.042, 0.066], [0.12, -0.12, 0], 0.024, 0],
+    [[-0.216, 0.090, 0.010], [0.038, 0.085, 0.100], [0, 0, -0.04], 0.020, -1],
+    [[0.216, 0.090, 0.010], [0.038, 0.085, 0.100], [0, 0, 0.04], 0.020, -1],
+    [[0.000, 0.150, -0.262], [0.052, 0.050, 0.045], [0, 0, 0], 0.03, -1],
+    [[0.000, -0.020, -0.300], [0.060, 0.165, 0.058], [-0.22, 0, 0], 0.05, 0]
+  ],
+  bun: [
+    [[0.000, 0.178, 0.150], [0.205, 0.044, 0.066], [0.14, 0, 0], 0.024, 1],
+    [[-0.214, 0.096, 0.020], [0.036, 0.072, 0.095], [0, 0, -0.04], 0.020, 0],
+    [[0.214, 0.096, 0.020], [0.036, 0.072, 0.095], [0, 0, 0.04], 0.020, 0],
+    [[0.000, 0.315, -0.075], [0.095, 0.075, 0.095], [0, 0, 0], 0.075, 1]
+  ],
+  side_part: [
+    [[0.060, 0.205, 0.140], [0.160, 0.050, 0.075], [0.18, -0.10, -0.16], 0.026, 1],
+    [[-0.150, 0.188, 0.130], [0.072, 0.040, 0.066], [0.10, 0.12, 0.10], 0.022, 0],
+    [[0.020, 0.250, 0.010], [0.170, 0.040, 0.160], [-0.08, 0, -0.08], 0.026, 0],
+    [[-0.214, 0.096, 0.015], [0.036, 0.075, 0.095], [0, 0, -0.04], 0.020, -1],
+    [[0.214, 0.096, 0.015], [0.036, 0.075, 0.095], [0, 0, 0.04], 0.020, -1]
+  ],
   pigtails: [
     [[-0.105, 0.176, 0.140], [0.115, 0.045, 0.070], [0.12, 0.14, 0], 0.024, 1],
     [[0.105, 0.176, 0.140], [0.115, 0.045, 0.070], [0.12, -0.14, 0], 0.024, 1],
@@ -831,6 +950,48 @@ function evalTorsoClothing(pTorso, pal) {
     if (ty < -0.68 && Math.sin(tx * 18) > 0.1) col = pal.trim;
   }
 
+  // Look tops (look_kit): patterns first, then the garment's own print over them.
+  if (details.includes("stripes") && ty > -0.78 && !(isFront && ty > 0.86 && Math.abs(tx) < 0.34)) {
+    if (Math.floor((ty + 1) * 5.5) % 2 === 1) col = pal.accent;
+  }
+  if (details.includes("plaid") && ty > -0.78) {
+    const bx = Math.floor((tx + 1) * 4) % 2 === 1;
+    const by = Math.floor((ty + 1) * 4) % 2 === 1;
+    if (bx && by) col = scaleRGB(pal.top, 0.66);
+    else if (bx || by) col = blendRGB(pal.top, pal.accent, 0.35);
+  }
+  if (style === "jacket" && isFront) {
+    // Open jacket over a tee in the accent colour.
+    if (Math.abs(tx) < 0.28 && ty > -0.86) col = ty > 0.82 && Math.abs(tx) < 0.2 ? pal.skin : pal.accent;
+    else if (Math.abs(Math.abs(tx) - 0.28) < 0.05 && ty > -0.86) col = scaleRGB(pal.top, 0.74);
+  }
+  if (style === "suit" && isFront) {
+    // Lapels open in a V over a white shirt, a tie in the accent colour.
+    const vHalf = ty > -0.25 ? 0.05 + (ty + 0.25) * 0.27 : -1;
+    if (Math.abs(tx) < vHalf) col = Math.abs(tx) < 0.055 - (ty > 0.82 ? 0 : 0) && ty < 0.9 ? pal.accent : [244, 244, 240];
+    else if (Math.abs(Math.abs(tx) - vHalf) < 0.035) col = scaleRGB(pal.top, 0.72);
+    if (Math.abs(tx) < 0.06 && ty < -0.25 && ty > -0.42) col = pal.accent;
+    if (hyp2(tx, ty + 0.6) < 0.04) col = scaleRGB(pal.top, 0.6);
+  }
+  if (style === "tank" && isFront && ty > 0.4 && Math.abs(tx) < 0.16 + (ty - 0.4) * 0.5) col = pal.skin;
+  if (style === "dress") {
+    if (Math.abs(ty + 0.22) < 0.035) col = scaleRGB(pal.top, 0.78);
+    else if (ty < -0.22 && Math.sin(tx * 14) > 0.75) col = scaleRGB(pal.top, 0.92);
+  }
+  if (details.includes("overalls")) {
+    const strap = Math.abs(Math.abs(tx) - 0.4) < 0.08 && ty >= 0.25;
+    if ((isFront && Math.abs(tx) < 0.52 && ty < 0.25) || strap || ty < -0.42) col = Math.abs(Math.abs(tx) - 0.52) < 0.03 && ty < 0.25 && ty > -0.42 ? scaleRGB(pal.pants, 0.8) : pal.pants;
+    if (isFront && (hyp2(tx - 0.4, ty - 0.2) < 0.045 || hyp2(tx + 0.4, ty - 0.2) < 0.045)) col = [234, 190, 64];
+  }
+  if (details.includes("buttons") && isFront && ty < 0.86) {
+    if (Math.abs(tx) < 0.018) col = scaleRGB(col, 0.78);
+    for (const by of [0.55, 0.2, -0.15, -0.5]) if (hyp2(tx - 0.045, ty - by) < 0.032) col = [236, 236, 230];
+  }
+  if (details.includes("collar") && isFront && ty > 0.74 && Math.abs(tx) > 0.04 && Math.abs(tx) < 0.36 && ty - 0.74 < (0.36 - Math.abs(tx)) * 0.9) {
+    col = blendRGB(pal.top, [255, 255, 255], 0.3);
+  }
+  if (details.includes("belt") && ty > -0.64 && ty < -0.5) col = Math.abs(tx) < 0.09 && isFront ? [222, 176, 52] : [52, 36, 26];
+
   if (isBack && details.includes("hood") && ty > 0.36 && Math.abs(tx) < 0.58) {
     const isOutline = Math.abs(ty - 0.36) < 0.04 || Math.abs(Math.abs(tx) - 0.58) < 0.04;
     col = isOutline ? scaleRGB(pal.trim, 0.82) : scaleRGB(pal.top, 0.94);
@@ -883,6 +1044,11 @@ function evalLegClothing(pLeg, pal) {
   // pLeg.y in [-0.34, +0.34]: classic pants with flush painted sneakers (no protruding shoes)
   if (pal.outfitStyle === "classic_noob" || pal.outfitStyle === "plain") return pal.pants;
   let col = pal.pants;
+  // Shorts / skirt (look_kit): bare leg below the hem, shoes still painted on.
+  if ((pal.legStyle === "shorts" || pal.legStyle === "skirt") && !(pal.shoes && pLeg.y < -0.195)) {
+    const hem = pal.legStyle === "skirt" ? 0.05 : -0.02;
+    if (pLeg.y < hem) return Math.abs(pLeg.y - hem + 0.012) < 0.012 ? scaleRGB(pal.skin, 0.9) : pal.skin;
+  }
   if (pLeg.y > 0.285) col = scaleRGB(pal.pants, 0.80);
   else if (pLeg.z > 0.145 && pLeg.y > 0.14 && pLeg.y < 0.24 && Math.abs(pLeg.x) > 0.09) col = scaleRGB(pal.pants, 0.88);
   if (Math.abs(pLeg.y + 0.02) < 0.022) col = scaleRGB(col, 0.93);
@@ -1109,7 +1275,7 @@ export function buildAvatarRig(cfg = {}) {
     speedCoil: details.includes("speed_coil"),
     backProp,
     expression: num(cfg.expression, "smile"),
-    faceMod: { gazeX: num(cfg.gazeX, 0), gazeY: num(cfg.gazeY, 0), brows: num(cfg.brows, ""), blink: num(cfg.blink, 0), mouth: num(cfg.mouth, 0) },
+    faceMod: { gazeX: num(cfg.gazeX, 0), gazeY: num(cfg.gazeY, 0), brows: num(cfg.brows, ""), blink: num(cfg.blink, 0), mouth: num(cfg.mouth, 0), features: pal.features || null, featureColor: pal.hairColor || null },
     propL: handPropL,
     propR: handPropR || (hasMug ? "mug" : null),
     bevel: 0.026,
@@ -1239,7 +1405,7 @@ function evalAvatarFast(pWorld, rig) {
         hit.add(Math.min(dTieL, dTieR), COL_TIE, 0.22, 5);
       }
     }
-    if (pal.hat) addAvatarHat(hit, pHeadLocal, pal.hat);
+    if (pal.hat) addAvatarHat(hit, pHeadLocal, pal.hat, pal.hatColor);
   }
   if (att && att.head.length) for (const a of att.head) evalInstance(hit, hx, hy, hz, a);
 
@@ -1335,9 +1501,39 @@ const HAT_GOLD = [250, 204, 21];
 const HAT_WHITE = [254, 254, 254];
 const HAT_NAVY = [28, 54, 126];
 const HAT_NAVY_BRIM = [15, 23, 42];
-function addAvatarHat(hit, pHeadLocal, hat) {
+function addAvatarHat(hit, pHeadLocal, hat, hatColor = null) {
   const p = pHeadLocal;
-  if (hat === "cap_red") {
+  if (hat === "cap") {
+    const c = hatColor || HAT_RED;
+    const dDome = Math.max(sdRobloxHead(sub3(p, v3(0, 0.150, -0.005)), 0.236, 0.082, 0.105, 0.008), -(p.y - 0.122));
+    const dBrim = sdRoundBox(rotX(sub3(p, v3(0, 0.128, 0.215)), 0.10), v3(0.186, 0.014, 0.125), 0.008);
+    hit.add(dDome, c, 0.3, 5);
+    hit.add(Math.min(dBrim, sdSphere(sub3(p, v3(0, 0.260, -0.005)), 0.018)), scaleRGB(c, 0.78), 0.26, 5);
+  } else if (hat === "beanie") {
+    const c = hatColor || [52, 60, 76];
+    const dDome = Math.max(sdRobloxHead(sub3(p, v3(0, 0.165, -0.01)), 0.236, 0.09, 0.12, 0.01), -(p.y - 0.11));
+    const dCuff = sdRoundedCylinder(sub3(p, v3(0, 0.13, -0.01)), 0.238, 0.014, 0.032);
+    hit.add(dDome, c, 0.62, 5);
+    hit.add(dCuff, scaleRGB(c, 0.8), 0.62, 5);
+    hit.add(sdSphere(sub3(p, v3(0, 0.31, -0.01)), 0.05), blendRGB(c, [255, 255, 255], 0.55), 0.7, 5);
+  } else if (hat === "tophat") {
+    const c = hatColor || [30, 32, 38];
+    const dBrim = sdRoundedCylinder(sub3(p, v3(0, 0.205, 0)), 0.29, 0.01, 0.012);
+    const dCrown = sdRoundedCylinder(sub3(p, v3(0, 0.335, 0)), 0.175, 0.012, 0.13);
+    hit.add(Math.min(dBrim, dCrown), c, 0.24, 5);
+    hit.add(sdRoundedCylinder(sub3(p, v3(0, 0.245, 0)), 0.179, 0.006, 0.03), [196, 40, 50], 0.3, 5);
+  } else if (hat === "headphones") {
+    const c = hatColor || [244, 246, 250];
+    const dBand = Math.max(Math.abs(hyp2(p.x, p.y - 0.02) - 0.262) - 0.018, Math.abs(p.z) - 0.035, -p.y + 0.02);
+    const dCups = Math.min(sdRoundBox(sub3(p, v3(-0.245, 0.0, 0.0)), v3(0.04, 0.085, 0.075), 0.03), sdRoundBox(sub3(p, v3(0.245, 0.0, 0.0)), v3(0.04, 0.085, 0.075), 0.03));
+    hit.add(dBand, c, 0.22, 5);
+    hit.add(dCups, scaleRGB(c, 0.86), 0.22, 5);
+  } else if (hat === "bow") {
+    const c = hatColor || [240, 96, 150];
+    const q = sub3(p, v3(0.12, 0.245, 0.06));
+    const dWings = Math.min(sdRoundBox(rotZ(sub3(q, v3(-0.065, 0, 0)), 0.35), v3(0.06, 0.04, 0.03), 0.02), sdRoundBox(rotZ(sub3(q, v3(0.065, 0, 0)), -0.35), v3(0.06, 0.04, 0.03), 0.02));
+    hit.add(Math.min(dWings, sdSphere(q, 0.035)), c, 0.25, 5);
+  } else if (hat === "cap_red") {
     const dDome = Math.max(sdRobloxHead(sub3(p, v3(0, 0.150, -0.005)), 0.236, 0.082, 0.105, 0.008), -(p.y - 0.122));
     const dBrim = sdRoundBox(rotX(sub3(p, v3(0, 0.128, 0.215)), 0.10), v3(0.186, 0.014, 0.125), 0.008);
     const dBtn = sdSphere(sub3(p, v3(0, 0.260, -0.005)), 0.018);
@@ -1495,7 +1691,7 @@ function evalAvatarSDFLegacy(pWorld, cfg = {}) {
       }
     }
     if (dHead < 0.015 && pHeadLocal.z > 0.02 && Math.abs(pHeadLocal.x) <= pHeadLocal.z * 1.05) {
-      hCol = evalFaceDecal(pHeadLocal.x / HEAD_RA, pHeadLocal.y / HEAD_RA, hCol, expression, { gazeX, gazeY, brows, blink, mouth });
+      hCol = evalFaceDecal(pHeadLocal.x / HEAD_RA, pHeadLocal.y / HEAD_RA, hCol, expression, { gazeX, gazeY, brows, blink, mouth, features: pal.features || null, featureColor: pal.hairColor || null });
     }
     hit.add(dHead, hCol, 0.28, 4);
   }
@@ -1520,7 +1716,7 @@ function evalAvatarSDFLegacy(pWorld, cfg = {}) {
         hit.add(Math.min(dTieL, dTieR), [244, 114, 182], 0.22, 5);
       }
     }
-    if (pal.hat) addAvatarHat(hit, pHeadLocal, pal.hat);
+    if (pal.hat) addAvatarHat(hit, pHeadLocal, pal.hat, pal.hatColor);
   }
 
   // 5. Left & Right Arms (flush 1x2x1 blocks with the sleeve painted on)
@@ -3491,6 +3687,108 @@ function lerpVec(a, b, t) {
   return v3(mix(a.x, b.x, t), mix(a.y, b.y, t), mix(a.z, b.z, t));
 }
 
+// ---------- Free looks (look_kit) mapped onto the Roblox rig ----------
+const ROBLOX_TOPS = {
+  hoodie: { outfitStyle: "hoodie", sleeves: "long", details: ["hood", "kangaroo", "cuffs"] },
+  tee: { outfitStyle: "tee", sleeves: "short", details: [] },
+  shirt: { outfitStyle: "shirt", sleeves: "long", details: ["buttons", "collar"] },
+  jacket: { outfitStyle: "jacket", sleeves: "long", details: ["cuffs"] },
+  sweater: { outfitStyle: "sweater", sleeves: "long", details: ["cuffs"] },
+  tank: { outfitStyle: "tank", sleeves: "none", details: [] },
+  dress: { outfitStyle: "dress", sleeves: "short", details: [] },
+  suit: { outfitStyle: "suit", sleeves: "long", details: ["cuffs"] },
+  coat: { outfitStyle: "coat", sleeves: "long", details: ["buttons", "belt"] },
+  jersey: { outfitStyle: "jersey", sleeves: "short", details: [] },
+  tunic: { outfitStyle: "sweater", sleeves: "long", details: ["belt"] }
+};
+const ROBLOX_HATS = { cap: "cap", beanie: "beanie", crown: "crown", hardhat: "hardhat_yellow", tophat: "tophat", headphones: "headphones", chef: "toque_white", bow: "bow" };
+const PATTERN_DETAILS = { stripes: "stripes", plaid: "plaid", star: "star_gold", heart: "heart" };
+
+/** A resolved look (look_kit) as a Roblox palette override on top of the theme's preset. */
+function lookToRobloxPalette(entry, theme) {
+  if (!entry) return null;
+  const base = getCastPreset(theme);
+  const out = {};
+  if (entry.variant) for (const k of ["top", "trim", "accent", "pants", "shoes", "hairColor"]) if (Array.isArray(base[k])) out[k] = colorway(base[k], entry.variant);
+  const L = entry.look;
+  if (!L) return out;
+  const full = entry.mode === "auto";
+  const has = (k) => full || (L.given || []).includes(k);
+  if (has("top") && L.top) {
+    out.top = L.top;
+    out.trim = lookShade(L.top, 0.78);
+  }
+  if (has("accent") && L.accent) out.accent = L.accent;
+  if (has("pants") && L.pants) out.pants = L.pants;
+  if (has("shoes") && L.shoes) out.shoes = L.shoes;
+  if (has("skin") && L.skin) out.skin = L.skin;
+  if (has("hair") && L.hair) out.hairColor = L.hair;
+  if (has("hairStyle") && L.hairStyle) {
+    out.hairStyle = L.hairStyle;
+    if (L.hairStyle === "bald") out.hairColor = null;
+    else if (!out.hairColor && !base.hairColor) out.hairColor = [66, 40, 26];
+  } else if (out.hairColor && (!base.hairStyle || base.hairStyle === "bald")) out.hairStyle = "short";
+  let details = null;
+  if (has("topStyle") && ROBLOX_TOPS[L.topStyle]) {
+    const t = ROBLOX_TOPS[L.topStyle];
+    out.outfitStyle = t.outfitStyle;
+    out.sleeves = t.sleeves;
+    details = t.details.slice();
+  }
+  if (has("pattern") && L.pattern) {
+    details = details || (base.details || []).filter((d) => !Object.values(PATTERN_DETAILS).includes(d));
+    if (PATTERN_DETAILS[L.pattern]) details.push(PATTERN_DETAILS[L.pattern]);
+  }
+  if (has("pantsStyle") && L.pantsStyle === "overalls") details = [...(details || base.details || []).filter((d) => d !== "kangaroo"), "overalls"];
+  if (details) out.details = details;
+  if (has("pantsStyle") && (L.pantsStyle === "shorts" || L.pantsStyle === "skirt")) out.legStyle = L.pantsStyle;
+  if (has("topStyle") && L.topStyle === "dress") {
+    out.legStyle = "skirt";
+    out.pants = out.top || base.top;
+  }
+  if (has("hat")) {
+    out.hat = L.hat ? ROBLOX_HATS[L.hat] || null : null;
+    out.hatColor = L.hatColor || null;
+  }
+  if (has("features")) out.features = (L.features || []).slice();
+  // Hats sit on the crown: volume on top of the head (curls, spikes, a bun) goes under them.
+  const hat = out.hat !== undefined ? out.hat : base.hat;
+  const style = out.hairStyle || base.hairStyle;
+  if (hat && hat !== "headphones" && hat !== "bow" && ["curly", "spiky", "bun", "messy", "side_part"].includes(style)) out.hairStyle = "short";
+  return out;
+}
+
+function castThemeOf(c = {}) {
+  const vis = c.visualDNA && typeof c.visualDNA === "object" ? c.visualDNA : {};
+  const explicit = splitVariant(vis.theme3d || c.theme3d || c.theme || "").theme;
+  const arch = vis.archetype || c.archetype;
+  if (isAutoTheme(explicit) || (!explicit && isAutoTheme(arch))) return "theo";
+  return mapArchetypeTo3DTheme(arch, explicit);
+}
+
+/**
+ * Looks of an episode's cast, exactly as the renderer dresses them: one entry per cast member
+ * ({ mode, look, variant } or null for a plain preset). Auto looks stay clear of the presets.
+ */
+export function resolveEpisodeLooks(specData = {}) {
+  const castList = Array.isArray(specData.cast) ? specData.cast : [];
+  return resolveCastLooks(castList, { platform: "roblox", seed: episodeLookSeed(specData), topOf: (i) => getCastPreset(castThemeOf(castList[i])).top });
+}
+
+/** One line per dressed cast member, for shot lists and prompts. */
+export function describeEpisodeLooks(specData = {}, lang = "zh") {
+  const castList = Array.isArray(specData.cast) ? specData.cast : [];
+  return resolveEpisodeLooks(specData)
+    .map((e, i) => {
+      if (!e) return null;
+      const c = castList[i] || {};
+      const who = c.name || c.id || `#${i + 1}`;
+      if (e.look) return `${who}: ${describeLook(e.look, lang)}`;
+      return lang === "zh" ? `${who}: 配色变体 ${e.variant}` : `${who}: colourway ${e.variant}`;
+    })
+    .filter(Boolean);
+}
+
 function mapArchetypeTo3DTheme(arch = "", explicitTheme = "") {
   if (explicitTheme) return explicitTheme;
   const map = {
@@ -4418,16 +4716,20 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
   const castList = Array.isArray(specData.cast) && specData.cast.length > 0
     ? specData.cast
     : [{ id: "hero", name: "Hero", archetype: "chibi-plush", theme3d: "theo" }];
+  // Free looks: "auto" themes get a generated outfit, look text dresses a preset, "noob~2" recolours it.
+  const castLooks = resolveEpisodeLooks({ ...specData, cast: castList });
   const castEntries = castList.map((c, idx) => {
     const id = c.id || `cast_${idx}`;
     const vis = c.visualDNA && typeof c.visualDNA === "object" ? c.visualDNA : {};
     const perf = c.performanceDNA && typeof c.performanceDNA === "object" ? c.performanceDNA : {};
     const noAcc = Boolean(vis.noAccessories ?? c.noAccessories);
-    const theme = mapArchetypeTo3DTheme(vis.archetype || c.archetype, vis.theme3d || c.theme3d || c.theme);
+    const theme = castThemeOf(c);
     // Free colours / outfit: customPalette plus friendly colors ({ shirt: "#f472b6", pants: "navy",
     // hair: "brown" | "messy", hat: "crown" | <asset name> }) - any colour, not just presets.
     const rawPal = { ...(vis.customPalette || c.customPalette || {}), ...(vis.colors || {}), ...(c.colors || c.palette || {}) };
-    const pal = Object.keys(rawPal).length ? normalizePalette(rawPal) : null;
+    const lookPal = lookToRobloxPalette(castLooks[idx], theme);
+    const explicitPal = Object.keys(rawPal).length ? normalizePalette(rawPal) : null;
+    const pal = lookPal || explicitPal ? { ...(lookPal || {}), ...(explicitPal || {}) } : null;
     const accessories = [...(Array.isArray(vis.accessories) ? vis.accessories : []), ...(Array.isArray(c.accessories) ? c.accessories : [])];
     if (pal && typeof pal.hat === "string" && assetLib[pal.hat]) {
       accessories.push({ asset: pal.hat, attach: "hat" });
@@ -4856,7 +5158,7 @@ function plateName(prefix, s, k) {
 }
 
 // Bump when the renderer output changes so kept plates (--keep-tmp) are re-rendered.
-const PLATE_RENDERER_VERSION = "1.10.0-depth-plates";
+const PLATE_RENDERER_VERSION = "1.12.0-depth-plates";
 
 // Spec keys only the edit stage reads (finish, captions, sound, publishing). They stay out of
 // the plate signatures, so re-grading, re-captioning or re-scoring reuses kept plates.

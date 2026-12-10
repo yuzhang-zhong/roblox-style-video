@@ -9,7 +9,7 @@ An Agent Skill for Claude Code, Cursor, GitHub Copilot, and Codex that turns a s
 [![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#under-the-hood)
 [![MIT license](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[Subway acting comparison](#subway-acting-comparison)** · [Video examples](#video-examples) · [Install v1.11.0](#install-as-an-agent-skill) · [Skill guide](skills/roblox-style-video/SKILL.md)
+**[Subway acting comparison](#subway-acting-comparison)** · [Video examples](#video-examples) · [Install v1.12.0](#install-as-an-agent-skill) · [Skill guide](skills/roblox-style-video/SKILL.md)
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
@@ -60,10 +60,10 @@ Twelve classic blocky story formats are built in, from Obby runs and Brookhaven 
 
 ## Install as an Agent Skill
 
-Pin the [v1.11.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.11.0) to get the director engine, optional bounce motion, story arc notes, cinematic finish, publish kit and acting workflow shown above:
+Pin the [v1.12.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.12.0) to get the director engine, optional bounce motion, story arc notes, cinematic finish, publish kit and acting workflow shown above:
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.11.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.12.0
 ```
 
 Or install from the default branch with the cross-agent Skills CLI (Claude Code, GitHub Copilot, Codex, Cursor, Gemini CLI, and Pi):
@@ -72,7 +72,7 @@ Or install from the default branch with the cross-agent Skills CLI (Claude Code,
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
-If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.11.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
+If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.12.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
 
 Once installed, try prompting your agent:
 
@@ -120,6 +120,8 @@ node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/sea
 Quality profiles: `draft` (720p), `standard`, `high` and `ultra` (1080×1920, 24 fps; edge anti-aliasing from `high`), each in a `--style cinematic` (the default for episodes: depth of field on closer shots, bloom on highlights and a film look picked from the story's tone), `--style clear` (sharp, no film look) or `--style fuzzy` (slightly soft, like in-game footage) finish; characters and camera animate on every delivered frame, with no black outlines around the avatars. See [cinematography and editing](references/cinematography-and-editing.md) and the [80-second example](examples/director-subway-seat-war/).
 
 **Story arc.** The director also reads how the story rises and falls, and where attention may drop. The shot list ends with a *Story arc and attention* section and a chart (`story_arc.svg`): a tension curve, the hero's fortune, every turn, and the stretches where nothing new arrives. It points at an opening that asks nothing, a first trouble that comes late, a hero whose fortune never changes side, a strongest moment that comes too early and an ending that runs on. These are estimates from the beats, emotions and faces in the script, offered as places to look again: they never block a render and never change the spec. Fix the script and direct again, or run `node scripts/story_arc.mjs --spec episode.json --svg arc.svg` on any directed episode. See the [story design guide](references/story-design.md).
+
+**Character looks.** Every cast member can look different: `"theme3d": "auto"` generates a coherent outfit that changes per episode, and `"look": "red hoodie, blue jeans, black ponytail, glasses"` (or Chinese, `红色卫衣、牛仔裤、黑色马尾、戴眼镜`) dresses anyone in words: 12 hairstyles, 8 hats, 11 tops with stripes or plaid, shorts and skirts, glasses, beards and freckles. In a screenplay: `look=` on a CAST entry, `LOOK <id>:` and `LOOKSEED:`. See [character looks](references/character-looks.md).
 
 **Bounce motion (optional).** With `"motion": "bounce"` in the episode or `--motion bounce`, performers move pose to pose: a joint holds, travels to its next pose in two or three frames, flies a little past it on a spring, swings back once and is still. Gestures stay on their words, slow moves stay slow, falls stop dead and walk cycles keep their swing. The default stays the eased motion. The director also measures the first second from the poses the renderer will draw, and says so when nothing in it moves. See [motion style](references/cinematography-and-editing.md#motion-style--动作风格).
 

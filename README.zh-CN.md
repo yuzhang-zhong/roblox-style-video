@@ -9,7 +9,7 @@
 [![命令行需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#深入使用与脚本工具)
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[地铁场景对比](#subway-acting-comparison)** · [短片示例](#短片示例) · [安装 v1.11.0](#作为-agent-skill-安装调用) · [Skill 指南](skills/roblox-style-video/SKILL.md)
+**[地铁场景对比](#subway-acting-comparison)** · [短片示例](#短片示例) · [安装 v1.12.0](#作为-agent-skill-安装调用) · [Skill 指南](skills/roblox-style-video/SKILL.md)
 
 [English](README.md) · **简体中文** · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
@@ -60,10 +60,10 @@
 
 ## 作为 Agent Skill 安装调用
 
-固定安装 [v1.11.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.11.0)即可获得上面的导演引擎、可选的弹性动作、故事起伏提示、电影感成片、发布套件与表演工作流：
+固定安装 [v1.12.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.12.0)即可获得上面的导演引擎、可选的弹性动作、故事起伏提示、电影感成片、发布套件与表演工作流：
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.11.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.12.0
 ```
 
 也可以通过跨 Agent 的 Skills CLI 从默认分支安装（支持 Claude Code、GitHub Copilot、Codex、Cursor、Gemini CLI 与 Pi）：
@@ -72,7 +72,7 @@ gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.11.0
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
-如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.11.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
+如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.12.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
 
 装好后，可以直接这样向 Agent 提需求：
 
@@ -120,6 +120,8 @@ node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/sea
 画质档位：`draft`（720p 草稿）、`standard` / `high` / `ultra`（1080×1920、24fps，`high` 起边缘抗锯齿），成片风格可选 `--style cinematic` 电影感（整集默认：近景带景深、高光泛光、按故事基调选胶片色）、`--style clear` 清晰版（不加胶片色）或 `--style fuzzy` 模糊版（轻微柔和，像游戏实机画面，不是失焦）。所有档位的角色和镜头都逐帧运动，不再“一帧一帧”，角色也不再有黑边。详见[镜头与剪辑指南](references/cinematography-and-editing.md)与 [80 秒示例](examples/director-subway-seat-war/)。
 
 **故事起伏。** 导演还会看这个故事的起落，以及观众的注意力可能在哪里掉下去。分镜表末尾有一节“故事起伏与注意力”，旁边生成一张曲线图 `story_arc.svg`：张力曲线、主角的处境、每一次转折，以及哪几段没有新东西。它会指出：开头没有悬着的问题、第一个麻烦来得太晚、主角的处境从头到尾没变过、最强的一刻出现得太早、结尾拖沓。这些都是根据剧本里的节拍、情绪和表情估出来的，只是提醒你回头再看一眼：不拦渲染，也不改分镜。要改就改剧本再导一遍；也可以对任何导演分镜单独运行 `node scripts/story_arc.mjs --spec episode.json --svg arc.svg`。详见[故事设计指南](references/story-design.md)。
+
+**角色造型。** 每个角色都可以长得不一样：`"theme3d": "auto"` 自动生成一套配色协调、每集不同的造型；`"look": "红色卫衣、牛仔裤、黑色马尾、戴眼镜"`（中英文都行）用文字给任何角色换装：12 种发型、8 种帽子、11 种上衣（可加条纹、格子）、短裤短裙、眼镜、胡子、雀斑。剧本里用 CAST 的 `look=`、`LOOK <id>:` 和 `LOOKSEED:`。详见 [角色造型](references/character-looks.md)。
 
 **弹性动作（可选）。** 在分镜里写 `"motion": "bounce"` 或加 `--motion bounce` 后，角色按“姿态到姿态”来演：关节先停住，两三帧内冲到下一个姿态，借弹簧略微过冲、回弹一次后静止。手势仍然落在台词上，慢动作仍然慢，摔倒会直接停住，走路循环保持原样。默认仍是缓动。导演还会按渲染器实际要画的姿态量出第一秒的运动量，第一秒没有东西在动时会提醒你。详见[动作风格](references/cinematography-and-editing.md#motion-style--动作风格)。
 

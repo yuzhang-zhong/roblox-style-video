@@ -30,7 +30,7 @@ import { readingSeconds, stripEmphasis } from "./edit_pipeline.mjs";
 import { GESTURES } from "./acting.mjs";
 import { FLOOR_STYLES, MATERIALS, SHAPES, compileAsset, floorStyleName, parseColor, seatSurfaceHeight } from "./scene_kit.mjs";
 import { analyzeStoryArc, formatStoryArc, storyArcSummary, storyArcSvg } from "./story_arc.mjs";
-import { measureOpeningMotion } from "./render_preview.mjs";
+import { describeEpisodeLooks, measureOpeningMotion } from "./render_preview.mjs";
 
 /** The story arc of a spec, with the first second measured from the poses the renderer draws. */
 export function readStoryArc(spec) {
@@ -332,6 +332,8 @@ export function parseScreenplay(text = "") {
           const key = seg.slice(0, k).trim().toLowerCase();
           const val = seg.slice(k + 1).trim();
           if (key === "hold" || key === "holds") c.holds = val;
+          else if (key === "look") c.look = val.replace(/\+/g, ", ");
+          else if (key === "variant") c.variant = Number(val) || 0;
           else if (key === "wear" || key === "wears") {
             c.accessories = val.split("+").map((w) => {
               const [asset, at] = w.split("@");
@@ -341,6 +343,11 @@ export function parseScreenplay(text = "") {
         }
         story.cast.push(c);
       }
+    } else if ((m = line.match(/^LOOK\s+([\w-]+)\s*:\s*(.+)$/i))) {
+      // LOOK mo: red hoodie, blue jeans, curly black hair, glasses   (any words, English or Chinese)
+      (story.looks = story.looks || {})[m[1]] = m[2].trim();
+    } else if ((m = line.match(/^LOOKSEED:\s*(.+)$/i))) {
+      story.lookSeed = m[1].trim();
     } else if ((m = line.match(/^PROP\s+([\w-]+)\s*(?:"([^"]*)")?\s*:\s*(.+)$/i))) {
       story.assets = story.assets || {};
       const desc = m[2] ? splitBi(m[2]) : null;
@@ -444,6 +451,10 @@ export function parseScreenplay(text = "") {
       }
       scene.beats.push(beat);
     }
+  }
+  if (story.looks) {
+    for (const c of story.cast) if (story.looks[c.id]) c.look = c.look ? `${c.look}, ${story.looks[c.id]}` : story.looks[c.id];
+    delete story.looks;
   }
   return story;
 }
@@ -1466,6 +1477,7 @@ export function directStory(story = {}, options = {}) {
     audio: { mood: toneDef.mood, ...(story.audio || {}) },
     durationSeconds: Number(total.toFixed(2)),
     rig: story.rig || "r6",
+    lookSeed: story.lookSeed ?? undefined,
     backdrop: shots[0] ? shots[0].backdrop : "studio",
     cast,
     assets: Object.keys(assets).length ? assets : undefined,
@@ -1547,6 +1559,8 @@ export function formatShotList(spec, notes = [], warnings = [], lang = "zh", opt
     `- ${zh ? `本地渲染预估（${os.cpus().length} 线程）` : `Local render estimate (${os.cpus().length} threads)`}: draft ≈ ${estimateRenderMinutes(spec, "draft")} min · standard ≈ ${estimateRenderMinutes(spec, "standard")} min · high ≈ ${estimateRenderMinutes(spec, "high")} min`
   );
   if (arc.applicable) lines.push(`- ${zh ? "故事起伏" : "Story arc"}: ${storyArcSummary(arc, zh ? "zh" : "en")}${zh ? "（见文末）" : " (see the end of this list)"}`);
+  const looks = describeEpisodeLooks(spec, zh ? "zh" : "en");
+  if (looks.length) lines.push(`- ${zh ? "角色造型" : "Cast looks"}: ${looks.join(" · ")}`);
   if (warnings.length) {
     lines.push("");
     lines.push(`> ⚠️ ${warnings.join("\n> ⚠️ ")}`);
