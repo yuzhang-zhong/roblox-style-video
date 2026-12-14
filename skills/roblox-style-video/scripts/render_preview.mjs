@@ -5212,7 +5212,7 @@ function plateName(prefix, s, k) {
 }
 
 // Bump when the renderer output changes so kept plates (--keep-tmp) are re-rendered.
-const PLATE_RENDERER_VERSION = "1.12.0-depth-plates";
+const PLATE_RENDERER_VERSION = "1.13.0-depth-plates";
 
 // Spec keys only the edit stage reads (finish, captions, sound, publishing). They stay out of
 // the plate signatures, so re-grading, re-captioning or re-scoring reuses kept plates.

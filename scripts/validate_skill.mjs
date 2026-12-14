@@ -57,6 +57,7 @@ const requiredFiles = [
   "references/cinematography-and-editing.md",
   "references/shareability.md",
   "references/story-design.md",
+  "references/face-and-cast-library.md",
   "templates/character_card_template.md",
   "templates/storyboard_template.md",
   "templates/shot_prompt_template.md",

@@ -1,4 +1,4 @@
-# Character looks / 角色造型 (1.12.0)
+# Character looks / 角色造型 (1.12.0, more words in 1.13.0)
 
 Every cast member can look different, and the look can be written in words. Colours, hair,
 clothes, hats and face details come from three sources, from least to most control:
@@ -46,6 +46,7 @@ and `resolveEpisodeLooks(spec)` in `render_preview.mjs` give the same for tools.
 - Tops are printed on the torso: hoodie, tee, shirt with buttons and collar, open jacket over an inner top, suit with lapels, white shirt and tie, tank top with bare shoulders, dress, coat with a belt, jersey, plus stripes, plaid, a star or a heart. Overalls print the bib and straps over the top.
 - Shorts and skirts show bare legs below the hem. Hats: cap, beanie with a cuff and bobble, top hat, crown, hard hat, chef hat, headphones, a bow.
 - The face print gains glasses, sunglasses, a beard, a mustache, freckles and blush; facial hair takes the hair colour.
+- Since 1.13.0 the words also reach the library outfits and accessories (`references/face-and-cast-library.md`): tops `lab coat 白大褂`, `scrubs 手术服`, `puffer 羽绒服`, `tracksuit 运动套装`, `robe 长袍`, `armor 盔甲`, `hanfu 汉服`, `qipao 旗袍`, `sailor top 水手服`, `gown 礼服`, `kung fu 功夫服`; hats such as `wizard hat 巫师帽`, `cowboy hat 牛仔帽`, `pirate hat 海盗帽`, `space helmet 太空头盔`, `santa hat 圣诞帽`, `cat ears 猫耳`, `bunny ears 兔耳`, `halo 光环`, `devil horns 恶魔角`, `tiara 小皇冠`, `sprout 小芽`.
 
 ## Limits
 

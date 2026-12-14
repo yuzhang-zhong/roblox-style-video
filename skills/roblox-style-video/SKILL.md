@@ -6,7 +6,7 @@ description: |
   中文触发词包括 Roblox 视频生成、罗布乐思方块人短视频、R6/R15 动画、Obby 跑酷与 Bacon Hair 小剧场、竖屏剧情分镜、角色一致性、眼神表演控制、防长五根人类手指/乐高积木凸点C型爪与 AI 视频防串味。
 license: MIT
 metadata:
-  version: "1.12.0"
+  version: "1.13.0"
 ---
 
 # Roblox Style Video Skill
@@ -125,6 +125,7 @@ PLACE cake counter      [action mo run -> counter]      [give mo cake]      [act
 - Parts: `box sphere ellipsoid cylinder capsule cone torus wedge` (+ aliases), size `WxHxD`, `@x,y,z`, `rot=`, any colour (English/中文 name, `#hex`), material (`wood metal glass neon …`), pattern (`stripes checker dots`), `glow`; a word naming another PROP nests it. Without `@` a part rests on the ground.
 - Set pieces with an `id` are blocking landmarks (actors walk to their front), `seat=` makes them sittable, `PLACE x <id>` puts a prop on top of another. `[give]` takes a placed prop into the hand with a framed prop shot; `[drop]` puts it down.
 - Actors who enter or move keep shoulder room from each other (sidestep, or step downstage / upstage), so they never clip; floor styles take short names (`grass`, `wood`, `草地`, `木地板`), and the director prints `WARN:` for a mistyped shape / PROP name or a `PLACE` of an undefined PROP.
+- Faces and characters: 41 face ids (`happy laugh joy_tears heart_eyes star_eyes wink silly cute cool kiss money_eyes nervous scared surprised puppy cry_loud blush sus evil pout rage determined disgust thinking confused dead sleeping yawn sick` plus the 12 classic) and 55 library characters as cast themes (`doctor nurse firefighter astronaut ninja pirate knight wizard hanfu_scholar qipao_lady superhero princess cat_kid dino_kid …`), each with its own outfit, hat or back item and default face. Repeated feeling words rotate through a face family. Full list: `references/face-and-cast-library.md`.
 - Episode JSON equivalents: `assets`, `backdrops`, `dressing`, `shots[].props[]` with `asset`, cast `colors` / `accessories` / `holds`, actor `handPropR` = any asset. Compiled prompts describe the custom set, props and outfits for external engines.
 
 ## End-to-End Direct Video Workflow / 本地直出成片标准工作流
@@ -220,6 +221,7 @@ node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./m
 - [`references/story-design.md`](references/story-design.md): the three lines to design before writing (tension, the hero's fortune, what is new), the opening, turns, rise and fall, attention, how to read the story-arc notes and Gate 13, worked cases and the limits of the estimate.
 - [`references/viral-archetypes-catalog.md`](references/viral-archetypes-catalog.md): 12 reusable short-video templates with shot-by-shot breakdowns.
 - [`references/classic-roblox-catalog.md`](references/classic-roblox-catalog.md): classic Roblox avatars, outfits, gear, and 2D face decals.
+- [`references/face-and-cast-library.md`](references/face-and-cast-library.md): the 41 faces and 55 library characters (jobs, school, city, fantasy, heroes, cute), 33 head and 9 back accessories, their ids, aliases and default faces.
 - [`references/character-looks.md`](references/character-looks.md): generated and described looks (`auto`, `look`, `~N`, `LOOK` / `LOOKSEED`), the words they understand and how they render.
 - [`templates/`](templates/): character card, storyboard and shot prompt templates, `screenplay_template.txt` / `story_template.json` for the director, and `custom_story_spec.json`.
 - [`examples/`](https://github.com/yuzhang-zhong/roblox-style-video/tree/main/examples): 12 complete checked-in short-video packages (`monday-alarm-meltdown`, `obby-sky-run`, `duo-bestie-contrast`, `cozy-cafe-tycoon`, `runway-outfit-drop`, `burnt-pizza-slapstick`, `disaster-tower-tornado`, `brookhaven-police-chase`, `doors-flashlight-hallway`, `crossroads-sword-duel`, `classroom-exam-panic`, `red-light-freeze`) with rendered PNG sheets, GIFs, and MP4 videos.

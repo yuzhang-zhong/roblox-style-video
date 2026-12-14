@@ -9,7 +9,7 @@ An Agent Skill for Claude Code, Cursor, GitHub Copilot, and Codex that turns a s
 [![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#under-the-hood)
 [![MIT license](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[Subway acting comparison](#subway-acting-comparison)** · [Video examples](#video-examples) · [Install v1.12.0](#install-as-an-agent-skill) · [Skill guide](skills/roblox-style-video/SKILL.md)
+**[Subway acting comparison](#subway-acting-comparison)** · [Video examples](#video-examples) · [Install v1.13.0](#install-as-an-agent-skill) · [Skill guide](skills/roblox-style-video/SKILL.md)
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
@@ -58,12 +58,19 @@ Twelve classic blocky story formats are built in, from Obby runs and Brookhaven 
   <a href="examples/director-last-cake/assets/the_last_cake.mp4"><img src="examples/director-last-cake/assets/the_last_cake.gif" width="180" alt="The Last Cake 45-second free-form director short" /></a>
 </p>
 
+**Faces and characters** (1.13.0): 41 flat face decals and 55 extra blocky characters (doctor, firefighter, astronaut, ninja, knight, wizard, hanfu scholar, superhero, cat kid and more), each with an original outfit, a hat or back item and a default face. Use an id as a face or a cast theme; the full list with atlases is in [`references/face-and-cast-library.md`](references/face-and-cast-library.md).
+
+<p align="center">
+  <a href="references/face-and-cast-library.md"><img src="assets/library/face_library_atlas.png" width="300" alt="Atlas of the 41 face decals" /></a>
+  <a href="references/face-and-cast-library.md"><img src="assets/library/cast_library_atlas.png" width="300" alt="Atlas of the 55 library characters" /></a>
+</p>
+
 ## Install as an Agent Skill
 
-Pin the [v1.12.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.12.0) to get the director engine, optional bounce motion, story arc notes, cinematic finish, publish kit and acting workflow shown above:
+Pin the [v1.13.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.13.0) to get the director engine, optional bounce motion, story arc notes, cinematic finish, publish kit and acting workflow shown above:
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.12.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.13.0
 ```
 
 Or install from the default branch with the cross-agent Skills CLI (Claude Code, GitHub Copilot, Codex, Cursor, Gemini CLI, and Pi):
@@ -72,7 +79,7 @@ Or install from the default branch with the cross-agent Skills CLI (Claude Code,
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
-If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.12.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
+If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.13.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
 
 Once installed, try prompting your agent:
 
