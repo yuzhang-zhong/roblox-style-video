@@ -147,6 +147,7 @@ Plain text (`templates/screenplay_template.txt`):
 ```text
 TITLE: 地铁最后一个座位 / The Last Subway Seat
 TONE: comedy  TARGET: 80  HOOK: cold_open  QUALITY: standard
+MUSIC: comedy        # or auto; a MUSIC: line inside a scene switches the score (references/music-and-sound.md)
 CAST: mo=commuter:Mo:sleepy, noob=noob:Noob:deadpan
 ## SCENE subway_car | 早高峰 8:02 / 8:02 AM rush hour | mo:left noob:right
 [establish]

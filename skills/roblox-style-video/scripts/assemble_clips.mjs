@@ -402,8 +402,10 @@ if (isMain) {
     );
   }
   const wavName = `${slug}_audio.wav`;
-  fs.writeFileSync(path.join(workDir, wavName), buildSoundtrack(spec, plan.timeline, { baseDir: path.dirname(specPath) }));
+  // A music file (--music or audio.music) is mixed inside the soundtrack so it ducks under speech.
   const musicArg = get("--music") || (spec.audio && spec.audio.music ? path.resolve(path.dirname(specPath), spec.audio.music) : null);
+  const soundSpec = musicArg ? { ...spec, audio: { ...(spec.audio || {}), music: musicArg } } : spec;
+  fs.writeFileSync(path.join(workDir, wavName), buildSoundtrack(soundSpec, plan.timeline, { baseDir: path.dirname(specPath) }));
   // AI clips keep their own look unless a film look is asked for (--style cinematic, look.film).
   const style = normalizeRenderStyle(get("--style") || spec.style || (spec.look && spec.look.style) || "clear");
   const finish = prepareFinish(resolveFinish(spec, style, { external: true }), workDir, slug);
@@ -416,8 +418,7 @@ if (isMain) {
     clipAudio: argv.includes("--clip-audio"),
     // libx264, or the best encoder this ffmpeg really has (a dry run only prints the command).
     videoEncoder: dry ? get("--encoder") || "libx264" : resolveVideoEncoder(get("--encoder")),
-    musicFile: musicArg,
-    musicVolume: spec.audio && spec.audio.musicVolume
+    musicFile: null
   };
   let cmd = buildAssemblyCommand(plan, cmdOpts);
   if (!dry && cmd.audio && !cmd.audio.mastered) {

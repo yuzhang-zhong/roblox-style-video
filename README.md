@@ -200,7 +200,7 @@ Use `--style fuzzy` for the slight softness of in-game footage with the same cha
 | Component | Role |
 | --- | --- |
 | [`skills/roblox-style-video/SKILL.md`](skills/roblox-style-video/SKILL.md) | Skill instructions, production modes (including `Direct` for 1–2 minute shorts), and geometry rules. |
-| [`scripts/director.mjs`](scripts/director.mjs) | Script → shot list for 1–2 minute shorts: coverage, film-grammar cameras, blocking, anti jump-cut, hooks, pacing to a target duration, music and SFX cues, plus a director's shot list that ends with the story arc notes. Reads free-form `PROP` / `SET` / `PLACE` lines, custom cast looks and `[give]` / `[drop]` beats. |
+| [`scripts/director.mjs`](scripts/director.mjs) | Script → shot list for 1–2 minute shorts: coverage, film-grammar cameras, blocking, anti jump-cut, hooks, pacing to a target duration, music and SFX cues (20 score moods chosen from the story, 74 effects, a voice-first mix), plus a director's shot list that ends with the story arc notes. Reads free-form `PROP` / `SET` / `PLACE` lines, custom cast looks and `[give]` / `[drop]` beats. |
 | [`scripts/spring_motion.mjs`](scripts/spring_motion.mjs) | Bounce motion: finds the poses in a joint's curve, travels between them in a few frames and lands on a damped spring. Optional: `"motion": "bounce"` or `--motion bounce` |
 | [`scripts/story_arc.mjs`](scripts/story_arc.mjs) | Story arc of a directed episode: tension curve, the hero's fortune, turns and attention gaps, as shot-list notes, an SVG chart and the advisory story gate. |
 | [`scripts/scene_kit.mjs`](scripts/scene_kit.mjs) | Free-form props, sets, worn / held items and character colours built from primitive parts, plus their prompt descriptions for external engines. |
@@ -214,7 +214,7 @@ Use `--style fuzzy` for the slight softness of in-game footage with the same cha
 | [`scripts/render_blender.py`](scripts/render_blender.py) | Optional Blender 4.2+/5.x backend for beveled R6/R15 meshes and PBR clothing/face decals (showcase renders and per-shot keyframe stills). |
 | [`scripts/export_roblox_studio.mjs`](scripts/export_roblox_studio.mjs) | Exports an episode spec to a runnable Roblox Studio `.luau` scene. |
 
-Reference guides: [Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [12 story templates](references/viral-archetypes-catalog.md) · [Cinematography and editing](references/cinematography-and-editing.md) · [Shareability and posting](references/shareability.md) · [Story design](references/story-design.md)
+Reference guides: [Avatar geometry and materials](references/avatar-geometry-and-materials.md) · [Classic gear and props](references/classic-roblox-catalog.md) · [Model prompt playbook](references/model-prompt-playbook.md) · [Drift fixes](references/rescue-and-anti-drift.md) · [Pacing and audio](references/short-video-beats-and-audio.md) · [Music and sound](references/music-and-sound.md) · [12 story templates](references/viral-archetypes-catalog.md) · [Cinematography and editing](references/cinematography-and-editing.md) · [Shareability and posting](references/shareability.md) · [Story design](references/story-design.md)
 
 Local verification:
 

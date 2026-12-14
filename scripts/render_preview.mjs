@@ -5722,7 +5722,17 @@ Backends (--backend):
     );
     fs.copyFileSync(path.join(tmpRoot, assName), path.join(outDir, `${slug}.subtitles.ass`));
     const wavName = `${slug}_audio.wav`;
-    fs.writeFileSync(path.join(tmpRoot, wavName), buildSoundtrack(specData, timeline, { baseDir: path.dirname(absSpec) }));
+    // A music file (--music or audio.music) is mixed inside the soundtrack, so it ducks under
+    // speech like the score does.
+    const musicArg = getArg("--music") || (specData.audio && specData.audio.music ? path.resolve(path.dirname(absSpec), specData.audio.music) : null);
+    const audioReport = {};
+    const soundSpec = musicArg ? { ...specData, audio: { ...(specData.audio || {}), music: musicArg } } : specData;
+    fs.writeFileSync(path.join(tmpRoot, wavName), buildSoundtrack(soundSpec, timeline, { baseDir: path.dirname(absSpec), report: audioReport }));
+    if (audioReport.mood) {
+      const moods = audioReport.segments && audioReport.segments.length > 1 ? audioReport.segments.map((g) => g.mood).join(" > ") : audioReport.mood;
+      const lu = audioReport.voiceOverBedLu !== null && audioReport.voiceOverBedLu !== undefined ? `, voice ${audioReport.voiceOverBedLu} LU over the bed` : "";
+      console.log(`Soundtrack: ${musicArg ? `music file ${path.basename(musicArg)}` : `score ${moods}${audioReport.moodSource === "auto" ? " (picked from the story)" : ""}`}${lu}`);
+    }
 
     const style = resolveEpisodeStyle(specData, getArg("--style"));
     const finish = prepareFinish(resolveFinish(specData, style), tmpRoot, slug);
@@ -5738,7 +5748,6 @@ Backends (--backend):
       depthPlates: true
     });
     const mp4Path = path.join(outDir, `${slug}.mp4`);
-    const musicArg = getArg("--music") || (specData.audio && specData.audio.music ? path.resolve(path.dirname(absSpec), specData.audio.music) : null);
     const finishNote = [finish.film ? `film ${finish.film}` : "", finish.dof > 0 ? `f/${finish.aperture}` : "", finish.bloom > 0 ? "bloom" : "", finish.grain > 0 ? "grain" : ""].filter(Boolean).join(", ");
     console.log(`Editing ${Math.round(timeline.totalSec * profile.fps)} frames -> ${mp4Path} [style ${style}${finishNote ? `: ${finishNote}` : ""}]`);
     await encodeEpisode({
@@ -5754,8 +5763,6 @@ Backends (--backend):
       style,
       finish,
       encoder: getArg("--encoder"),
-      musicFile: musicArg,
-      musicVolume: specData.audio && specData.audio.musicVolume,
       loudness: specData.audio && specData.audio.loudness,
       onProgress: (f, n, ms) => {
         if (f > 0) console.log(`  edit ${f}/${n} frames (${((ms / f) * (n - f) / 1000).toFixed(0)}s left)`);

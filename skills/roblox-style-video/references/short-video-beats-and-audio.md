@@ -35,6 +35,8 @@ Why do top Roblox AI videos look like expensive collectibles rather than flat ga
 
 ## 4. Sound Effects & Caption Beats / 经典音效与字幕卡点
 
+The full cue list (74 cues by use), the 20 score moods and the voice-first mix settings are in [`music-and-sound.md`](music-and-sound.md).
+
 Pair each visual beat with tactile toy and retro game audio cues in post-production:
 
 - **Plastic Clack (`清脆SmoothPlastic碰撞声`)**: when solid 1x2x1 block hands tap a desk, cup, or keyboard.

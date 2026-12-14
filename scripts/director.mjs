@@ -298,7 +298,12 @@ export function parseScreenplay(text = "") {
       const t = splitBi(m[1]);
       story.titleZh = t.zh;
       story.titleEn = t.en || t.zh;
-    } else if ((m = line.match(/^(TONE|TARGET|HOOK|SLUG|QUALITY|CAPTIONS|PACING|FPS|STYLE|PLATFORM):\s*(.+)$/i))) {
+    } else if ((m = line.match(/^(?:MUSIC|MOOD):\s*([\w-]+)\s*$/i))) {
+      // The score: before the first scene it sets the episode's music, inside a scene it
+      // switches the music from that scene on ("auto" lets the soundtrack pick from the words).
+      if (scene) scene.music = m[1].toLowerCase();
+      else story.music = m[1].toLowerCase();
+    } else if ((m = line.match(/^(TONE|TARGET|HOOK|SLUG|QUALITY|CAPTIONS|PACING|FPS|STYLE|PLATFORM|MUSIC):\s*(.+)$/i))) {
       for (const kv of line.split(/\s{2,}|\t/)) {
         const mm = kv.match(/^(\w+):\s*(.+)$/);
         if (!mm) continue;
@@ -641,6 +646,8 @@ export function directStory(story = {}, options = {}) {
   let lastEvent = { en: "the scene opens", zh: "场景开场" };
   const short = (t, n = 46) => (String(t).length > n ? `${String(t).slice(0, n - 1)}…` : String(t));
 
+  const episodeMusic = String(story.music || (story.audio && story.audio.mood) || toneDef.mood).toLowerCase();
+  const anySceneMusic = scenes.some((sc) => sc && sc.music);
   scenes.forEach((scene, sceneIdx) => {
     const setKey = scene.set || scene.backdrop || "studio";
     const set = sets[setKey] || {};
@@ -740,6 +747,9 @@ export function directStory(story = {}, options = {}) {
 
     let lineCount = 0;
     let pendingTransition = sceneIdx === 0 ? null : scene.transitionIn || toneDef.sceneTransition;
+    // A scene with its own music (MUSIC: / MOOD: inside the scene) switches the score on its
+    // first shot; once any scene does, every scene names its music so the switch does not carry.
+    let pendingSceneMusic = scene.music || (anySceneMusic ? episodeMusic : null);
     let pendingTitle = scene.heading && scene.showHeading !== false ? scene.heading : null;
 
     /** Snapshot every present actor into an actors[] array, applying per-shot overrides. */
@@ -807,6 +817,10 @@ export function directStory(story = {}, options = {}) {
       pendingTitle = null;
       if (beat.sfx && !full.sfx) full.sfx = [{ cue: beat.sfx, at: Number(beat.sfxAt) || 0.05 }];
       if (beat.music && !full.music) full.music = typeof beat.music === "object" ? beat.music : { cue: beat.music };
+      if (pendingSceneMusic) {
+        full.music = { ...(full.music || {}), mood: pendingSceneMusic };
+        pendingSceneMusic = null;
+      }
       full.cameraEn = describeCamera(full.camera, "en");
       full.cameraZh = describeCamera(full.camera, "zh");
       // Acting grammar (what the beat is for, what the audience must read, who looks where, why).
@@ -1492,7 +1506,7 @@ export function directStory(story = {}, options = {}) {
     logline: story.logline || undefined,
     publish: story.publish || undefined,
     look: { grade: toneDef.grade, vignette: 0.16, ...(story.look || {}) },
-    audio: { mood: toneDef.mood, ...(story.audio || {}) },
+    audio: { mood: story.music || toneDef.mood, ...(story.audio || {}) },
     durationSeconds: Number(total.toFixed(2)),
     rig: story.rig || "r6",
     lookSeed: story.lookSeed ?? undefined,

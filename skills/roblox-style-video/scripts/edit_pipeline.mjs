@@ -23,6 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { spawn, spawnSync, execFileSync } from "node:child_process";
+import { SR, makeRng, addTone, addNoise, envAD, envDecay, addMusic, addSfx, resolveMood, suggestMood } from "./sound_kit.mjs";
 import { TRANSITIONS, hash01, postCameraJitter, isCinematicCamera, projectPoint } from "./cinema_rig.mjs";
 import { BT709_OUTPUT_ARGS, autoAperture, buildFilmLutCube, createBloom, createDepthOfField, deliveryFilterGraph, filmLookTransform, resolveEpisodeStyle, resolveFinish } from "./film_finish.mjs";
 
@@ -1319,276 +1320,30 @@ export function buildCoverAss(spec = {}, opts = {}) {
 // Soundtrack synthesis
 // ---------------------------------------------------------------------------------------
 
-const SR = 44100;
+// Recorded voice lines are levelled to this loudness before the mix (the bed is then set against it).
+const VOICE_REF_LUFS = -20;
 
-function makeRng(seed = 1) {
-  let s = (Math.floor(seed * 2147483646) || 1) >>> 0;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
-const PROGRESSIONS = {
-  comedy: { root: 261.63, chords: [[0, "maj"], [7, "maj"], [9, "min"], [5, "maj"]], bpm: 118 },
-  cozy: { root: 261.63, chords: [[0, "maj"], [9, "min"], [5, "maj"], [7, "maj"]], bpm: 96 },
-  drama: { root: 220.0, chords: [[0, "min"], [8, "maj"], [3, "maj"], [10, "maj"]], bpm: 84 },
-  tension: { root: 220.0, chords: [[0, "min"], [0, "min"], [8, "maj"], [7, "maj"]], bpm: 76 },
-  action: { root: 220.0, chords: [[0, "min"], [10, "maj"], [8, "maj"], [10, "maj"]], bpm: 136 },
-  horror: { root: 207.65, chords: [[0, "min"], [1, "maj"], [0, "min"], [6, "dim"]], bpm: 68 },
-  // Trailer writing: a low drone, a sixteenth-note ostinato and taiko hits.
-  epic: { root: 293.66, chords: [[0, "min"], [8, "maj"], [3, "maj"], [10, "maj"]], bpm: 100, style: "epic" }
-};
-
-/** Score moods for audio.mood (anything else falls back to "comedy"). */
-export const SCORE_MOODS = Object.keys(PROGRESSIONS);
-
-const semi = (f, n) => f * Math.pow(2, n / 12);
-function chordTones(rootHz, quality) {
-  const third = quality === "maj" ? 4 : 3;
-  const fifth = quality === "dim" ? 6 : 7;
-  return [rootHz, semi(rootHz, third), semi(rootHz, fifth)];
-}
-
-function addTone(buf, startSec, durSec, freqFn, amp, envFn, wave = "sine") {
-  const s0 = Math.floor(startSec * SR);
-  const n = Math.floor(durSec * SR);
-  let phase = 0;
-  for (let i = 0; i < n; i++) {
-    const idx = s0 + i;
-    if (idx < 0 || idx >= buf.length) continue;
-    const t = i / SR;
-    phase += (2 * Math.PI * freqFn(t)) / SR;
-    let w;
-    if (wave === "square") w = Math.sin(phase) > 0 ? 0.6 : -0.6;
-    else if (wave === "tri") w = (2 / Math.PI) * Math.asin(Math.sin(phase));
-    else if (wave === "soft") w = Math.sin(phase) + 0.25 * Math.sin(2 * phase) + 0.1 * Math.sin(3 * phase);
-    else if (wave === "saw") w = 0.55 * (Math.sin(phase) + Math.sin(2 * phase) / 2 + Math.sin(3 * phase) / 3 + Math.sin(4 * phase) / 4 + Math.sin(5 * phase) / 5 + Math.sin(6 * phase) / 6);
-    else w = Math.sin(phase);
-    buf[idx] += w * amp * envFn(t, durSec);
-  }
-}
-
-function addNoise(buf, startSec, durSec, amp, envFn, rng, color = "white", sweep = null) {
-  const s0 = Math.floor(startSec * SR);
-  const n = Math.floor(durSec * SR);
-  let lp = 0;
-  let prev = 0;
-  for (let i = 0; i < n; i++) {
-    const idx = s0 + i;
-    if (idx < 0 || idx >= buf.length) continue;
-    const t = i / SR;
-    let x = rng() * 2 - 1;
-    if (color === "high") {
-      const y = x - prev;
-      prev = x;
-      x = y * 0.6;
-    } else if (color === "low" || sweep) {
-      const cutoff = sweep ? sweep(t, durSec) : 0.08;
-      lp += (x - lp) * clamp(cutoff, 0.002, 1);
-      x = lp * (sweep ? 1.6 : 2.2);
-    }
-    buf[idx] += x * amp * envFn(t, durSec);
-  }
-}
-
-const envDecay = (k) => (t) => Math.exp(-t * k);
-const envAD = (a, k) => (t) => (t < a ? t / a : Math.exp(-(t - a) * k));
-const envBell = (t, d) => Math.sin(Math.PI * clamp(t / d, 0, 1)) ** 2;
-
-/** Sound-effect bank. Unknown names fall back to a soft click. */
-export function addSfx(buf, name, at, rng) {
-  const n = String(name || "").toLowerCase();
-  switch (n) {
-    case "whoosh":
-    case "swoosh":
-      addNoise(buf, at, 0.38, 0.55, envBell, rng, "low", (t, d) => 0.02 + 0.25 * Math.sin(Math.PI * (t / d)));
-      break;
-    case "impact":
-    case "thud":
-      addTone(buf, at, 0.42, (t) => 95 * Math.exp(-t * 6) + 38, 0.85, envDecay(9), "soft");
-      addNoise(buf, at, 0.12, 0.35, envDecay(30), rng, "low");
-      break;
-    case "pop":
-      addTone(buf, at, 0.09, (t) => 520 + 2400 * t * 10, 0.4, envDecay(40));
-      break;
-    case "boing":
-      addTone(buf, at, 0.5, (t) => 220 + 380 * (t / 0.5) + 30 * Math.sin(t * 60), 0.45, envDecay(5));
-      break;
-    case "chime":
-    case "ding":
-      addTone(buf, at, 0.9, () => 1046.5, 0.32, envAD(0.004, 4));
-      addTone(buf, at + 0.11, 0.9, () => 1568, 0.22, envAD(0.004, 4.5));
-      break;
-    case "clack":
-      addTone(buf, at, 0.16, () => 920, 0.35, envDecay(34));
-      addTone(buf, at, 0.16, () => 410, 0.3, envDecay(28));
-      break;
-    case "siren":
-      addTone(buf, at, 1.3, (t) => (Math.floor(t * 4) % 2 === 0 ? 660 : 520), 0.22, (t, d) => clamp(1 - t / d, 0, 1), "tri");
-      break;
-    case "buzz":
-    case "wrong":
-      addTone(buf, at, 0.55, () => 140, 0.32, envDecay(3), "square");
-      break;
-    case "drop":
-      addTone(buf, at, 0.75, (t) => Math.max(110, 680 - 680 * (t / 0.75)), 0.4, envDecay(3));
-      break;
-    case "win":
-    case "success":
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => addTone(buf, at + i * 0.11, 0.5, () => f, 0.3, envAD(0.005, 6), "tri"));
-      break;
-    case "fail":
-    case "sad_trombone":
-      [392, 370, 349, 311].forEach((f, i) => addTone(buf, at + i * 0.32, i === 3 ? 0.9 : 0.34, (t) => f + (i === 3 ? 6 * Math.sin(t * 30) : 0), 0.26, envAD(0.02, i === 3 ? 1.6 : 4), "square"));
-      break;
-    case "record_scratch":
-      addNoise(buf, at, 0.42, 0.45, envDecay(5), rng, "low", (t) => 0.05 + 0.4 * Math.abs(Math.sin(t * 38)));
-      break;
-    case "footstep":
-    case "step":
-      addTone(buf, at, 0.08, () => 85, 0.35, envDecay(45), "soft");
-      break;
-    case "heartbeat":
-      addTone(buf, at, 0.16, () => 60, 0.75, envDecay(22), "soft");
-      addTone(buf, at + 0.22, 0.16, () => 55, 0.6, envDecay(22), "soft");
-      break;
-    case "sparkle":
-    case "magic":
-      for (let i = 0; i < 7; i++) addTone(buf, at + i * 0.06, 0.25, () => 1400 + rng() * 1800, 0.12, envDecay(14));
-      break;
-    case "riser":
-      addNoise(buf, at, 1.6, 0.4, (t, d) => (t / d) ** 2, rng, "low", (t, d) => 0.01 + 0.4 * (t / d));
-      addTone(buf, at, 1.6, (t) => 200 + 600 * (t / 1.6) ** 2, 0.12, (t, d) => (t / d) ** 2, "tri");
-      break;
-    case "glitch":
-      for (let i = 0; i < 6; i++) addTone(buf, at + i * 0.045, 0.04, () => 300 + rng() * 2000, 0.25, () => 1, "square");
-      break;
-    case "laugh":
-    case "giggle":
-      for (let i = 0; i < 5; i++) addTone(buf, at + i * 0.12, 0.09, (t) => 520 - i * 18 + 40 * Math.sin(t * 80), 0.2, envAD(0.01, 18), "tri");
-      break;
-    case "boom":
-    case "sub_boom":
-      // Trailer hit: a sub sweep with a body that a phone speaker can still play.
-      addTone(buf, at, 1.8, (t) => 34 + 46 * Math.exp(-t * 9), 0.9, envDecay(2.6), "soft");
-      addTone(buf, at, 0.9, (t) => 78 + 60 * Math.exp(-t * 14), 0.5, envDecay(5), "soft");
-      addNoise(buf, at, 0.5, 0.4, envDecay(9), rng, "low");
-      addNoise(buf, at, 0.06, 0.22, envDecay(70), rng, "white");
-      break;
-    case "braam": {
-      // Trailer brass blast: detuned saws on a low D with its fifth and octave.
-      const env = (t) => clamp(t / 0.05, 0, 1) * Math.exp(-Math.max(0, t - 0.9) * 3.2) * (1 - 0.12 * Math.sin(t * 38) ** 2);
-      for (const [f, a] of [[73.42, 0.3], [73.86, 0.22], [110, 0.16], [146.24, 0.14]]) addTone(buf, at, 2.2, () => f, a, env, "saw");
-      addTone(buf, at, 2.2, () => 36.71, 0.45, env, "soft");
-      addNoise(buf, at, 0.5, 0.18, envDecay(7), rng, "low");
-      break;
-    }
-    case "swell":
-    case "reverse":
-      // Reverse-cymbal swell that cuts off on the beat it leads into.
-      addNoise(buf, at, 1.2, 0.3, (t, d) => (t / d) ** 3, rng, "high");
-      addNoise(buf, at, 1.2, 0.34, (t, d) => (t / d) ** 2.4, rng, "low", (t, d) => 0.05 + 0.6 * (t / d) ** 2);
-      break;
-    case "sub_drop":
-      addTone(buf, at, 1.5, (t) => 28 + 70 * Math.exp(-t * 2.4), 0.8, (t, d) => clamp(t / 0.02, 0, 1) * clamp((d - t) / 0.5, 0, 1), "soft");
-      break;
-    case "tick":
-      addTone(buf, at, 0.03, () => 2100, 0.3, envDecay(160));
-      addTone(buf, at, 0.05, () => 1200, 0.2, envDecay(90));
-      break;
-    default:
-      addTone(buf, at, 0.3, () => 640, 0.3, envDecay(10));
-  }
-}
-
-/** Cue names addSfx knows (shot.sfx[].cue, and music cues that are effects). */
-export const SFX_CUES = [
-  "whoosh", "swoosh", "impact", "thud", "pop", "boing", "chime", "ding", "clack", "siren", "buzz", "wrong", "drop", "win", "success", "fail", "sad_trombone",
-  "record_scratch", "footstep", "step", "heartbeat", "sparkle", "magic", "riser", "glitch", "laugh", "giggle", "boom", "sub_boom", "braam", "swell", "reverse", "sub_drop", "tick"
-];
-
-/**
- * The score, written to four buses so the mix can place them: padL / padR (pad and arps; the two
- * sides are slightly detuned, which is wide on headphones and a plain chorus on a phone speaker),
- * low (bass, kick, taiko: always centred) and perc (snare, hats).
- */
-function addMusic(bus, totalSec, energyAt, cueAt, mood, rng) {
-  const prog = PROGRESSIONS[mood] || PROGRESSIONS.comedy;
-  const bpm = prog.bpmOverride || prog.bpm;
-  const beat = 60 / bpm;
-  const bar = beat * 4;
-  const bars = Math.ceil(totalSec / bar) + 1;
-  const epic = prog.style === "epic";
-  // The score resolves on the final frame: the pattern stops a moment before the end and a held
-  // tonic chord rings out to it, instead of the music being cut mid-bar.
-  const finale = totalSec > bar * 1.5 ? totalSec - Math.min(1.6, bar) : Infinity;
-  if (Number.isFinite(finale) && cueAt(finale) !== "stop") {
-    const hold = totalSec - finale;
-    const ring = (t, d) => clamp(t / 0.012, 0, 1) * Math.max(0, 1 - t / d) ** 1.4;
-    const tonic = chordTones(prog.root, prog.chords[0][1]);
-    for (const f of tonic) {
-      addTone(bus.padL, finale, hold, () => (f / 2) * 0.9985, 0.07, ring, "soft");
-      addTone(bus.padR, finale, hold, () => (f / 2) * 1.0015, 0.07, ring, "soft");
-      addTone(bus.padL, finale, hold, () => f * 2, 0.018, ring, "tri");
-      addTone(bus.padR, finale, hold, () => f * 2 * 1.002, 0.018, ring, "tri");
-    }
-    addTone(bus.low, finale, hold, () => prog.root / 4, 0.24, ring, "soft");
-    addTone(bus.low, finale, 0.22, (t) => 45 + 90 * Math.exp(-t * 30), 0.45, envDecay(16));
-  }
-  for (let b = 0; b < bars; b++) {
-    const t0 = b * bar;
-    if (t0 >= Math.min(totalSec, finale)) break;
-    const [off, qual] = prog.chords[b % prog.chords.length];
-    const rootHz = semi(prog.root, off);
-    const tones = chordTones(rootHz, qual);
-    const eBar = energyAt(t0 + bar / 2);
-    const muted = (t) => t >= finale || cueAt(t) === "stop";
-    const gate = (env) => (t, d) => (muted(t0 + t) ? 0 : env(t, d));
-    const padEnv = gate((t, d) => clamp(t / 0.25, 0, 1) * clamp((d - t) / 0.2, 0, 1) * clamp((finale - t0 - t) / 0.12, 0, 1));
-    for (const f of tones) {
-      addTone(bus.padL, t0, bar + 0.05, () => (f / 2) * 0.9985, 0.035 + 0.02 * eBar, padEnv, "soft");
-      addTone(bus.padR, t0, bar + 0.05, () => (f / 2) * 1.0015, 0.035 + 0.02 * eBar, padEnv, "soft");
-    }
-    if (epic) addTone(bus.low, t0, bar + 0.05, () => rootHz / 4, 0.07 + 0.05 * eBar, padEnv, "soft");
-    for (let q = 0; q < 8; q++) {
-      const tb = t0 + q * (beat / 2);
-      const eNow = energyAt(tb);
-      if (muted(tb)) continue;
-      if (eNow > 0.25 && (q % 4 === 0 || (eNow > 0.75 && q % 2 === 0))) addTone(bus.low, tb, beat * 0.9, () => rootHz / 4, 0.2, envAD(0.005, 5), "soft");
-      if (eNow > 0.35 && q % 4 === 0) addTone(bus.low, tb, 0.22, (t) => 45 + 90 * Math.exp(-t * 30), 0.5, envDecay(16));
-      if (eNow > 0.7 && q % 4 === 2) {
-        addNoise(bus.perc, tb, 0.18, 0.16, envDecay(24), rng, "white");
-        addTone(bus.perc, tb, 0.12, () => 190, 0.1, envDecay(26));
-      }
-      if (eNow > 0.5) addNoise(bus.perc, tb, 0.05, 0.05, envDecay(85), rng, "high");
-      if (eNow > 0.55 && !epic) {
-        const f = tones[(q + b) % 3] * (q % 4 === 3 ? 2 : 1);
-        addTone(q % 2 === 0 ? bus.padL : bus.padR, tb, beat * 0.45, () => f, (0.03 + 0.02 * eNow) * 1.25, envAD(0.004, 9), "tri");
-      }
-    }
-    if (epic) {
-      // Trailer writing: a sixteenth-note ostinato that swaps sides, and taiko on 1, the "and"
-      // of 2 and 3, with a pickup into the next bar once the energy is up.
-      for (let s = 0; s < 16; s++) {
-        const ts = t0 + s * (beat / 4);
-        const eNow = energyAt(ts);
-        if (muted(ts) || eNow < 0.3) continue;
-        const f = tones[[0, 0, 2, 0, 1, 0, 2, 0][s % 8]];
-        addTone(s % 2 === 0 ? bus.padL : bus.padR, ts, beat * 0.22, () => f, (0.03 + 0.03 * eNow) * (s % 4 === 0 ? 1.3 : 1), envAD(0.003, 16), "saw");
-        if (s === 0 || s === 6 || s === 8 || (eNow > 0.7 && (s === 13 || s === 14))) {
-          addTone(bus.low, ts, 0.5, (t) => 52 + 70 * Math.exp(-t * 22), 0.55 * (0.6 + 0.4 * eNow), envDecay(7), "soft");
-          addNoise(bus.perc, ts, 0.25, 0.1, envDecay(14), rng, "low");
-        }
-      }
-    }
-  }
-}
+// The synthesis primitives, the score moods and the sound-effect bank live in sound_kit.mjs.
+export { MUSIC_MOODS as SCORE_MOODS, MUSIC_MOODS, MOOD_GUIDE, MOOD_ALIASES, SFX_CUES, SFX_GUIDE, addSfx, suggestMood, resolveMood } from "./sound_kit.mjs";
 
 /** Decode any audio file to mono float32 @ 44.1 kHz via ffmpeg. */
 function decodeAudioFile(file) {
   const out = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(SR), "pipe:1"], { maxBuffer: 1024 * 1024 * 512 });
   return new Float32Array(out.buffer, out.byteOffset, Math.floor(out.length / 4));
+}
+
+/** Decode any audio file to stereo float32 @ 44.1 kHz via ffmpeg. */
+function decodeAudioFileStereo(file) {
+  const out = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "f32le", "-ac", "2", "-ar", String(SR), "pipe:1"], { maxBuffer: 1024 * 1024 * 1024 });
+  const all = new Float32Array(out.buffer.slice(out.byteOffset, out.byteOffset + (out.length - (out.length % 8))));
+  const frames = all.length >> 1;
+  const left = new Float32Array(frames);
+  const right = new Float32Array(frames);
+  for (let i = 0; i < frames; i++) {
+    left[i] = all[2 * i];
+    right[i] = all[2 * i + 1];
+  }
+  return { left, right };
 }
 
 /**
@@ -1745,8 +1500,42 @@ export function buildSoundtrack(spec, timeline, opts = {}) {
   const voiceR = mk();
   const audio = spec.audio || {};
   const rng = makeRng(hash01(spec.slug || spec.titleEn || "episode") + 0.1234);
-  const mood = String(audio.mood || spec.tone || "comedy").toLowerCase();
   const shots = spec.shots || [];
+  const dialogue = collectDialogue(spec, timeline);
+  const report = opts.report && typeof opts.report === "object" ? opts.report : null;
+
+  // Score mood: audio.mood names one (or an alias such as "happy", "heist", "8bit"); "auto", or
+  // a word the kit does not know, picks one from the story's own words and feelings with the
+  // tone as a prior. A shot's music.mood switches the score from that shot on (the director
+  // writes it from a scene's MOOD: line), and with "auto" a scene whose words clearly point
+  // somewhere else gets its own mood too.
+  const asked = String(audio.mood || "").toLowerCase().trim();
+  const storyWords = (list) => list.map((d) => ({ text: `${d.zh} ${d.en} ${d.text}`, emotion: d.emotion }));
+  const beatWords = (list) => list.flatMap((sh) => [sh.beat, sh.action, sh.actionEn, sh.noteEn, sh.title].filter((x) => typeof x === "string"));
+  let mood = resolveMood(asked) || (asked === "" ? resolveMood(spec.tone) : "");
+  const autoMood = !mood;
+  if (autoMood) {
+    const words = [spec.titleEn, spec.titleZh, spec.title, spec.logline, spec.hook, ...storyWords(dialogue), ...beatWords(shots)].filter(Boolean);
+    mood = suggestMood(words, spec.tone || "comedy").mood;
+  }
+  const shotMood = shots.map(() => mood);
+  if (autoMood && asked === "auto" && audio.sceneMoods !== false) {
+    const sceneIds = [...new Set(shots.map((sh) => sh.scene).filter((x) => x !== undefined))];
+    for (const id of sceneIds) {
+      const idx = shots.map((sh, i) => (sh.scene === id ? i : -1)).filter((i) => i >= 0);
+      const words = [...storyWords(dialogue.filter((d) => idx.includes(d.shot))), ...beatWords(idx.map((i) => shots[i]))];
+      const pick = suggestMood(words, mood);
+      const top = pick.scores[pick.mood] || 0;
+      if (pick.mood !== mood && top >= 3 && top >= (pick.scores[mood] || 0) + 2) for (const i of idx) shotMood[i] = pick.mood;
+    }
+  }
+  let carried = mood;
+  shots.forEach((sh, i) => {
+    const m = sh && sh.music && resolveMood(sh.music.mood);
+    if (m) carried = m;
+    else if (sh && sh.music && sh.music.mood === "") carried = mood;
+    if (m || carried !== mood) shotMood[i] = carried;
+  });
 
   // Energy curve: explicit per-shot music.energy, else derived from story position.
   const energyPoints = timeline.shots.map((e, i) => {
@@ -1767,11 +1556,71 @@ export function buildSoundtrack(spec, timeline, opts = {}) {
     return p ? p.cue : "";
   };
 
+  // Spoken-line windows: the score's lead melody rests inside them and the bed ducks under them.
+  const speechWin = dialogue.map((d) => [d.start - 0.2, d.end + 0.35]);
+  const speakingAt = (t) => speechWin.some(([a, b]) => t >= a && t < b);
+
+  // The score, one segment per run of shots with the same mood, crossfaded where it changes.
+  const segments = [];
+  timeline.shots.forEach((e, i) => {
+    const m = shotMood[i] || mood;
+    const last = segments[segments.length - 1];
+    if (last && last.mood === m) last.end = e.end;
+    else segments.push({ mood: m, start: e.start, end: e.end });
+  });
+  if (!segments.length) segments.push({ mood, start: 0, end: totalSec });
+  segments[segments.length - 1].end = totalSec;
   if (audio.score !== false && !audio.music) {
-    const prog = PROGRESSIONS[mood] || PROGRESSIONS.comedy;
-    if (audio.bpm) prog.bpmOverride = Number(audio.bpm);
-    addMusic(bus, totalSec, energyAt, cueAt, mood, rng);
-    delete prog.bpmOverride;
+    const XF = 0.45;
+    segments.forEach((seg, k) => {
+      const lastSeg = k === segments.length - 1;
+      const from = Math.max(0, seg.start - (k ? XF / 2 : 0));
+      const to = lastSeg ? totalSec : seg.end + XF / 2;
+      const dur = to - from;
+      const len = Math.ceil(dur * SR) + 1;
+      const local = { padL: new Float32Array(len), padR: new Float32Array(len), low: new Float32Array(len), perc: new Float32Array(len) };
+      addMusic(local, dur, (t) => energyAt(t + from), (t) => cueAt(t + from), seg.mood, rng, { bpm: audio.bpm ? Number(audio.bpm) : undefined, speakingAt: (t) => speakingAt(t + from), finale: lastSeg });
+      const s0 = Math.floor(from * SR);
+      const fadeIn = k ? Math.floor(XF * SR) : 0;
+      const fadeOut = lastSeg ? 0 : Math.floor(XF * SR);
+      for (const key of Object.keys(local)) {
+        const src = local[key];
+        const dst = bus[key];
+        for (let i = 0; i < len && s0 + i < n; i++) {
+          let g = 1;
+          if (i < fadeIn) g = Math.sin((Math.PI / 2) * (i / fadeIn));
+          if (fadeOut && i > len - fadeOut) g *= Math.sin((Math.PI / 2) * ((len - i) / fadeOut));
+          dst[s0 + i] += src[i] * g;
+        }
+      }
+    });
+  }
+
+  // A music file (audio.music, a licensed track) is levelled to the score's loudness, looped to
+  // the length of the episode and goes through the same ducking as the score.
+  if (audio.music && opts.mixMusicFile !== false) {
+    try {
+      const { left, right } = decodeAudioFileStereo(path.resolve(opts.baseDir || process.cwd(), audio.music));
+      if (left.length) {
+        const lufs = integratedLoudness(left, right, SR);
+        const level = (Number.isFinite(lufs) ? Math.pow(10, (-20 - lufs) / 20) : 0.3) * clamp(Number(audio.musicVolume ?? 1), 0, 4);
+        const fadeTail = Math.floor(SR * 1.2);
+        const end = Math.ceil(totalSec * SR);
+        for (let i = 0; i < end; i++) {
+          const j = i % left.length;
+          const tail = end - i < fadeTail ? (end - i) / fadeTail : 1;
+          bus.padL[i] += left[j] * level * tail;
+          bus.padR[i] += right[j] * level * tail;
+        }
+      }
+    } catch (err) {
+      console.warn(`WARN: could not decode music file ${audio.music}: ${err.message}`);
+    }
+  }
+  if (report) {
+    report.mood = mood;
+    report.moodSource = autoMood ? "auto" : "named";
+    report.segments = segments.map((g) => ({ mood: g.mood, start: Number(g.start.toFixed(2)), end: Number(g.end.toFixed(2)) }));
   }
 
   // Stereo SFX: each cue is rendered once in mono and then placed. pan -1 (left) .. 1 (right);
@@ -1836,19 +1685,19 @@ export function buildSoundtrack(spec, timeline, opts = {}) {
 
   // Dialogue: external voice-over files or character voice blips (each speaker sits slightly
   // to one side so two voices are easier to tell apart).
-  const dialogue = collectDialogue(spec, timeline);
   const cast = Array.isArray(spec.cast) ? spec.cast : [];
   const baseDir = opts.baseDir || process.cwd();
   const blip = new Float32Array(Math.ceil(SR * 0.25));
+  // Recorded lines (TTS or voice actors) are gathered apart and levelled together, so a quiet or a
+  // hot voice file lands at the same place in the mix.
+  let rec = null;
   for (const d of dialogue) {
     if (d.audio) {
       try {
         const pcm = decodeAudioFile(path.resolve(baseDir, d.audio));
         const s0 = Math.floor(d.start * SR);
-        for (let i = 0; i < pcm.length && s0 + i < n; i++) {
-          voiceL[s0 + i] += pcm[i];
-          voiceR[s0 + i] += pcm[i];
-        }
+        rec = rec || new Float32Array(n);
+        for (let i = 0; i < pcm.length && s0 + i < n; i++) rec[s0 + i] += pcm[i];
         continue;
       } catch (err) {
         console.warn(`WARN: could not decode voice file ${d.audio}: ${err.message}`);
@@ -1889,34 +1738,100 @@ export function buildSoundtrack(spec, timeline, opts = {}) {
     }
   }
 
-  // Mix with ducking under dialogue (about 6 dB under voice blips, 10 dB under a recorded
-  // voice, which has to stay clear); keep a reverb send beside the dry mix.
+  if (rec) {
+    const lufs = integratedLoudness(rec, rec, SR);
+    const k = Number.isFinite(lufs) ? clamp(Math.pow(10, (VOICE_REF_LUFS - lufs) / 20), 0.05, 20) : 1;
+    for (let i = 0; i < n; i++) {
+      voiceL[i] += rec[i] * k;
+      voiceR[i] += rec[i] * k;
+    }
+  }
+
+  // Voice-first mix. The bed (score or music file) sits low to begin with and ducks further
+  // while anyone speaks: audio.duckDb (default 14 dB) under a recorded voice and about two thirds
+  // of that under voice blips, with a 20 ms attack and a 300 ms release so it moves out of the way
+  // before the first word and comes back gently. Sound effects dip a little under speech too.
+  // A reverb send sits beside the dry mix.
+  const len = Math.ceil(totalSec * SR);
   const duck = new Uint8Array(n);
   for (const d of dialogue) {
-    const a = Math.floor((d.start - 0.15) * SR);
-    const b = Math.floor((d.end + 0.2) * SR);
+    const a = Math.floor((d.start - 0.2) * SR);
+    const b = Math.floor((d.end + 0.35) * SR);
     const depth = d.audio ? 2 : 1;
     for (let i = Math.max(0, a); i < Math.min(n, b); i++) if (duck[i] < depth) duck[i] = depth;
   }
-  const len = Math.ceil(totalSec * SR);
-  const musicGain = Number(audio.scoreVolume ?? 0.75);
+  const voiceGain = clamp(Number(audio.voiceGain ?? 1), 0, 3);
+  // The bed's level is set against the voice: audio.musicGapLu is how far the music sits under
+  // the voice between lines (default 8 LU with recorded voice, 4 LU under voice blips, which are
+  // part of the cartoon sound). audio.scoreVolume, when given, sets a fixed level instead.
+  const musicGap = clamp(Number(audio.musicGapLu ?? (rec ? 8 : 4)), 0, 30);
+  let musicGain = 0.6;
+  if (audio.scoreVolume !== undefined) musicGain = clamp(Number(audio.scoreVolume), 0, 2);
+  else if (dialogue.length) {
+    const bedL = new Float32Array(len);
+    const bedR = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      bedL[i] = bus.padL[i] + bus.low[i] + bus.perc[i];
+      bedR[i] = bus.padR[i] + bus.low[i] + bus.perc[i];
+    }
+    const vScaled = voiceGain > 0 ? integratedLoudness(voiceL.subarray(0, len), voiceR.subarray(0, len), SR) + 20 * Math.log10(voiceGain) : NaN;
+    const bed = integratedLoudness(bedL, bedR, SR);
+    if (Number.isFinite(vScaled) && Number.isFinite(bed)) musicGain = clamp(Math.pow(10, (vScaled - musicGap - bed) / 20), 0.03, 1.5);
+  }
+  // Extra dip while someone speaks: audio.duckDb (default 9 dB) under a recorded voice, about half
+  // of it under voice blips (short syllables would make a deep dip pump).
+  const duckDb = clamp(Number(audio.duckDb ?? 9), 0, 40);
+  const duckVoice = Math.pow(10, -duckDb / 20);
+  const duckBlip = Math.pow(10, (-duckDb * 0.5) / 20);
+  const sfxUnderSpeech = clamp(Number(audio.sfxDuck ?? 0.65), 0, 1);
+  const attack = 1 - Math.exp(-1 / (0.02 * SR));
+  const release = 1 - Math.exp(-1 / (0.3 * SR));
   const wet = 0.3 * clamp(Number(audio.reverb ?? 1), 0, 2);
   const dryL = bus.padL;
   const dryR = bus.padR;
   const sendL = bus.low;
   const sendR = bus.perc;
+  // Loudness of the voice and of the ducked bed, measured apart, for the report.
+  const measure = report ? { vL: new Float32Array(len), vR: new Float32Array(len), bL: new Float32Array(len), bR: new Float32Array(len) } : null;
   let g = 1;
+  let gf = 1;
   for (let i = 0; i < n; i++) {
-    g += ((duck[i] === 2 ? 0.32 : duck[i] ? 0.5 : 1) - g) * 0.0008;
+    const want = duck[i] === 2 ? duckVoice : duck[i] ? duckBlip : 1;
+    g += (want - g) * (want < g ? attack : release);
+    gf += ((duck[i] ? sfxUnderSpeech : 1) - gf) * (duck[i] ? attack : release);
     const mg = musicGain * g;
     const padL = bus.padL[i];
     const padR = bus.padR[i];
     const low = bus.low[i];
     const perc = bus.perc[i];
-    dryL[i] = (padL + low + perc) * mg + fxL[i] * 0.9 + voiceL[i] * 0.85;
-    dryR[i] = (padR + low + perc) * mg + fxR[i] * 0.9 + voiceR[i] * 0.85;
-    sendL[i] = (padL * 0.55 + perc * 0.4) * mg + fxL[i] * 0.32 + voiceL[i] * 0.06;
-    sendR[i] = (padR * 0.55 + perc * 0.4) * mg + fxR[i] * 0.32 + voiceR[i] * 0.06;
+    const vL = voiceL[i] * voiceGain;
+    const vR = voiceR[i] * voiceGain;
+    if (measure && i < len) {
+      measure.vL[i] = vL;
+      measure.vR[i] = vR;
+      measure.bL[i] = (padL + low + perc) * mg;
+      measure.bR[i] = (padR + low + perc) * mg;
+    }
+    dryL[i] = (padL + low + perc) * mg + fxL[i] * 0.9 * gf + vL;
+    dryR[i] = (padR + low + perc) * mg + fxR[i] * 0.9 * gf + vR;
+    sendL[i] = (padL * 0.55 + perc * 0.4) * mg + fxL[i] * 0.32 * gf + vL * 0.06;
+    sendR[i] = (padR * 0.55 + perc * 0.4) * mg + fxR[i] * 0.32 * gf + vR * 0.06;
+  }
+  if (measure) {
+    const voice = integratedLoudness(measure.vL, measure.vR, SR);
+    const bed = integratedLoudness(measure.bL, measure.bR, SR);
+    // Bed loudness while someone is speaking: what the voice actually has to sit over.
+    const under = { L: [], R: [] };
+    for (let i = 0; i < len; i++) if (duck[i]) {
+      under.L.push(measure.bL[i]);
+      under.R.push(measure.bR[i]);
+    }
+    const bedUnder = under.L.length > SR * 0.5 ? integratedLoudness(Float32Array.from(under.L), Float32Array.from(under.R), SR) : NaN;
+    report.voiceLufs = Number.isFinite(voice) ? Number(voice.toFixed(1)) : null;
+    report.bedLufs = Number.isFinite(bed) ? Number(bed.toFixed(1)) : null;
+    report.bedUnderVoiceLufs = Number.isFinite(bedUnder) ? Number(bedUnder.toFixed(1)) : null;
+    report.voiceOverBedLu = Number.isFinite(voice) && Number.isFinite(bedUnder) ? Number((voice - bedUnder).toFixed(1)) : null;
+    report.mix = { musicGain: Number(musicGain.toFixed(3)), musicGapLu: musicGap, voiceGain, duckDb };
   }
   if (wet > 0) {
     reverbInPlace(sendL, 0);

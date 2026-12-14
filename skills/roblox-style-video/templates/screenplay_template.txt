@@ -2,6 +2,9 @@
 TITLE: 地铁最后一个座位 / The Last Subway Seat
 TONE: comedy  TARGET: 80  HOOK: cold_open  QUALITY: standard
 HOOKTEXT: 最后一个座位，谁能抢到？ / One seat left. Who gets it?
+# Music from the story: a mood (comedy, sneaky, sad, triumph, lofi, upbeat, chiptune ... see references/music-and-sound.md)
+# or "auto". A MUSIC: line inside a scene switches the score from that scene on.
+MUSIC: comedy
 # Optional: finish, platforms (caption-safe area) and posting text for the publish kit (tags without the # sign)
 STYLE: cinematic  PLATFORM: douyin, xiaohongshu
 LOGLINE: 早高峰，两个人抢最后一个座位 / Rush hour: two commuters, one last seat
@@ -19,7 +22,7 @@ noob: 嗯。 / Mm. (deadpan)
 mo: 你可别想跟我抢，我站了四十分钟了！ / Don't even think about it, I've been standing for forty minutes! (angry)
 [standoff mo noob]
 [action mo run -> empty_seat]
-[gag mo faceplant]
+[gag mo faceplant sfx=bonk]
 [reveal noob sit smirk]
 noob: 太慢了。 / Too slow. (smug)
 [reaction mo tears]
