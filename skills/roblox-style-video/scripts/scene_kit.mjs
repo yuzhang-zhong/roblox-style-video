@@ -699,9 +699,20 @@ export function describeAsset(def, library = {}, lang = "en") {
 }
 
 /** Custom colours / accessories / held items of a cast member, for prompts. */
+function outfitPalette(cast = {}) {
+  const vis = cast.visualDNA && typeof cast.visualDNA === "object" ? cast.visualDNA : {};
+  return normalizePalette({ ...(vis.customPalette || cast.customPalette || {}), ...(vis.colors || {}), ...(cast.colors || cast.palette || {}) }) || {};
+}
+
+/** True when a cast member's own colours replace the preset outfit colours. */
+export function hasCustomOutfitColours(cast = {}) {
+  const pal = outfitPalette(cast);
+  return ["top", "pants", "shoes", "hairColor", "skin"].some((k) => Array.isArray(pal[k]));
+}
+
 export function describeOutfit(cast = {}, library = {}, lang = "en") {
   const vis = cast.visualDNA && typeof cast.visualDNA === "object" ? cast.visualDNA : {};
-  const pal = normalizePalette({ ...(vis.customPalette || cast.customPalette || {}), ...(vis.colors || {}), ...(cast.colors || cast.palette || {}) }) || {};
+  const pal = outfitPalette(cast);
   const zh = lang === "zh";
   const bits = [];
   const label = { top: zh ? "上衣" : "shirt", pants: zh ? "裤子" : "pants", shoes: zh ? "鞋" : "shoes", skin: zh ? "肤色/头部" : "skin", hairColor: zh ? "头发" : "hair" };
@@ -721,7 +732,7 @@ export function describeOutfit(cast = {}, library = {}, lang = "en") {
     for (const h of list) bits.push(zh ? `手持${describeAsset(h, library, "zh")}` : `holding ${describeAsset(h, library, "en")}`);
   }
   if (!bits.length) return "";
-  return zh ? `自定义造型（覆盖上面的预设配色与配饰）：${bits.join("，")}` : `Custom look (overrides the preset colours and accessories above): ${bits.join(", ")}`;
+  return zh ? `造型：${bits.join("，")}` : `Look: ${bits.join(", ")}`;
 }
 
 /** The custom set (and its dressing) of a shot, for prompts. */
@@ -740,7 +751,8 @@ export function describeSet(spec = {}, backdropName = "", lang = "en") {
     const f = typeof def.floor === "object" && !Array.isArray(def.floor) ? def.floor : floorStyleName(def.floor) ? { style: floorStyleName(def.floor) } : { colors: [def.floor] };
     const style = f.style ? String(floorStyleName(f.style) || f.style).replace(/_/g, " ") : "";
     const col = Array.isArray(f.colors) && f.colors.length ? colorName(f.colors[0], lang) : "";
-    bits.push(zh ? `${col}${style ? `（${style}）` : ""}地面` : `${[col, style].filter(Boolean).join(" ")} floor`);
+    const colEn = col && style.toLowerCase().includes(String(col).toLowerCase()) ? "" : col;
+    bits.push(zh ? `${col}${style ? `（${style}）` : ""}地面` : `${[colEn, style].filter(Boolean).join(" ")} floor`);
   }
   const parts = (Array.isArray(def.parts) ? def.parts : []).slice(0, 6).map((p) => describeAsset(p.asset ? lib[p.asset] || p.asset : p, lib, lang));
   if (parts.length) bits.push(zh ? `布景：${parts.join("、")}` : `set dressing: ${parts.join(", ")}`);

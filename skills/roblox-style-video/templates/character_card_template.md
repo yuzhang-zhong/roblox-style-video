@@ -13,9 +13,9 @@
 
 | Body Part / 部位 | Locked Rule / 强制几何与材质描述 |
 | --- | --- |
-| Head / 头部 | Smooth cylindrical block with soft rounded top bevel, studless top surface |
+| Head / 头部 | Smooth cylindrical block with soft rounded top bevel and a smooth top surface |
 | Face / 面部 | Flat 2D screen-printed decal face, glossy ink eyes, painted mouth, no 3D human nose |
-| Hands / 手部 | Fingerless and clawless solid 1x2x1 beveled rectangular block hands (zero human fingers, zero Lego C-claws) |
+| Hands / 手部 | Solid 1x2x1 beveled rectangular block hands with flat smooth faces |
 | Torso & Limbs / 躯干四肢 | Trapezoidal/rectangular beveled blocks, 2mm chamfered edges, rigid hinge pivots |
 | Surface Shader / 材质光泽 | `<Matte ABS plastic / Glossy blind-box vinyl / Soft subsurface clay-plastic>` |
 | Color Palette / 配色方案 | Primary `<#HEX>`, Secondary `<#HEX>`, Accent `<#HEX>`, Head tone `<#HEX>` |

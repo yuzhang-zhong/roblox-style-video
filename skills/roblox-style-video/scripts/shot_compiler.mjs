@@ -11,7 +11,7 @@ import path from "node:path";
 import { buildAvatarSpec, buildCastSpec } from "./avatar_spec.mjs";
 import { CAMERA_MOVES, TRANSITIONS, describeCamera, isCinematicCamera } from "./cinema_rig.mjs";
 import { buildEditTimeline, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
-import { describeAsset, describeOutfit, describeSet, isAssetPlacement } from "./scene_kit.mjs";
+import { describeAsset, describeOutfit, describeSet, hasCustomOutfitColours, isAssetPlacement } from "./scene_kit.mjs";
 import { EXTRA_FACE_IDS, FACE_LIBRARY } from "./face_library.mjs";
 
 export const ACTING_ANCHORS = {
@@ -66,15 +66,15 @@ function normalizePromptProfile(value) {
 function compactWorldTailEn(rig, envEn) {
   const rigCore =
     rig === "r15"
-      ? "R15 segmented blocky rig (hinged elbows/knees, no noodle bend)"
-      : "Canonical Roblox 2x2x1 torso, 1x2x1 unsegmented block limbs, Motor6D hinges";
-  return `${rigCore}, 1:1 studless barrel head, flat 2D decal face, fingerless clawless 1x2x1 block hands, smooth studless parts, unbranded triangle emblem only. ${envEn || "SmoothPlastic/Wood/Concrete studio surfaces, no Lego studs."}`;
+      ? "Roblox-style R15 blocky figure: 2x2x1 torso, block limbs that bend only at crisp elbow and knee hinges"
+      : "Roblox-style blocky figure: wide 2x2x1 torso, 1x2x1 block arms and legs set flush, rigid hinge joints at shoulders and hips";
+  return `${rigCore}, smooth 1:1 rounded barrel head with a flat printed 2D face, solid rectangular block hands, glossy plastic with crisp beveled edges, a simple triangle emblem wherever a logo would go. ${envEn || "Smooth plastic, wood and concrete studio surfaces."}`;
 }
 
 function compactWorldTailZh(rig, envZh) {
   const rigCore =
-    rig === "r15" ? "R15分段方块骨架（肘膝机械铰链，无面条弯曲）" : "标准Roblox 2x2x1躯干+1x2x1方块四肢，Motor6D铰链";
-  return `${rigCore}，1:1无钉桶形头，纯平2D贴图脸，无指无爪1x2x1方块手，表面无乐高凸点，仅无品牌三角徽标。${envZh || "SmoothPlastic/木板/混凝土表面，无乐高凸点。"}`;
+    rig === "r15" ? "Roblox风格R15方块小人：2x2x1躯干，四肢只在肘膝处干脆折角" : "Roblox风格方块小人：2x2x1宽扁躯干，1x2x1方块四肢并拢齐平，肩髋刚性转轴";
+  return `${rigCore}，1:1光滑圆角桶形头配纯平2D印刷五官，实心方块手，光面塑料、锐利倒角，需要标志处用简洁三角徽标。${envZh || "光滑塑料、木板与混凝土表面。"}`;
 }
 
 /**
@@ -154,8 +154,8 @@ export const TEMPLATES = {
     titleEn: "Monday 8 AM Alarm Meltdown",
     defaultRig: "chibi-blocky",
     defaultMaterial: "glossy-vinyl",
-    subjectEn: "a 2.4-head chibi blocky Roblox-style figure with a smooth studless cream 1:1 barrel head, flat 2D screen-printed face decal, fingerless and clawless solid 1x2x1 rectangular block hands, and a pastel matcha hoodie",
-    subjectZh: "2.4头身SmoothPlastic材质Roblox方块小人（平滑无颗粒1:1桶状圆柱头、纯平2D丝网印刷五官贴图、1x2x1实心平头倒角方柱手、穿抹茶绿倒角方柱卫衣）",
+    subjectEn: "a 2.4-head chibi blocky Roblox-style figure with a smooth cream 1:1 barrel head, flat 2D screen-printed face decal, solid 1x2x1 rectangular block hands, and a pastel matcha hoodie",
+    subjectZh: "2.4头身SmoothPlastic材质Roblox方块小人（平滑1:1桶状圆柱头、纯平2D丝网印刷五官贴图、1x2x1实心平头倒角方柱手、穿抹茶绿倒角方柱卫衣）",
     shots: [
       {
         role: "Hook / 黄金前3秒",
@@ -212,7 +212,7 @@ export const TEMPLATES = {
     titleEn: "Fashion UGC vs Classic Noob Bestie Contrast",
     defaultRig: "r15",
     defaultMaterial: "matte-abs",
-    subjectEn: "two contrasting Roblox-style blocky figures: on the left, a glossy Y2K streetwear blocky avatar with star sunglasses and purple backpack; on the right, a classic yellow-head blue-torso R6 Noob, both with fingerless and clawless solid 1x2x1 rectangular block hands",
+    subjectEn: "two contrasting Roblox-style blocky figures: on the left, a glossy Y2K streetwear blocky avatar with star sunglasses and purple backpack; on the right, a classic yellow-head blue-torso R6 Noob, both with solid 1x2x1 rectangular block hands",
     subjectZh: "同框反差双人Roblox方块小人：左侧为戴星星墨镜背紫色方盒包的Y2K潮牌方块小人，右侧为经典黄头蓝衣绿腿R6刚性新手小人（均为1x2x1实心平头方柱手与2D印刷五官）",
     shots: [
       {
@@ -270,7 +270,7 @@ export const TEMPLATES = {
     titleEn: "Pastel Sky Obby Parkour Storytime",
     defaultRig: "r6",
     defaultMaterial: "matte-abs",
-    subjectEn: "a classic R6 Roblox-style blocky speedrunner with a smooth yellow 1:1 barrel head, cyan blocky jersey with white triangle emblem, red Speed Coil around right 1x2x1 solid arm, and fingerless flat block hands",
+    subjectEn: "a classic R6 Roblox-style blocky speedrunner with a smooth yellow 1:1 barrel head, cyan blocky jersey with white triangle emblem, red Speed Coil around right 1x2x1 solid arm, and solid flat block hands",
     subjectZh: "经典R6刚性比例Roblox跑酷方块小人（平滑亮黄1:1桶状头、印白色三角徽章的青色运动方柱上衣、右臂缠绕红色Speed Coil加速弹簧、1x2x1实心平头方柱手）",
     shots: [
       {
@@ -328,7 +328,7 @@ export const TEMPLATES = {
     titleEn: "Cozy Miniature Croissant Café Tycoon",
     defaultRig: "chibi-blocky",
     defaultMaterial: "clay-soft",
-    subjectEn: "a 2.4-head chibi blocky bakery chef with a puffy white blocky chef hat, caramel apron, flat 2D happy face decal, and fingerless solid 1x2x1 rectangular block hands",
+    subjectEn: "a 2.4-head chibi blocky bakery chef with a puffy white blocky chef hat, caramel apron, flat 2D happy face decal, and solid 1x2x1 rectangular block hands",
     subjectZh: "2.4头身柔感塑料Roblox甜点师方块小人（戴圆角方块白厨师帽、焦糖棕围裙、纯平2D弯弯笑眼贴图、1x2x1实心平头方柱手）",
     shots: [
       {
@@ -386,7 +386,7 @@ export const TEMPLATES = {
     titleEn: "Runway Beat-Drop UGC Outfit Transition",
     defaultRig: "r15",
     defaultMaterial: "glossy-vinyl",
-    subjectEn: "an R15 Roblox-style blocky fashion avatar with a smooth 1:1 barrel head, flat 2D decal face, mechanical elbow/knee hinges, and fingerless solid 1x2x1 rectangular block hands on a glowing runway podium",
+    subjectEn: "an R15 Roblox-style blocky fashion avatar with a smooth 1:1 barrel head, flat 2D decal face, mechanical elbow/knee hinges, and solid 1x2x1 rectangular block hands on a glowing runway podium",
     subjectZh: "站在发光T台上的R15分段刚性Roblox穿搭方块小人（平滑1:1桶状头、纯平2D印刷五官、机械肘膝铰链、1x2x1实心平头方柱手）",
     shots: [
       {
@@ -444,7 +444,7 @@ export const TEMPLATES = {
     titleEn: "Burnt Pizza Deadpan R6 Ragdoll Slapstick",
     defaultRig: "r6",
     defaultMaterial: "glossy-vinyl",
-    subjectEn: "a classic R6 blocky bakery chef wearing a white toque hat and cream coat with fingerless solid 1x2x1 rectangular block hands in a checker-tile brick-oven kitchen",
+    subjectEn: "a classic R6 blocky bakery chef wearing a white toque hat and cream coat with solid 1x2x1 rectangular block hands in a checker-tile brick-oven kitchen",
     subjectZh: "棋盘格地砖砖炉厨房里头戴白色厨师高帽的R6刚性方块小人（1x2x1实心平头方柱手、纯平2D默认微笑贴图）",
     shots: [
       {
@@ -465,7 +465,7 @@ export const TEMPLATES = {
         actionZh: "全身保持绝对静止，厨房灯光骤暗仅剩一束冷白顶光直打在微笑桶状头上",
         faceEn: "exact same painted Default Smile :) staring forward",
         faceZh: "冷光阴影下一模一样的2D印刷微笑",
-        cameraEn: "Locked-off frontal close-up, zero camera motion",
+        cameraEn: "Locked-off frontal close-up, camera completely still",
         cameraZh: "正脸特写死死固定机位",
         hailuoTag: "[Static shot]",
         sfx: "拉电闸咔哒声 + 低音弦乐",
@@ -502,8 +502,8 @@ export const TEMPLATES = {
     titleEn: "Natural Disaster Survival: Tornado Tower",
     defaultRig: "r6",
     defaultMaterial: "smooth-plastic",
-    subjectEn: "an authentic R6 blocky Classic Guest-style avatar wearing a plain unbranded red baseball cap and black jacket with a white geometric triangle chest emblem and flush 1x2x1 blocky legs (zero brand logos)",
-    subjectZh: "头戴纯色无标红棒球帽、身穿黑底白色几何三角形胸章2x2x1夹克与并拢1x2x1方柱长裤的R6游客风小人（无任何品牌商标Logo）",
+    subjectEn: "an authentic R6 blocky Classic Guest-style avatar wearing a plain red baseball cap and black jacket with a white geometric triangle chest emblem and flush 1x2x1 blocky legs",
+    subjectZh: "头戴纯色无标红棒球帽、身穿黑底白色几何三角形胸章2x2x1夹克与并拢1x2x1方柱长裤的R6游客风小人",
     shots: [
       {
         role: "Hook / 黄金前3秒",
@@ -1006,7 +1006,7 @@ function expandTemplateBeats(baseShots, targetShotCount) {
       actionZh: "向前迈出一步干脆的R6方块步进入核心场景区，平头方手对准关键道具",
       faceEn: s1.faceEn,
       faceZh: s1.faceZh,
-      cameraEn: "Wide architectural establishing tracking shot across smooth studless surfaces",
+      cameraEn: "Wide architectural establishing tracking shot across smooth surfaces",
       cameraZh: "展现平整无凸粒场景与多部件道具的全景横移",
       hailuoTag: "[Pan left]",
       sfx: "环境氛围音切入",
@@ -1034,7 +1034,7 @@ function expandTemplateBeats(baseShots, targetShotCount) {
       actionZh: "全身死死静止两秒不动，仅周围光影在平滑桶状头表面流转",
       faceEn: "deadpan horizontal Chill (-_-) line eyes decal",
       faceZh: "极致反差的沉默死鱼眼(-_-)贴图",
-      cameraEn: "Locked-off frontal close-up, zero camera motion",
+      cameraEn: "Locked-off frontal close-up, camera completely still",
       cameraZh: "零运镜正脸特写定格",
       hailuoTag: "[Static shot]",
       sfx: "空气突然安静",
@@ -1063,58 +1063,77 @@ function composeActingDirectives(shot = {}) {
   const perf = shot.performance && typeof shot.performance === "object" ? shot.performance : {};
   const inter = shot.interaction && typeof shot.interaction === "object" ? shot.interaction : null;
 
+  // Natural sentences, no internal field labels or ids: video models read prose, not schema.
+  const nameOf = (id) => {
+    const raw = String(id || "");
+    const named = typeof shot.nameOf === "function" ? shot.nameOf(raw) : "";
+    return named || raw.replace(/[_-]+/g, " ");
+  };
+  const sentence = (t) => {
+    const v = String(t || "").trim();
+    return v ? (/[.!?。！？]$/.test(v) ? v : `${v}.`) : "";
+  };
+  const sentenceZh = (t) => {
+    const v = String(t || "").trim();
+    return v ? (/[。！？.!?]$/.test(v) ? v : `${v}。`) : "";
+  };
+
   const momentPartsEn = [];
   const momentPartsZh = [];
-  if (shot.beatIntent) momentPartsEn.push(`Beat intent: ${shot.beatIntent}`);
-  if (shot.beatIntentZh || shot.beatIntent) momentPartsZh.push(`表演动机：${shot.beatIntentZh || shot.beatIntent}`);
-  if (shot.audienceRead) momentPartsEn.push(`Instant audience read: ${shot.audienceRead}`);
-  if (shot.audienceReadZh || shot.audienceRead) momentPartsZh.push(`半秒观众读点：${shot.audienceReadZh || shot.audienceRead}`);
+  if (shot.beatIntent) momentPartsEn.push(sentence(shot.beatIntent));
+  if (shot.beatIntentZh || shot.beatIntent) momentPartsZh.push(sentenceZh(shot.beatIntentZh || shot.beatIntent));
+  if (shot.audienceRead && shot.audienceRead !== shot.beatIntent) momentPartsEn.push(sentence(shot.audienceRead));
+  const readZh = shot.audienceReadZh || shot.audienceRead;
+  if (readZh && readZh !== (shot.beatIntentZh || shot.beatIntent)) momentPartsZh.push(sentenceZh(readZh));
   if (anchor) {
-    momentPartsEn.push(`Acting anchor (${anchorKey}): ${anchor.en}`);
-    momentPartsZh.push(`表演参考（${anchorKey}）：${anchor.zh}`);
+    momentPartsEn.push(sentence(anchor.en));
+    momentPartsZh.push(sentenceZh(anchor.zh));
   }
 
   const attnPartsEn = [];
   const attnPartsZh = [];
   if (perf.gazeTarget) {
-    attnPartsEn.push(`pupils tracking "${perf.gazeTarget}"`);
-    attnPartsZh.push(`瞳孔明确追踪「${perf.gazeTarget}」`);
+    attnPartsEn.push(`gaze locked on ${nameOf(perf.gazeTarget)}`);
+    attnPartsZh.push(`视线盯着${nameOf(perf.gazeTarget)}`);
   }
   if (perf.reactionCause) {
-    attnPartsEn.push(`triggered by ${perf.reactionCause}`);
-    attnPartsZh.push(`前因触发：${perf.reactionCauseZh || perf.reactionCause}`);
+    attnPartsEn.push(`reacting to ${perf.reactionCause}`);
+    attnPartsZh.push(`因为${perf.reactionCauseZh || perf.reactionCause}`);
   }
   if (perf.eyebrows) {
-    attnPartsEn.push(`eyebrows: ${perf.eyebrows}`);
-    attnPartsZh.push(`眉型：${perf.eyebrows}`);
+    attnPartsEn.push(`brows ${String(perf.eyebrows).replace(/-/g, " ")}`);
+    attnPartsZh.push(`眉型${perf.eyebrows}`);
   }
   if (perf.bodyAttitude) {
-    attnPartsEn.push(`body attitude: ${perf.bodyAttitude}`);
-    attnPartsZh.push(`体态重心：${perf.bodyAttitude}`);
+    attnPartsEn.push(String(perf.bodyAttitude).replace(/-/g, " "));
+    attnPartsZh.push(`身体${perf.bodyAttitude}`);
   }
 
   let interactionEn = "";
   let interactionZh = "";
   if (inter && inter.propId) {
     const hand = inter.hand || "right";
-    const intent = inter.intent || "hold";
-    const contact = inter.contact || "flush-flat";
-    const vis = inter.visibility || "camera-facing";
-    interactionEn = `Hand-prop interaction: ${hand} fingerless solid 1x2x1 block hand executes "${intent}" on "${inter.propId}" (${contact} contact, ${vis} plane, never occluded by torso).`;
-    interactionZh = `手与道具关系：${hand}侧无指1x2x1实心平头方手对「${inter.propId}」执行「${intent}」（${contact}刚性接触，处于${vis}镜头可见面，严禁被身体遮挡）。`;
+    const intent = String(inter.intent || "hold").toLowerCase();
+    const verbEn = { hold: "holds", present: "presents", tap: "taps", slam: "slams down on", point: "points at", drop: "drops", receive: "receives" }[intent] || intent;
+    const verbZh = { hold: "拿着", present: "举起展示", tap: "轻点", slam: "猛拍", point: "指向", drop: "放下", receive: "接过" }[intent] || intent;
+    const handEn = hand === "both" ? "Both block hands" : `The ${hand} block hand`;
+    const handZh = hand === "both" ? "双手" : hand === "left" ? "左手" : "右手";
+    const prop = nameOf(inter.propId);
+    interactionEn = `${handEn} ${hand === "both" ? verbEn.replace(/s(\b| )/, "$1") : verbEn} the ${prop} in clear view of the camera.`;
+    interactionZh = `${handZh}方块手${verbZh}${prop}，正对镜头清楚可见。`;
   }
 
   const leadPrefixEn = [
-    momentPartsEn.length > 0 ? `${momentPartsEn.join(" | ")}.` : "",
-    attnPartsEn.length > 0 ? `Attention & gaze: ${attnPartsEn.join(", ")}.` : "",
+    momentPartsEn.join(" "),
+    attnPartsEn.length > 0 ? sentence(attnPartsEn.join(", ").replace(/^./, (c) => c.toUpperCase())) : "",
     interactionEn
   ]
     .filter(Boolean)
     .join(" ");
 
   const leadPrefixZh = [
-    momentPartsZh.length > 0 ? `${momentPartsZh.join("｜")}。` : "",
-    attnPartsZh.length > 0 ? `注意力与视线：${attnPartsZh.join("，")}。` : "",
+    momentPartsZh.join(""),
+    attnPartsZh.length > 0 ? `${attnPartsZh.join("，")}。` : "",
     interactionZh
   ]
     .filter(Boolean)
@@ -1131,23 +1150,23 @@ function formatEnginePrompt(shot, subjectEn, subjectZh, envEn, envZh, engine, as
 
   const rigTailEn =
     rig === "r15"
-      ? "Roblox R15 segmented blocky rig (2x2x1 torso, flush 1x2x1 rigid limb segments rotating strictly at mechanical 90-degree elbow/knee hinges, zero soft-body noodle bending, fingerless and clawless flat beveled block hands)"
-      : "Canonical Roblox 2x2x1 torso and flush 1x2x1 unsegmented solid rectangular limbs (Motor6D rigid shoulder/hip hinges only, zero soft-body deformation, fingerless and clawless flat beveled block hands)";
+      ? "Roblox-style R15 blocky rig (2x2x1 torso, flush 1x2x1 rigid limb segments that turn crisply at mechanical elbow and knee hinges, solid beveled rectangular block hands)"
+      : "Roblox-style 2x2x1 torso with flush 1x2x1 solid rectangular limbs (rigid Motor6D hinges at shoulders and hips, solid beveled rectangular block hands)";
   const rigTailZh =
     rig === "r15"
-      ? "Roblox R15分段刚性方块骨架（2x2x1躯干配并拢齐平1x2x1上下肢刚性方块，仅沿肘膝机械铰链折角转动、严禁面条弯曲，无指无爪平头方手）"
-      : "纯正Roblox 2x2x1长方体躯干配并拢齐平1x2x1无分段实心平头方块四肢（仅肩髋Motor6D刚性转轴、零软体形变、无人类五指与乐高C型爪）";
+      ? "Roblox风格R15分段方块骨架（2x2x1躯干配并拢齐平的1x2x1刚性上下肢，在肘膝机械铰链处干脆折角，实心倒角方块手）"
+      : "Roblox风格2x2x1长方体躯干配并拢齐平的1x2x1实心方块四肢（肩髋Motor6D刚性转轴，实心倒角方块手）";
 
   const worldTailEn = compact
     ? compactWorldTailEn(rig, envEn)
-    : `${rigTailEn}, 1:1 studless barrel-beveled cylindrical head with flat 2D screen-printed face decal, ${
-        envEn || "smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs) with detailed multi-part props"
-      }, unbranded geometric triangle emblems only.`;
+    : `${rigTailEn}, smooth 1:1 barrel-beveled cylindrical head with a flat 2D screen-printed face decal, ${
+        envEn || "smooth SmoothPlastic / WoodPlanks / Concrete surfaces with detailed multi-part props"
+      }, simple geometric triangle emblems wherever a logo would go.`;
   const worldTailZh = compact
     ? compactWorldTailZh(rig, envZh)
-    : `${rigTailZh}，1:1平滑无钉粒顶状圆角头像配纯平2D印刷五官贴图，${
-        envZh || "平整无圆粒凸起的Roblox SmoothPlastic/木板/混凝土地表面（严禁乐高地面凸点）与多部件精致道具"
-      }，无任何官方品牌商标。`;
+    : `${rigTailZh}，1:1光滑圆角桶形头配纯平2D印刷五官贴图，${
+        envZh || "平整光滑的SmoothPlastic/木板/混凝土地面与多部件精致道具"
+      }，需要标志处用简洁几何三角徽标。`;
 
   let i2vPromptEn = "";
   let i2vPromptZh = "";
@@ -1188,11 +1207,11 @@ function formatEnginePrompt(shot, subjectEn, subjectZh, envEn, envZh, engine, as
       break;
     case "sora":
       i2vPromptEn = compact
-        ? `Camera (${aspect}): ${shot.cameraEn}. ${actEn}Subject: ${subjectEn}. Single action: ${shot.actionEn}. Face: ${shot.faceEn}. Rigid Motor6D motion, no soft-body. ${worldTailEn}`
-        : `Camera (${aspect}, 35mm macro lens): ${shot.cameraEn}. ${actEn}Subject (${rig}): ${subjectEn}. Action: ${shot.actionEn} while maintaining ${shot.faceEn}. Physics: Strict rigid-body Motor6D hinge rotation, zero soft-body limb deformation, props welded flush to flat block hands. ${worldTailEn}`;
+        ? `Camera (${aspect}): ${shot.cameraEn}. ${actEn}Subject: ${subjectEn}. Single action: ${shot.actionEn}. Face: ${shot.faceEn}. Rigid Motor6D motion. ${worldTailEn}`
+        : `Camera (${aspect}, 35mm macro lens): ${shot.cameraEn}. ${actEn}Subject (${rig}): ${subjectEn}. Action: ${shot.actionEn} while maintaining ${shot.faceEn}. Physics: rigid Motor6D hinge rotation, props held flush against the flat block hands. ${worldTailEn}`;
       i2vPromptZh = compact
-        ? `机位（${aspect}）：${shot.cameraZh}。${actZh}主体：${subjectZh}。动作：${shot.actionZh}。表情：${shot.faceZh}。刚性Motor6D运动，无软体。${worldTailZh}`
-        : `机位与镜头（${aspect}，35mm微距镜头）：${shot.cameraZh}。${actZh}主体（${rig}）：${subjectZh}。单镜动作：${shot.actionZh}，保持${shot.faceZh}。物理约束：严格刚体铰链转动、零软体弯曲变形、道具刚性贴合平头方手。${worldTailZh}`;
+        ? `机位（${aspect}）：${shot.cameraZh}。${actZh}主体：${subjectZh}。动作：${shot.actionZh}。表情：${shot.faceZh}。刚性Motor6D运动。${worldTailZh}`
+        : `机位与镜头（${aspect}，35mm微距镜头）：${shot.cameraZh}。${actZh}主体（${rig}）：${subjectZh}。单镜动作：${shot.actionZh}，保持${shot.faceZh}。物理：刚体铰链转动，道具贴合平头方手。${worldTailZh}`;
       break;
     case "runway":
       i2vPromptEn = compact
@@ -1227,10 +1246,10 @@ function formatEnginePrompt(shot, subjectEn, subjectZh, envEn, envZh, engine, as
 
   const lastFramePromptEn = isLoopFinal
     ? shot1StartEn || firstFramePromptEn
-    : shot.endFrameEn || `${firstFramePromptEn} End-state: ${shot.actionEn} completed, holding a stable readable silhouette.`.trim();
+    : shot.endFrameEn || `${firstFramePromptEn.replace(/vertical keyframe( still)?\./, "vertical end keyframe.").replace(/, start of: /, ", end of: ").replace(/positioned at the start of the beat/, "at the end of the beat")} End-state: ${shot.actionEn} completed, holding a stable readable silhouette.`.trim();
   const lastFramePromptZh = isLoopFinal
     ? shot1StartZh || firstFramePromptZh
-    : shot.endFrameZh || `${firstFramePromptZh} 结束状态：${shot.actionZh}完成并保持稳定可读剪影。`.trim();
+    : shot.endFrameZh || `${firstFramePromptZh.replace(/首帧关键帧(静帧)?/, "尾帧关键帧").replace(/动作起始：|处于动作起始位/, "动作完成：")} 结束状态：${shot.actionZh}完成并保持稳定可读剪影。`.trim();
 
   return { firstFramePromptEn, firstFramePromptZh, i2vPromptEn, i2vPromptZh, lastFramePromptEn, lastFramePromptZh };
 }
@@ -1306,9 +1325,10 @@ function buildCastLocksFromSpec(castArray = [], defaultRig = "r6", defaultMateri
       archetype: built.archetype,
       visualDNA: built.visualDNA,
       performanceDNA: built.performanceDNA,
-      // Free colours / accessories / held assets are appended so engines draw the custom look.
-      shotAnchorEn: [c.customDescEn || built.shotAnchorEn, describeOutfit(c, assetLib, "en")].filter(Boolean).join(". "),
-      shotAnchorZh: [c.customDescZh || built.shotAnchorZh, describeOutfit(c, assetLib, "zh")].filter(Boolean).join("。"),
+      // Free colours / accessories / held assets are appended so engines draw the custom look;
+      // own colours replace the preset outfit wording so the prompt never names two outfits.
+      shotAnchorEn: [c.customDescEn || (hasCustomOutfitColours(c) ? built.shotAnchorLeanEn : built.shotAnchorEn), describeOutfit(c, assetLib, "en")].filter(Boolean).join(". "),
+      shotAnchorZh: [c.customDescZh || (hasCustomOutfitColours(c) ? built.shotAnchorLeanZh : built.shotAnchorZh), describeOutfit(c, assetLib, "zh")].filter(Boolean).join("。"),
       turnaroundPromptEn: built.turnaroundPromptEn,
       turnaroundPromptZh: built.turnaroundPromptZh
     };
@@ -1340,17 +1360,22 @@ export function compileStoryboard(rawOpts = {}) {
       ? buildCastLocksFromSpec(specData.cast, rig, material, specData.assets || {})
       : [];
     const castMap = new Map(castLocks.map((c) => [c.id, c]));
+    const targetLabels = new Map();
+    for (const t of Array.isArray(specData.stageTargets) ? specData.stageTargets : []) {
+      if (t && t.id) targetLabels.set(t.id, t.labelEn || t.label || t.nameEn || t.name || "");
+    }
+    const nameOfTarget = (id) => (castMap.get(id) && castMap.get(id).name) || targetLabels.get(id) || "";
 
     const defaultSubjEn =
       specData.subjectEn ||
       (castLocks.length > 0
         ? castLocks.map((c) => c.shotAnchorEn).join("; ")
-        : "an authentic Roblox R6/blocky figure with fingerless solid 1x2x1 block hands");
+        : "a Roblox-style R6 blocky figure with solid 1x2x1 block hands");
     const defaultSubjZh =
       specData.subjectZh ||
       (castLocks.length > 0
         ? castLocks.map((c) => c.shotAnchorZh).join("；")
-        : "标准Roblox R6/方块小人（无指无爪1x2x1实心平头方柱手）");
+        : "Roblox风格R6方块小人（1x2x1实心方块手）");
 
     let cursorSec = 0;
     const totalCustomSec = specData.shots.reduce((acc, s) => acc + (Number(s.durationSec) || 0), 0);
@@ -1411,6 +1436,7 @@ export function compileStoryboard(rawOpts = {}) {
           cameraEn: (cine && cine.en) || s.cameraEn || "Medium 9:16 framing, steady camera",
           cameraZh: (cine && cine.zh) || s.cameraZh || s.cameraEn || "竖屏中景稳定机位",
           hailuoTag: s.hailuoTag || (cine && cine.hailuoTag) || "[Static shot]",
+          nameOf: nameOfTarget,
           firstFrameEn: s.firstFrameEn,
           firstFrameZh: s.firstFrameZh,
           endFrameEn: s.endFrameEn,

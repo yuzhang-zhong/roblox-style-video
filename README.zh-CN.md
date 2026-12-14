@@ -9,7 +9,7 @@
 [![命令行需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#深入使用与脚本工具)
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[地铁场景对比](#subway-acting-comparison)** · [短片示例](#短片示例) · [安装 v1.13.0](#作为-agent-skill-安装调用) · [Skill 指南](skills/roblox-style-video/SKILL.md)
+**[地铁场景对比](#subway-acting-comparison)** · [短片示例](#短片示例) · [安装 v1.14.0](#作为-agent-skill-安装调用) · [Skill 指南](skills/roblox-style-video/SKILL.md)
 
 [English](README.md) · **简体中文** · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
@@ -67,10 +67,10 @@
 
 ## 作为 Agent Skill 安装调用
 
-固定安装 [v1.13.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.13.0)即可获得上面的导演引擎、可选的弹性动作、故事起伏提示、电影感成片、发布套件与表演工作流：
+固定安装 [v1.14.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.14.0)即可获得上面的导演引擎、可选的弹性动作、故事起伏提示、电影感成片、发布套件与表演工作流：
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.13.0
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.14.0
 ```
 
 也可以通过跨 Agent 的 Skills CLI 从默认分支安装（支持 Claude Code、GitHub Copilot、Codex、Cursor、Gemini CLI 与 Pi）：
@@ -79,7 +79,7 @@ gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.13.0
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
-如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.13.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
+如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.14.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
 
 装好后，可以直接这样向 Agent 提需求：
 

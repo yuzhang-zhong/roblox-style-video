@@ -64,8 +64,8 @@
     { "id": "empty_seat", "pos": [0.62, -0.32, -0.78], "descriptionEn": "last empty teal commuter seat on the right" },
     { "id": "center_strap", "pos": [0.0, 1.06, 0.04], "descriptionEn": "overhead amber subway strap handle" }
   ],
-  "environmentEn": "bright miniature subway carriage with smooth flat slate floor (zero raised circular Lego floor studs), teal commuter seat, steel-blue window band, and overhead amber strap handles",
-  "environmentZh": "明亮微缩地铁车厢，平整深灰无凸点地板（严禁乐高地面凸粒）、青绿色单人座位、冷蓝车窗带与琥珀色刚性吊环扶手",
+  "environmentEn": "bright miniature subway carriage with smooth flat slate floor, teal commuter seat, steel-blue window band, and overhead amber strap handles",
+  "environmentZh": "明亮微缩地铁车厢，平整光滑的深灰地板、青绿色单人座位、冷蓝车窗带与琥珀色刚性吊环扶手",
   "shots": [
     {
       "role": "Hook / 黄金前3秒",

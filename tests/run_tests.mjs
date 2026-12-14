@@ -51,7 +51,7 @@ test("avatar_spec locks canonical 2x2x1/1x2x1 stud geometry, solid block hands, 
   assert.equal(spec.rig, "chibi-blocky");
   assert.equal(spec.material, "glossy-vinyl");
   assert.match(spec.turnaroundPromptEn, /2x2x1 rectangular torso/);
-  assert.match(spec.turnaroundPromptEn, /fingerless and clawless solid beveled rectangular block hands/);
+  assert.match(spec.turnaroundPromptEn, /solid beveled rectangular block hands/);
   assert.match(spec.turnaroundPromptEn, /flat 2D screen-printed Roblox decal face/);
   assert.match(spec.negativePromptEn, /Lego C-shaped claw hands/);
   assert.match(spec.negativePromptEn, /Minecraft sharp voxel/);
@@ -261,11 +261,11 @@ test("v1.7.0 two-layer Character DNA, acting-priority compiler, and Gates 9-10 s
     engine: "kling"
   });
   const shot1Prompt = actingPlan.shots[0].i2vPromptEn;
-  const idxIntent = shot1Prompt.indexOf("Beat intent:");
-  const idxGaze = shot1Prompt.indexOf('pupils tracking "empty_seat"');
-  const idxInter = shot1Prompt.indexOf("Hand-prop interaction:");
+  const idxIntent = shot1Prompt.indexOf("Spotted the last empty teal seat");
+  const idxGaze = shot1Prompt.indexOf("Gaze locked on empty seat");
+  const idxInter = shot1Prompt.indexOf("The right block hand points at the empty seat");
   const idxAction = shot1Prompt.indexOf("Single action:");
-  const idxGeoTail = shot1Prompt.indexOf("Canonical Roblox 2x2x1");
+  const idxGeoTail = shot1Prompt.indexOf("Roblox-style blocky figure:");
   assert.ok(idxIntent >= 0 && idxGaze > idxIntent && idxInter > idxGaze && idxAction > idxInter && idxGeoTail > idxAction);
 
   const staticRole = inspectPrompt({
@@ -323,7 +323,7 @@ test("authentic Roblox face presets, likeness drift gates, and Studio Luau expor
 
   const smileSpec = buildAvatarSpec({ archetype: "classic-noob", face: "smile" });
   assert.match(smileSpec.locks.headAndFaceEn, /close-set narrow/i);
-  assert.match(smileSpec.locks.headAndFaceEn, /zero white anime dots/i);
+  assert.match(smileSpec.locks.headAndFaceEn, /solid black vertical pill eyes/i);
 
   const blobbyCheck = inspectPrompt({
     prompt: "Roblox R6 character with sausage hair and protruding slab pocket waving",
@@ -356,7 +356,7 @@ test("validate_skill CLI verifies repository files, versions, and manifests", ()
     cwd: ROOT,
     encoding: "utf8"
   });
-  assert.match(out, /roblox-style-video v1.13.0 package is valid/);
+  assert.match(out, /roblox-style-video v1.14.0 package is valid/);
 });
 
 // ---------------------------------------------------------------------------------------

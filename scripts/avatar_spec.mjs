@@ -104,8 +104,8 @@ export const ARCHETYPES = {
     primaryColor: "Pastel Pink #F4A2B8",
     secondaryColor: "Institutional white #F8F8F8",
     accentColor: "Cyan #00AAE4",
-    outfitEn: "oversized pastel-pink blocky sweater on a 2x2x1 torso, flush 1x2x1 milk-white blocky legs with zero thigh gap",
-    outfitZh: "蜜桃粉倒角方柱卫衣（2x2x1宽扁躯干）、并拢齐平的奶白色1x2x1方柱双腿（无分叉间隙）",
+    outfitEn: "oversized pastel-pink blocky sweater on a 2x2x1 torso, 1x2x1 milk-white blocky legs set flush together",
+    outfitZh: "蜜桃粉倒角方柱卫衣（2x2x1宽扁躯干）、并拢齐平的奶白色1x2x1方柱双腿",
     accessoriesEn: "3D UGC fluffy bob hair with side bangs, cream cat-ear headphones on head, sky-blue boxy backpack",
     accessoriesZh: "3D立体刘海波波头UGC发型、头戴奶油白猫耳大耳机、天蓝色方盒双肩包",
     faceEn: "flat 2D screen-printed Roblox decal face with glossy ink eyes, star highlights, blush ovals, and a tiny cat smile (:3)",
@@ -152,9 +152,9 @@ export const ARCHETYPES = {
     primaryColor: "Really black #111827",
     secondaryColor: "Black #1B2A35",
     accentColor: "Bright red #C4281C",
-    outfitEn: "black 2x2x1 street jacket with a clean white geometric triangle emblem on the chest and white cuffs (zero brand logos), flush black 1x2x1 rectangular blocky pants",
-    outfitZh: "纯黑2x2x1胸前印白色几何三角形徽章的夹克配白袖口（无任何品牌商标Logo）、纯黑并拢齐平1x2x1方柱长裤",
-    accessoriesEn: "plain bright red sport baseball cap with curved front brim (unbranded, no logo) on the pale white 1:1 barrel head",
+    outfitEn: "black 2x2x1 street jacket with a clean white geometric triangle emblem on the chest and white cuffs, flush black 1x2x1 rectangular blocky pants",
+    outfitZh: "纯黑2x2x1胸前印白色几何三角形徽章的夹克配白袖口、纯黑并拢齐平1x2x1方柱长裤",
+    accessoriesEn: "plain bright red sport baseball cap with curved front brim on the pale white 1:1 barrel head",
     accessoriesZh: "纯白1:1桶状圆角头上佩戴纯色无标亮红运动棒球帽",
     faceEn: "classic Roblox 2D Winning Grin (:D) decal with white top teeth bar",
     faceZh: "经典Roblox 2D露齿笑(:D)平面贴图"
@@ -184,7 +184,7 @@ export const ARCHETYPES = {
     primaryColor: "Really black #111827",
     secondaryColor: "Pastel blue #93C5FD",
     accentColor: "Alder / Electric Purple #A855F7",
-    outfitEn: "cropped charcoal-black glossy puffer jacket with purple star badge on a 2x2x1 torso (zero brand logos), washed-denim 1x2x1 blocky legs sitting flush side-by-side",
+    outfitEn: "cropped charcoal-black glossy puffer jacket with purple star badge on a 2x2x1 torso, washed-denim 1x2x1 blocky legs sitting flush side-by-side",
     outfitZh: "炭黑高光短款方块羽绒服配紫色星星胸章（2x2x1躯干，无品牌商标）、水洗牛仔蓝并拢齐平1x2x1方柱裤腿",
     accessoriesEn: "3D pastel-pink layered UGC hair with cat-ear beanie, silver star sunglasses, purple boxy backpack",
     accessoriesZh: "3D粉色层次感UGC长发配猫耳针织帽、银色五角星墨镜、电光紫方盒双肩包",
@@ -232,9 +232,9 @@ export const ARCHETYPES = {
     primaryColor: "Cyan #00AAE4",
     secondaryColor: "Hot pink #FF55A3",
     accentColor: "Bright red #EF4444 (Speed Coil)",
-    outfitEn: "sporty cyan 2x2x1 blocky jersey with a crisp white geometric triangle emblem on the chest (zero trademark logos), hot-pink 1x2x1 rectangular leg blocks sitting flush side-by-side",
+    outfitEn: "sporty cyan 2x2x1 blocky jersey with a crisp white geometric triangle emblem on the chest, hot-pink 1x2x1 rectangular leg blocks sitting flush side-by-side",
     outfitZh: "亮青色2x2x1运动方柱球衣（胸前印白色几何三角形徽章，无任何品牌商标Logo）、亮粉色并拢齐平1x2x1长方体双腿",
-    accessoriesEn: "plain bright-red sport visor cap (unbranded, no logo), glowing red Speed Coil wrapped around the right 1x2x1 solid rectangular arm block, twin white blocky jetpack",
+    accessoriesEn: "plain bright-red sport visor cap, glowing red Speed Coil wrapped around the right 1x2x1 solid rectangular arm block, twin white blocky jetpack",
     accessoriesZh: "头戴纯色无标红色运动遮阳帽、右侧1x2x1实心方柱手臂缠绕发光红色加速弹簧(Speed Coil)、背后白色双联方块喷气包",
     faceEn: "flat 2D screen-printed Roblox Winning/Energetic grin decal with determined wide eyes",
     faceZh: "纯平2D印刷专注大眼与活力露齿笑贴图（纯平面无3D深度）"
@@ -250,20 +250,20 @@ export const ARCHETYPES = {
     accentColor: "Lime #84CC16",
     outfitEn: "weathered brown 2x2x1 rectangular torso block with torn-hem flat decal, moss-green (#74A662) 1x2x1 solid rectangular arms held straight forward at 90-degree shoulder hinges, dark-slate 1x2x1 rectangular leg blocks flush side-by-side",
     outfitZh: "深棕2x2x1长方体破旧外衣躯干（平面破边贴图）、苔藓绿(#74A662) 1x2x1实心平头方柱双臂沿肩轴平举向前90度、深灰蓝1x2x1方柱双腿并拢齐平",
-    accessoriesEn: "untextured moss-green 1:1 barrel head with zero hair or hats (clean silhouette for crowd scenes)",
+    accessoriesEn: "bare untextured moss-green 1:1 barrel head (clean silhouette for crowd scenes)",
     accessoriesZh: "无帽无发的纯苔藓绿1:1桶状圆角头部（适合多人丧尸群同框不乱）",
     faceEn: "flat 2D screen-printed Roblox zombie drool/dazed decal with asymmetrical hollow ring eyes and wavy line mouth",
-    faceZh: "纯平2D印刷呆滞大小眼圆圈与波浪嘴贴图（无真实腐烂纹理或3D獠牙）"
+    faceZh: "纯平2D印刷呆滞大小眼圆圈与波浪嘴贴图"
   }
 };
 
 export const FACE_OVERRIDES = {
   smile: {
-    en: "authentic classic Roblox Smile 2D decal face (:)) with close-set narrow solid black vertical pill eyes sitting high near center (zero white anime dots, zero wide Lego dot spacing) and a deep narrow U-shaped black smile",
-    zh: "正宗经典Roblox Smile默认笑脸(:))纯平2D贴图（偏中靠拢的细长纯黑竖椭圆眼【无二次元白点、非乐高宽眼距圆点】与深U形经典微笑弧线）"
+    en: "authentic classic Roblox Smile 2D decal face (:)) with close-set narrow solid black vertical pill eyes sitting high near center and a deep narrow U-shaped black smile",
+    zh: "正宗经典Roblox Smile默认笑脸(:))纯平2D贴图（偏中靠拢的细长纯黑竖椭圆眼与深U形经典微笑弧线）"
   },
   chill: {
-    en: "authentic classic Roblox Chill (2009) 2D face decal with tiny close-set flat-top drooping half-circle black eyes (no eyebrows) and a thick filled tapered black crescent smile",
+    en: "authentic classic Roblox Chill (2009) 2D face decal with tiny close-set flat-top drooping half-circle black eyes and a thick filled tapered black crescent smile",
     zh: "正宗2009经典Roblox Chill淡定脸2D贴图（居中靠拢的平顶下垂半圆小黑眼、无眉，配中间饱满两端尖细的月牙实心黑笑嘴）"
   },
   man_face: {
@@ -346,23 +346,23 @@ export const COMPANIONS = {
     nameEn: "Blocky Neon Dragon Pet",
     nameZh: "浮空霓虹方块龙神宠",
     specEn:
-      "floating Roblox Adopt-Me-style blocky neon dragon companion built strictly from chamfered SmoothPlastic and emissive Neon primitives: pearl-white beveled boxy head and snout, flat 2D black dot eyes, stubby glowing cyan prism horns, four tiny clawless solid rectangular block paws, and twin flat beveled translucent cyan-violet geometric wing plates hinging rigidly at the back (zero reptile scales, zero sharp claws/talons, zero leathery bat wings, non-voxel)",
+      "floating Roblox Adopt-Me-style blocky neon dragon companion built from chamfered SmoothPlastic and emissive Neon primitives: pearl-white beveled boxy head and snout, flat 2D black dot eyes, stubby glowing cyan prism horns, four tiny solid rectangular block paws, and twin flat beveled translucent cyan-violet geometric wing plates hinging rigidly at the back",
     specZh:
-      "浮空Roblox领养风霓虹方块龙神宠（完全由倒角SmoothPlastic与自发光Neon几何块拼成：珍珠白圆角方头方吻部、纯平2D黑豆眼、发光青色短棱柱角、四只无爪实心迷你小方足、背部刚性铰链扇动的扁平半透明青紫几何翼板；严禁真实爬行动物鳞片、尖爪或蝙蝠皮膜翼，非像素体素）"
+      "浮空Roblox领养风霓虹方块龙神宠（完全由倒角SmoothPlastic与自发光Neon几何块拼成：珍珠白圆角方头方吻部、纯平2D黑豆眼、发光青色短棱柱角、四只实心迷你小方足、背部刚性铰链扇动的扁平半透明青紫几何翼板）"
   },
   "blocky-shiba": {
     nameEn: "Blocky Shiba Dog Pet",
     nameZh: "圆角方块柴犬宠物",
     specEn:
-      "compact Roblox-style blocky Shiba Inu companion made of satin-gloss SmoothPlastic: chamfered warm-amber cube head with cream muzzle decal, flat 2D shiny dot eyes, triangular beveled prism ears, boxy 2:1 rectangular body, curled blocky tail, and four stubby clawless rectangular block legs (zero realistic fur strands, zero wet animal nose, non-voxel)",
+      "compact Roblox-style blocky Shiba Inu companion made of satin-gloss SmoothPlastic: chamfered warm-amber cube head with cream muzzle decal, flat 2D shiny dot eyes, triangular beveled prism ears, boxy 2:1 rectangular body, curled blocky tail, and four stubby rectangular block legs",
     specZh:
-      "微缩Roblox风圆角方块柴犬宠物（SmoothPlastic平滑塑料材质：暖橘色大倒角方头印奶油色吻部贴图、纯平2D黑豆眼、三角棱柱立耳、倒角长方体躯干配卷曲方块尾、四条无爪短方柱腿；严禁真实动物毛发丝与湿鼻头）"
+      "微缩Roblox风圆角方块柴犬宠物（SmoothPlastic平滑塑料材质：暖橘色大倒角方头印奶油色吻部贴图、纯平2D黑豆眼、三角棱柱立耳、倒角长方体躯干配卷曲方块尾、四条短方柱腿）"
   },
   "floating-slime": {
     nameEn: "Glossy Blocky Slime Cube Pet",
     nameZh: "半透明果冻方块史莱姆宠",
     specEn:
-      "hovering translucent mint-cyan Roblox Glass/SmoothPlastic chamfered cube pet with rounded 4mm bevels, flat 2D starry kawaii eyes printed on front face, and tiny solid star core inside (zero organic tentacles or liquid splatter)",
+      "hovering translucent mint-cyan Roblox Glass/SmoothPlastic chamfered cube pet with rounded 4mm bevels, flat 2D starry kawaii eyes printed on front face, and tiny solid star core inside",
     specZh:
       "悬浮半透明薄荷青倒角方块果冻宠（大圆角平滑几何体、正面纯平2D星星萌眼贴图、内部悬浮发光几何星核；无液体飞溅或有机触手）"
   },
@@ -370,9 +370,9 @@ export const COMPANIONS = {
     nameEn: "Blocky Cyber Camera Drone",
     nameZh: "微缩方块跟拍无人机",
     specEn:
-      "miniature white-and-cyan SmoothPlastic boxy hovering drone companion with a flat 2D winking visor decal screen and two rigid blocky thruster pods (zero ब्रांड/brand logos)",
+      "miniature white-and-cyan SmoothPlastic boxy hovering drone companion with a flat 2D winking visor decal screen and two rigid blocky thruster pods",
     specZh:
-      "微缩白青配色SmoothPlastic倒角方盒悬浮无人机跟宠，正面带纯平2D眨眼电子表情屏与双侧刚性方块推进器（无品牌Logo）"
+      "微缩白青配色SmoothPlastic倒角方盒悬浮无人机跟宠，正面带纯平2D眨眼电子表情屏与双侧刚性方块推进器"
   }
 };
 
@@ -380,23 +380,23 @@ export const RIGS = {
   "chibi-blocky": {
     label: "Chibi-Blocky / Plushie UGC (Canonical flush blocky limbs + faceted UGC hair / 萌系Plushie齐平方块骨架)",
     geometryEn:
-      "canonical Roblox blocky proportions (1:1 classic Roblox SpecialMesh barrel-tapered head seated directly flush on torso shoulders with no thin neck peg, crisp sharp-edged 2x2x1 rectangular torso block with subtle 2% micro-bevel and flush 2D Classic Shirt/Pants UV texture, two 1x2x1 rectangular leg blocks sitting flush side-by-side matching exact torso width with zero thigh gap and flush painted sneakers, two 1x2x1 solid rectangular arm blocks flush at shoulders, fingerless and clawless solid beveled rectangular block hands, faceted low-poly UGC hair locks)",
+      "canonical Roblox blocky proportions (1:1 classic Roblox SpecialMesh barrel-tapered head seated directly flush on torso shoulders, crisp sharp-edged 2x2x1 rectangular torso block with subtle 2% micro-bevel and flush 2D Classic Shirt/Pants UV texture, two 1x2x1 rectangular leg blocks sitting flush side-by-side matching exact torso width, with flush painted sneakers, two 1x2x1 solid rectangular arm blocks flush at shoulders, solid beveled rectangular block hands, faceted low-poly UGC hair locks)",
     geometryZh:
-      "纯正Roblox标准方块比例（1:1桶状微鼓SpecialMesh圆角头直接坐落于肩顶无细长乐高脖子，锋利微倒角2x2x1宽扁长方体躯干配贴身2D Classic服装UV贴图，两条1x2x1方柱腿并拢紧贴且总宽度与躯干完全齐平无分叉、球鞋齐平绘制于裤脚，两条1x2x1一体式实心方柱手臂紧贴肩侧，平头倒角实心方块手部【严禁人类五指、严禁乐高C型钩爪】，低模棱面UGC发束）"
+      "纯正Roblox标准方块比例（1:1桶状微鼓SpecialMesh圆角头直接坐落于肩顶，锋利微倒角2x2x1宽扁长方体躯干配贴身2D Classic服装UV贴图，两条1x2x1方柱腿并拢紧贴且总宽度与躯干完全齐平、球鞋齐平绘制于裤脚，两条1x2x1一体式实心方柱手臂紧贴肩侧，平头倒角实心方块手部，低模棱面UGC发束）"
   },
   r6: {
     label: "Classic R6 (6-part canonical 2x2x1 & 1x2x1 stud rig / 经典R6六部件标准Stud比例骨架)",
     geometryEn:
-      "authentic Roblox R6 6-part rigid blocky rig built on exact stud ratios (1.18x1.18x1.18 SpecialMesh barrel-tapered cylindrical head seated flush on torso with zero visible thin neck peg, crisp sharp-edged 2x2x1 SmoothPlastic rectangular torso with subtle 2% micro-bevel and flush 2D Classic Shirt/Pants UV clothing, two 1x2x1 unsegmented straight rectangular arm blocks flush at sides, two 1x2x1 unsegmented straight rectangular leg blocks flush side-by-side matching torso width, strict Motor6D shoulder/hip hinge pivots only, fingerless and clawless solid flat block hands)",
+      "authentic Roblox R6 6-part rigid blocky rig built on exact stud ratios (1.18x1.18x1.18 SpecialMesh barrel-tapered cylindrical head seated flush on torso, crisp sharp-edged 2x2x1 SmoothPlastic rectangular torso with subtle 2% micro-bevel and flush 2D Classic Shirt/Pants UV clothing, two 1x2x1 unsegmented straight rectangular arm blocks flush at sides, two 1x2x1 unsegmented straight rectangular leg blocks flush side-by-side matching torso width, Motor6D shoulder/hip hinge pivots only, solid flat block hands)",
     geometryZh:
-      "正统Roblox R6六部件刚性Stud比例骨架（1.18x1.18x1.18桶状微鼓SpecialMesh头直接贴合躯干顶部无细脖缝隙，锋利微倒角2x2x1 SmoothPlastic长方体躯干配贴身2D Classic服饰贴图，两条1x2x1无肘膝分段的笔直实心方柱手臂紧贴两侧，两条1x2x1笔直方柱双腿并拢齐平与躯干同宽，仅肩髋Motor6D机械转轴可动，平头实心方块手【无人类手指、无乐高C型爪】）"
+      "正统Roblox R6六部件刚性Stud比例骨架（1.18x1.18x1.18桶状微鼓SpecialMesh头直接贴合躯干顶部，锋利微倒角2x2x1 SmoothPlastic长方体躯干配贴身2D Classic服饰贴图，两条1x2x1无肘膝分段的笔直实心方柱手臂紧贴两侧，两条1x2x1笔直方柱双腿并拢齐平与躯干同宽，仅肩髋Motor6D机械转轴可动，平头实心方块手）"
   },
   r15: {
     label: "Expressive R15 (15-part segmented rigid blocky rig / R15分段机械铰链标准方块骨架)",
     geometryEn:
-      "Roblox R15 segmented blocky rig retaining canonical crisp micro-beveled 2x2x1 torso and flush 1x2x1 rectangular limb silhouette with rigid upper/lower arm and leg blocks rotating strictly at mechanical elbow and knee hinges (zero rubbery noodle bending or forearm twisting), SpecialMesh barrel-tapered head seated directly on shoulders, flush 2D Classic clothing UV texture, fingerless and clawless solid rectangular block hands",
+      "Roblox R15 segmented blocky rig retaining canonical crisp micro-beveled 2x2x1 torso and flush 1x2x1 rectangular limb silhouette with rigid upper/lower arm and leg blocks turning at mechanical elbow and knee hinges, SpecialMesh barrel-tapered head seated directly on shoulders, flush 2D Classic clothing UV texture, solid rectangular block hands",
     geometryZh:
-      "Roblox R15分段刚性方块骨架（保持锋利微倒角2x2x1躯干与并拢齐平1x2x1方柱四肢轮廓，上臂/前臂保持笔直刚性方块并仅沿机械肘膝铰链做折角转动【严禁面条状软体弯曲或扭曲】，SpecialMesh桶状圆角头紧贴躯干无细脖，贴身2D Classic服装贴图，无手指且无乐高C型爪的实心平头方块手）"
+      "Roblox R15分段刚性方块骨架（保持锋利微倒角2x2x1躯干与并拢齐平1x2x1方柱四肢轮廓，上臂/前臂保持笔直刚性方块并仅沿机械肘膝铰链做折角转动，SpecialMesh桶状圆角头紧贴躯干，贴身2D Classic服装贴图，实心平头方块手）"
   }
 };
 
@@ -404,23 +404,23 @@ export const MATERIALS = {
   "smooth-plastic": {
     label: "Roblox SmoothPlastic + Flat Square-Seam Baseplate (官方SmoothPlastic平滑塑料与无凸点方格底板)",
     shaderEn:
-      "authentic Roblox Studio SmoothPlastic shader with crisp 2mm edge bevels on the avatar, standing on a flat matte Roblox SmoothPlastic / WoodPlanks / Concrete surface with subtle recessed square grid seams (zero raised circular Lego floor studs or pegs), clean ambient occlusion and bright skybox lighting",
+      "authentic Roblox Studio SmoothPlastic shader with crisp 2mm edge bevels on the avatar, standing on a flat matte Roblox SmoothPlastic / WoodPlanks / Concrete surface with subtle recessed square grid seams, clean ambient occlusion and bright skybox lighting",
     shaderZh:
-      "纯正Roblox Studio SmoothPlastic平滑塑料材质（角色身体带2毫米利落倒角高光），脚踩平整无圆粒凸起的Roblox平滑地板或木地板（严禁乐高地面凸点颗粒），清晰环境光遮蔽与明亮天空盒布光"
+      "纯正Roblox Studio SmoothPlastic平滑塑料材质（角色身体带2毫米利落倒角高光），脚踩平整的Roblox平滑地板或木地板，清晰环境光遮蔽与明亮天空盒布光"
   },
   "glossy-vinyl": {
     label: "Glossy Blind-Box SmoothPlastic (高光潮玩级SmoothPlastic材质)",
     shaderEn:
-      "glossy collectible Roblox SmoothPlastic & PVC shader, smooth studless character and floor surfaces (zero raised Lego pegs), crisp specular highlights, subtle subsurface scattering under three-point studio lighting",
+      "glossy collectible Roblox SmoothPlastic & PVC shader, smooth character and floor surfaces, crisp specular highlights, subtle subsurface scattering under three-point studio lighting",
     shaderZh:
-      "高光潮玩级Roblox SmoothPlastic材质，角色与地面完全平滑无乐高凸起圆粒，清脆高光反射与次表面散射，配合三点摄影棚布光"
+      "高光潮玩级Roblox SmoothPlastic材质，角色与地面完全平滑，清脆高光反射与次表面散射，配合三点摄影棚布光"
   },
   "matte-abs": {
     label: "Satin Matte SmoothPlastic (绸感哑光SmoothPlastic材质)",
     shaderEn:
-      "satin matte Roblox SmoothPlastic blocks, 2mm chamfered edges, studless character body and smooth flat set pieces, clean ambient occlusion in Motor6D joint seams, studio lighting",
+      "satin matte Roblox SmoothPlastic blocks, 2mm chamfered edges, smooth character body and smooth flat set pieces, clean ambient occlusion in Motor6D joint seams, studio lighting",
     shaderZh:
-      "绸感哑光Roblox SmoothPlastic方块材质，2毫米精密倒角边缘，平滑无颗粒布景道具，Motor6D关节接缝柔和环境光遮蔽"
+      "绸感哑光Roblox SmoothPlastic方块材质，2毫米精密倒角边缘，平滑布景道具，Motor6D关节接缝柔和环境光遮蔽"
   },
   "clay-soft": {
     label: "Soft Miniature Diorama Plastic (微缩柔感模型塑料材质)",
@@ -432,9 +432,9 @@ export const MATERIALS = {
   "neon-cyber": {
     label: "Roblox Neon + ForceField Cyber Shader (Roblox自发光Neon与高光材质)",
     shaderEn:
-      "Roblox SmoothPlastic dark shell paired with glowing Roblox Neon material accents, high-contrast cyan and magenta rim lighting, sleek smooth reflective floor (zero raised Lego studs)",
+      "Roblox SmoothPlastic dark shell paired with glowing Roblox Neon material accents, high-contrast cyan and magenta rim lighting, sleek smooth reflective floor",
     shaderZh:
-      "深色Roblox SmoothPlastic方块外壳配高亮度Roblox Neon自发光材质边条，高反差轮廓光与平滑微反射地面（无乐高凸起圆粒）"
+      "深色Roblox SmoothPlastic方块外壳配高亮度Roblox Neon自发光材质边条，高反差轮廓光与平滑微反射地面"
   }
 };
 
@@ -592,7 +592,7 @@ export function buildAvatarSpec(rawOpts = {}) {
   let accessoriesEn;
   let accessoriesZh;
   if (noAcc) {
-    accessoriesEn = "none (clean bare silhouette, zero held props or back gear)";
+    accessoriesEn = "none (clean bare silhouette, empty hands)";
     accessoriesZh = "无额外配饰与手持物（干净基础轮廓）";
   } else if (rawOpts.replaceAccessory) {
     accessoriesEn = rawOpts.replaceAccessory;
@@ -620,18 +620,18 @@ export function buildAvatarSpec(rawOpts = {}) {
 
   const turnaroundPromptEn = [
     `Character turnaround reference sheet of "${name}", a Roblox-style 3D blocky figure shown in three full-body views side by side: front view, 45-degree three-quarter view, and side profile view.`,
-    `Geometry lock: ${rig.geometryEn}, studless top head, zero Lego pegs, non-voxel.`,
-    `Face lock: ${faceEn}, no 3D human nose.`,
+    `Geometry lock: ${rig.geometryEn}, smooth rounded top of the head.`,
+    `Face lock: ${faceEn}.`,
     `Outfit & UGC accessories: ${preset.outfitEn}; accessories: ${accessoriesEn}.${companionPromptEn}`,
-    `Material & lighting: ${material.shaderEn}, standing on a clean neutral warm-gray studio cyclorama background, 8k product render, consistent scale across all three views, zero brand logos.`
+    `Material & lighting: ${material.shaderEn}, standing on a clean neutral warm-gray studio cyclorama background, 8k product render, consistent scale across all three views.`
   ].join(" ");
 
   const turnaroundPromptZh = [
     `角色三视图设定卡（"${name}"），同一个Roblox风格3D方块小人并排展示全身正面视图、45度斜侧面视图与正侧面视图。`,
-    `几何锁定：${rig.geometryZh}，头顶平滑无乐高凸起颗粒，非我的世界像素方块。`,
-    `面部锁定：${faceZh}，严禁3D凸起真人鼻子。`,
+    `几何锁定：${rig.geometryZh}，头顶平滑圆润。`,
+    `面部锁定：${faceZh}。`,
     `穿搭与UGC配饰：${preset.outfitZh}；配饰：${accessoriesZh}。${companionPromptZh}`,
-    `材质与布光：${material.shaderZh}，纯色浅暖灰摄影棚无缝背景，三视图身高比例与衣着细节完全一致，严禁任何官方商标Logo。`
+    `材质与布光：${material.shaderZh}，纯色浅暖灰摄影棚无缝背景，三视图身高比例与衣着细节完全一致。`
   ].join("");
 
   const petNegEn = companionObj ? ", organic animal fur, reptile scales, sharp claws, talons, leathery bat wings, wet snout" : "";
@@ -646,8 +646,8 @@ export function buildAvatarSpec(rawOpts = {}) {
   const locks = {
     headAndFaceEn: faceEn,
     headAndFaceZh: faceZh,
-    handsEn: "Fingerless and clawless solid 1x2x1 beveled rectangular block hands (zero human fingers, zero Lego C-shaped hooks)",
-    handsZh: "平头倒角1x2x1实心方块手（严禁人类五指、严禁乐高C型钩子手）",
+    handsEn: "Solid 1x2x1 beveled rectangular block hands",
+    handsZh: "平头倒角1x2x1实心方块手",
     outfitEn: preset.outfitEn,
     outfitZh: preset.outfitZh,
     accessoriesEn,
@@ -683,8 +683,11 @@ export function buildAvatarSpec(rawOpts = {}) {
       : null,
     palette,
     locks,
-    shotAnchorEn: `${name} (${rigKey} blocky figure: ${preset.outfitEn}; ${faceEn}; accessories: ${accessoriesEn}; acting temperament: ${performanceDNA.defaultTemperament})`,
-    shotAnchorZh: `${name}（${rigKey}方块小人：${preset.outfitZh}；${faceZh}；配饰：${accessoriesZh}；表演性格：${performanceDNA.defaultTemperament}）`,
+    shotAnchorEn: `${name} (${rigKey} blocky figure: ${preset.outfitEn}; ${faceEn}; accessories: ${accessoriesEn})`,
+    shotAnchorZh: `${name}（${rigKey}方块小人：${preset.outfitZh}；${faceZh}；配饰：${accessoriesZh}）`,
+    // Without the preset outfit colours, for a cast member whose own colours replace them.
+    shotAnchorLeanEn: `${name} (${rigKey} blocky figure; ${faceEn}; accessories: ${accessoriesEn})`,
+    shotAnchorLeanZh: `${name}（${rigKey}方块小人；${faceZh}；配饰：${accessoriesZh}）`,
     turnaroundPromptEn,
     turnaroundPromptZh,
     negativePromptEn: `${NEGATIVE_PROMPT_EN}${petNegEn}`,
@@ -742,12 +745,12 @@ export function buildCastSpec(castDescriptor = "", sharedOpts = {}) {
   const panelListZh = members
     .map(
       (m, idx) =>
-        `第${idx + 1}格（${m.name} · ${m.rig}）：${m.locks.outfitZh}，${m.locks.accessoriesZh} —— 标志性瞬间表演：${m.performanceDNA.actingMomentZh}（${m.performanceDNA.signatureGaze}，平头方手朝向镜头无遮挡）`
+        `第${idx + 1}格（${m.name} · ${m.rig}）：${m.locks.outfitZh}，${m.locks.accessoriesZh} —— 标志性瞬间表演：${m.performanceDNA.actingMomentZh}（${m.performanceDNA.signatureGaze}，平头方手正对镜头）`
     )
     .join("；");
 
-  const actingSheetPromptEn = `Unified ${cols}x${rows} Cast Acting Reference Sheet on one shared neutral warm-gray studio board showing ${members.length} distinct Roblox-style blocky characters under identical SmoothPlastic lighting and scale. Punchy toy-comedy reaction stills, one immediately readable story beat per cell, pupils tracking the trigger object, expressive asymmetrical eyebrows, canonical 2x2x1 torsos with flush 1x2x1 solid rectangular limbs, fingerless and clawless block hands, 1:1 studless barrel heads, readable without dialogue: ${panelListEn}. Zero official brand logos, zero Lego studs or C-claws, non-voxel.`;
-  const actingSheetPromptZh = `同图统一角色瞬间表演设定板（${cols}x${rows}宫格，浅暖灰摄影棚底板，同一套SmoothPlastic布光与比例）：喜剧玩具插画式反应定格，每格不是静态站桩标签，而是“身份+瞬间表演”，瞳孔明确追踪触发反应的物件，眉毛允许高低不对称，遮住对白也能半秒读懂剧情：${panelListZh}。保持标准2x2x1躯干配并拢1x2x1实心平头方肢、1:1无颗粒桶状头、无官方商标Logo、无人类五指或乐高C型爪。`;
+  const actingSheetPromptEn = `Unified ${cols}x${rows} Cast Acting Reference Sheet on one shared neutral warm-gray studio board showing ${members.length} distinct Roblox-style blocky characters under identical SmoothPlastic lighting and scale. Punchy toy-comedy reaction stills, one immediately readable story beat per cell, pupils tracking the trigger object, expressive asymmetrical eyebrows, canonical 2x2x1 torsos with flush 1x2x1 solid rectangular limbs, solid block hands, smooth 1:1 barrel heads, readable without dialogue: ${panelListEn}.`;
+  const actingSheetPromptZh = `同图统一角色瞬间表演设定板（${cols}x${rows}宫格，浅暖灰摄影棚底板，同一套SmoothPlastic布光与比例）：喜剧玩具插画式反应定格，每格都是“身份+瞬间表演”，瞳孔明确追踪触发反应的物件，眉毛允许高低不对称，遮住对白也能半秒读懂剧情：${panelListZh}。保持标准2x2x1躯干配并拢1x2x1实心平头方肢、1:1光滑桶状头。`;
 
   return {
     castCount: members.length,

@@ -73,33 +73,33 @@ const BUILTIN_STAGE_TARGETS = {
 const ISSUE_PATCHES = {
   "human-fingers": {
     titleZh: "长出人类五指 (Human Finger Growth)",
-    fixEn: "fingerless and clawless solid 1x2x1 beveled rectangular block hands, zero human fingers, no knuckles",
-    fixZh: "平头倒角1x2x1实心方块手部，严禁出现人类五指或手部关节纹"
+    fixEn: "solid 1x2x1 beveled rectangular block hands with flat smooth faces",
+    fixZh: "平头倒角1x2x1实心方块手，手面平整光滑"
   },
   "lego-studs": {
     titleZh: "出现乐高头顶/地面圆颗粒或乐高C型夹爪手 (Lego Stud & C-Claw Contamination)",
-    fixEn: "smooth studless 1:1 barrel-beveled Roblox head, flat SmoothPlastic / WoodPlanks / Concrete floor surfaces (zero raised circular Lego floor studs or cylindrical brick pegs), solid 1x2x1 rectangular block hands (no Lego C-shaped hook claws)",
-    fixZh: "头顶完全平滑的1:1桶状圆角Roblox头部，平滑无凸起圆粒的Roblox SmoothPlastic/木纹/柏油地面（严禁乐高地面凸点底板），1x2x1实心平头方柱手（严禁乐高C型钩子爪）"
+    fixEn: "smooth rounded 1:1 barrel-beveled Roblox head, flat SmoothPlastic / WoodPlanks / Concrete floor surfaces, solid 1x2x1 rectangular block hands",
+    fixZh: "头顶完全平滑的1:1桶状圆角Roblox头部，平整光滑的SmoothPlastic/木纹/柏油地面，1x2x1实心平头方柱手"
   },
   "minecraft-voxels": {
     titleZh: "串味成我的世界像素方块 (Minecraft Voxel Drift)",
-    fixEn: "classic Roblox 1:1 barrel-cylinder head with deep curved top/bottom bevels, SmoothPlastic shader, non-voxel, no pixel texture",
-    fixZh: "经典Roblox 1:1上下大圆角桶状圆柱头，SmoothPlastic平滑塑料材质，非像素马赛克方块"
+    fixEn: "classic Roblox 1:1 barrel-cylinder head with deep curved top/bottom bevels, glossy SmoothPlastic shader, clean flat colour fills",
+    fixZh: "经典Roblox 1:1上下大圆角桶状圆柱头，SmoothPlastic光面塑料材质，干净的纯色平涂"
   },
   "limb-gap": {
     titleZh: "双腿分叉有空隙或穿分体运动鞋 (Non-Roblox Separated Legs)",
-    fixEn: "canonical Roblox 2x2x1 rectangular torso with two 1x2x1 rectangular leg blocks sitting flush side-by-side matching exact torso width, zero thigh gap",
-    fixZh: "标准Roblox 2x2x1宽扁长方体躯干配两条并拢齐平的1x2x1方柱双腿（与躯干完全同宽，无腿缝、无外凸真人运动鞋）"
+    fixEn: "canonical Roblox 2x2x1 rectangular torso with two 1x2x1 rectangular leg blocks sitting flush side-by-side matching exact torso width, legs touching edge to edge",
+    fixZh: "标准Roblox 2x2x1宽扁长方体躯干配两条并拢齐平的1x2x1方柱双腿（与躯干完全同宽，两腿边贴边，鞋子画在腿块上）"
   },
   "face-morph": {
     titleZh: "五官突起长出真人鼻子/嘴唇 (3D Human Face Morphing)",
-    fixEn: "flat 2D screen-printed Roblox face decal on smooth cylindrical surface, painted ink eyes and mouth, zero 3D nose protrusion",
-    fixZh: "纯平2D丝网印刷五官贴图，绘制墨点眼与平面嘴型，零3D鼻子凸起，无真实皮肤纹理"
+    fixEn: "flat 2D screen-printed Roblox face decal on a smooth cylindrical surface, painted ink eyes and mouth printed flush with the head",
+    fixZh: "纯平2D丝网印刷五官贴图，墨点眼与平面嘴型与头部表面齐平，光面塑料质感"
   },
   "noodle-limbs": {
     titleZh: "四肢像面条一样弯曲软化 (Rubbery Noodle Limbs)",
-    fixEn: "rigid 1x2x1 rectangular blocky arms and legs, strict Motor6D mechanical hinge rotation only, zero rubbery soft-body bending",
-    fixZh: "刚性1x2x1长方体四肢，仅在Motor6D机械转轴处转动，严禁橡胶面条状软体弯曲形变"
+    fixEn: "rigid 1x2x1 rectangular blocky arms and legs that swing cleanly at Motor6D shoulder and hip hinges, staying perfectly straight",
+    fixZh: "刚性1x2x1长方体四肢，在肩髋Motor6D转轴处干脆摆动，肢体始终笔直"
   },
   "foot-sliding": {
     titleZh: "走路脚底打滑/太空步 (Foot Skating / Sliding)",
@@ -113,18 +113,18 @@ const ISSUE_PATCHES = {
   },
   "trademark-leak": {
     titleZh: "混入官方商标或品牌水印 (Official Trademark Leak)",
-    fixEn: "unbranded outfits and UI badges using clean geometric triangle emblems only, zero official Roblox logos or tilted-square badges",
-    fixZh: "纯色无标服饰与UI卡片，仅使用原创几何三角形徽章，严禁任何官方Roblox倾斜方框商标或R字徽标"
+    fixEn: "plain-colour outfits and UI badges that use a simple geometric triangle emblem wherever a logo would go",
+    fixZh: "纯色服饰与UI卡片，需要标志的地方用原创几何三角徽章"
   },
   overload: {
     titleZh: "单镜头动作过多导致穿模卡死 (Single-Clip Action Overload)",
     fixEn: "Split sequential verbs so each 3.5–4s shot executes only ONE primary physical action and ONE camera move",
-    fixZh: "遵循单镜头单动作铁律：将多个连续动词拆分为独立的3.5~4秒分镜，每镜只保留1个核心动作"
+    fixZh: "把连续的几个动作拆成独立的3.5~4秒分镜，每镜做好1个核心动作"
   },
   "missing-acting": {
     titleZh: "只有静态职业/外观标签，缺少瞬间表演关系 (Missing Acting Grammar & Gaze Target)",
-    fixEn: "Upgrade static role labels into one readable story instant: specify beatIntent, pupils tracking a concrete gazeTarget, asymmetrical eyebrows, and camera-facing hand-prop interaction",
-    fixZh: "将静态身份标签升级为瞬间表演：明确角色此刻的beatIntent、瞳孔追踪目标(gazeTarget)、不对称高低眉与朝向镜头的手部道具交互"
+    fixEn: "Upgrade static role labels into one readable story instant: specify beatIntent, a gaze locked on a concrete gazeTarget, asymmetrical eyebrows, and camera-facing hand-prop interaction",
+    fixZh: "将静态身份标签升级为瞬间表演：明确角色此刻的beatIntent、视线盯着的目标(gazeTarget)、不对称高低眉与朝向镜头的手部道具交互"
   },
   "poor-readability": {
     titleZh: "小尺寸缩略图遮挡或安全区失焦 (Thumbnail Occlusion & Safe-Zone Drift)",
@@ -393,22 +393,22 @@ export function inspectPrompt(rawOpts = {}) {
     checks.push({
       gate: "Hand Geometry Lock / 手部防长手指与防乐高爪锁",
       status: "FAIL",
-      reasonEn: "C-shaped claw hooks belong to Lego minifigures; use `fingerless and clawless solid 1x2x1 beveled rectangular block hands`.",
-      reasonZh: "C型夹爪属于乐高小人特征，必须改为「无手指且无乐高C型爪的1x2x1实心平头倒角方柱手」。"
+      reasonEn: "C-shaped claw hooks belong to Lego minifigures; use `solid 1x2x1 beveled rectangular block hands`.",
+      reasonZh: "C型夹爪属于乐高小人特征，改写为「1x2x1实心平头倒角方柱手」。"
     });
   } else if (!hasHandLock) {
     checks.push({
       gate: "Hand Geometry Lock / 手部防长手指与防乐高爪锁",
       status: "WARN",
-      reasonEn: "Missing explicit `fingerless and clawless solid 1x2x1 rectangular block hands` token; models may invent human fingers or Lego hooks.",
-      reasonZh: "未显式声明「1x2x1实心平头方块手」，运动时易长出人类手指或乐高钩爪。"
+      reasonEn: "Add `solid 1x2x1 rectangular block hands` so the model draws Roblox block hands.",
+      reasonZh: "加上「1x2x1实心平头方块手」，模型就会画出 Roblox 方块手。"
     });
   } else {
     checks.push({
       gate: "Hand Geometry Lock / 手部防长手指与防乐高爪锁",
       status: "PASS",
-      reasonEn: "Solid fingerless & clawless blocky hand lock verified.",
-      reasonZh: "已包含无指无爪的实心平头方块手锁定。"
+      reasonEn: "Solid blocky hand lock verified.",
+      reasonZh: "已包含实心平头方块手锁定。"
     });
   }
 
@@ -429,7 +429,7 @@ export function inspectPrompt(rawOpts = {}) {
       reasonEn:
         issue === "tiny-doodle-face"
           ? ISSUE_PATCHES["tiny-doodle-face"].fixEn
-          : "Humanized nouns or facial terms without `1:1 barrel-beveled cylindrical head, flat 2D screen-printed face decal, zero 3D nose` risk realistic face morphing.",
+          : "Humanized nouns or facial terms without `1:1 barrel-beveled cylindrical head, flat 2D screen-printed face decal` risk realistic face morphing.",
       reasonZh:
         issue === "tiny-doodle-face"
           ? ISSUE_PATCHES["tiny-doodle-face"].fixZh
@@ -479,15 +479,15 @@ export function inspectPrompt(rawOpts = {}) {
     checks.push({
       gate: "Studless & Non-Voxel Guard / 乐高凸粒与MC防串味锁",
       status: "WARN",
-      reasonEn: "Missing `smooth studless SmoothPlastic, 2mm chamfered edges, zero raised Lego studs, non-voxel`.",
-      reasonZh: "缺少「平滑无乐高凸粒、2毫米倒角、非像素方块」描述。"
+      reasonEn: "Add `smooth SmoothPlastic surfaces with crisp chamfered edges` so the material reads as Roblox plastic.",
+      reasonZh: "加上「光滑 SmoothPlastic 表面、锐利倒角」，材质才会像 Roblox 塑料。"
     });
   } else {
     checks.push({
       gate: "Studless & Non-Voxel Guard / 乐高凸粒与MC防串味锁",
       status: "PASS",
       reasonEn: "Studless beveled geometry and smooth architectural surface tokens present.",
-      reasonZh: "已包含无乐高凸粒倒角方块与平整表面锁定。"
+      reasonZh: "已包含光滑倒角方块与平整表面锁定。"
     });
   }
 
@@ -577,7 +577,7 @@ export function inspectPrompt(rawOpts = {}) {
     checks.push({
       gate: "Trademark Cleanliness / 官方商标零污染锁",
       status: "FAIL",
-      reasonEn: "Positive prompt requests an official Roblox logo / tilted-square emblem / [R] badge. Replace with an unbranded geometric triangle emblem.",
+      reasonEn: "Positive prompt requests an official Roblox logo / tilted-square emblem / [R] badge. Replace with a simple geometric triangle emblem.",
       reasonZh: "正向提示词中包含官方 Roblox 商标 / 倾斜方框或 R 徽标；请替换为无品牌的原创几何三角形徽章。"
     });
   } else {
@@ -919,28 +919,28 @@ export function inspectPrompt(rawOpts = {}) {
 
   const rigDescEn =
     detectedRig === "r15"
-      ? "Roblox R15 segmented blocky rig (2x2x1 SmoothPlastic torso, flush 1x2x1 upper/lower rectangular limb blocks rotating strictly at mechanical 90-degree elbow and knee hinges with zero rubbery bending, fingerless and clawless solid block hands)"
-      : "Roblox R6/Blocky rig (2x2x1 SmoothPlastic rectangular torso, flush 1x2x1 unsegmented solid rectangular limbs rotating strictly at Motor6D shoulder and hip hinges, fingerless and clawless flat beveled block hands)";
+      ? "Roblox R15 segmented blocky rig (2x2x1 SmoothPlastic torso, flush 1x2x1 upper/lower rectangular limb blocks that bend only at crisp elbow and knee hinges, solid rectangular block hands)"
+      : "Roblox R6/Blocky rig (2x2x1 SmoothPlastic rectangular torso, flush 1x2x1 solid rectangular limbs that swing at rigid Motor6D shoulder and hip hinges, solid beveled block hands)";
 
   const rigDescZh =
     detectedRig === "r15"
-      ? "Roblox R15分段刚性方块骨架（2x2x1平滑塑料躯干、并拢1x2x1刚性上下肢方块仅沿肘膝机械铰链折角转动、严禁面条弯曲、无指无爪实心平头方手）"
-      : "标准Roblox R6刚性方块骨架（2x2x1平滑塑料长方体躯干、并拢齐平1x2x1无分段实心方柱四肢仅沿肩髋Motor6D转轴摆动、无指无爪实心平头方手）";
+      ? "Roblox R15分段刚性方块骨架（2x2x1平滑塑料躯干、并拢1x2x1刚性上下肢方块只在肘膝转轴处干脆折角、实心平头方手）"
+      : "标准Roblox R6刚性方块骨架（2x2x1平滑塑料长方体躯干、并拢齐平1x2x1实心方柱四肢在肩髋Motor6D转轴处摆动、实心平头方手）";
 
   let rescuedPromptEn;
   if (engine === "hailuo") {
-    rescuedPromptEn = `[Push in] (9:16 vertical, ${detectedRig}) ${rigDescEn}, 1:1 barrel-beveled studless head with flat 2D screen-printed face decal. Single action: ${actionForEn}. Props docked flush to flat block hands, smooth architectural floor (zero raised Lego studs), unbranded triangle emblem only.`;
+    rescuedPromptEn = `[Push in] (9:16 vertical, ${detectedRig}) ${rigDescEn}, smooth 1:1 barrel-beveled head with a flat 2D screen-printed face decal. Single action: ${actionForEn}. Props docked flush to flat block hands, smooth flat floor, simple triangle emblem wherever a logo would go.`;
   } else if (engine === "sora") {
-    rescuedPromptEn = `Camera (9:16, 35mm macro lens): Medium framing, controlled dolly push-in (generate 5.0s clip, trim to 3.75s). Subject: ${rigDescEn}, smooth studless 1:1 barrel head, flat 2D face decal. Action: ${actionForEn}. Physics: Strict rigid-body hinge rotation only, zero soft-body limb deformation, smooth studless floor, zero brand logos.`;
+    rescuedPromptEn = `Camera (9:16, 35mm macro lens): Medium framing, controlled dolly push-in (generate 5.0s clip, trim to 3.75s). Subject: ${rigDescEn}, smooth 1:1 barrel head, flat 2D face decal. Action: ${actionForEn}. Physics: rigid-body limbs swinging at their hinges, smooth flat floor, plain-colour clothing.`;
   } else if (engine === "runway") {
-    rescuedPromptEn = `Camera (9:16): Medium tracking framing. Subject (${detectedRig}): ${rigDescEn}, 1:1 studless barrel head, flat 2D decal face. Action: ${actionForEn}. Physics: Rigid Motor6D hinges, smooth flat floor (zero Lego bumps), zero human fingers, unbranded.`;
+    rescuedPromptEn = `Camera (9:16): Medium tracking framing. Subject (${detectedRig}): ${rigDescEn}, smooth 1:1 barrel head, flat 2D decal face. Action: ${actionForEn}. Physics: rigid Motor6D hinges, smooth flat floor, solid block hands, plain-colour clothing.`;
   } else {
     const tag = isKnownEngine ? engine.toUpperCase() : "SAFE-BLOCKY";
-    rescuedPromptEn = `[${tag} I2V · 9:16] ${rigDescEn}, smooth studless 1:1 barrel-beveled cylindrical head, flat 2D screen-printed face decal. Single action: ${actionForEn}. Smooth flat Roblox SmoothPlastic / WoodPlanks environment with multi-part props, zero human fingers, zero Lego C-claws or floor studs, zero official brand logos, non-voxel.`;
+    rescuedPromptEn = `[${tag} I2V · 9:16] ${rigDescEn}, smooth 1:1 barrel-beveled cylindrical head, flat 2D screen-printed face decal. Single action: ${actionForEn}. Smooth flat Roblox SmoothPlastic / WoodPlanks environment with multi-part props, solid block hands, glossy plastic with crisp bevels, simple triangle emblem wherever a logo would go.`;
   }
 
   const tagZh = isKnownEngine ? engine.toUpperCase() : "通用防串味";
-  const rescuedPromptZh = `【${tagZh} 首帧I2V · 9:16竖屏】${rigDescZh}，头顶平滑无颗粒1:1桶状圆角圆柱头与纯平2D印刷五官贴图。单一核心动作：${actionForZh}。手持道具与方手底面刚性贴合吸附，平整无凸粒地面与多部件精致道具，无任何官方商标Logo，严禁人类五指、乐高C型爪或乐高地面圆颗粒。`;
+  const rescuedPromptZh = `【${tagZh} 首帧I2V · 9:16竖屏】${rigDescZh}，头顶光滑的1:1桶状圆角圆柱头与纯平2D印刷五官贴图。单一核心动作：${actionForZh}。手持道具与方手底面刚性贴合，平整光滑地面与多部件精致道具，光面塑料锐利倒角，需要标志处用简洁三角徽标。`;
 
   const negativePrompt =
     "official Roblox logo, tilted square Roblox trademark emblem, Roblox R badge, brand watermarks, human fingers, five-fingered hand, Lego C-shaped claw hands, Lego hook hands, Lego top head studs, raised circular Lego floor studs, studded Lego baseplate, Minecraft sharp voxel cube head, organic reptile scales, sharp claws, leathery bat wings, separated thin legs with thigh gap, protruding human sneakers, realistic human face, 3D protruding nose, skin pores, rubbery noodle limbs, soft-body limb bending, foot sliding, morphing clothes / 官方Roblox倾斜方框商标Logo，R字品牌徽标，品牌水印，人类五指，真实人脸，乐高C型夹爪手，乐高头顶与地面凸起圆颗粒，我的世界直角像素块，真实动物鳞片尖爪，双腿分叉穿真人运动鞋，3D高鼻梁，面条状软体弯曲手臂，脚底打滑";
@@ -1325,7 +1325,7 @@ export function inspectPackageFile(filePath, opts = {}) {
     const shotNum = s.shotNumber || s.id || idx + 1;
     const isRawSpecShot = !s.i2vPromptEn && !s.i2vPromptZh && Boolean(Array.isArray(raw.cast) || raw.backdrop || raw.environmentEn);
     const specHeader = isRawSpecShot
-      ? `Roblox ${rig} ${raw.material || "SmoothPlastic"} rig, 1:1 studless barrel cylindrical head, flat 2D screen-printed face decal, fingerless and clawless solid 1x2x1 block hands, rigid Motor6D hinges. ${raw.environmentEn || ""} `
+      ? `Roblox ${rig} ${raw.material || "SmoothPlastic"} rig, smooth 1:1 barrel cylindrical head, flat 2D screen-printed face decal, solid 1x2x1 block hands, rigid Motor6D hinges, smooth plastic with crisp beveled edges. ${raw.environmentEn || ""} `
       : "";
     const textToInspect = s.i2vPromptEn || s.i2vPromptZh || `${specHeader}${s.actionEn || s.actionZh || ""} ${s.faceEn || ""}`;
     const actionOnly = s.actionEn || s.actionZh || "";

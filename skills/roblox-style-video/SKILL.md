@@ -6,7 +6,7 @@ description: |
   中文触发词包括 Roblox 视频生成、罗布乐思方块人短视频、R6/R15 动画、Obby 跑酷与 Bacon Hair 小剧场、竖屏剧情分镜、角色一致性、眼神表演控制、防长五根人类手指/乐高积木凸点C型爪与 AI 视频防串味。
 license: MIT
 metadata:
-  version: "1.13.0"
+  version: "1.14.0"
 ---
 
 # Roblox Style Video Skill
@@ -17,26 +17,21 @@ An Agent Skill (`SKILL.md` + references + zero-dependency Node.js 3D video engin
 
 Respond in the user's language (`en`, `zh`, `zh-tw`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `ru`). When the user requests bilingual output or uses domestic Chinese video engines (Kling 可灵, Seedance/Jimeng 即梦, Hailuo 海螺, Wan 通义万相), provide localized explanations alongside English generation prompts and Chinese prompt equivalents.
 
-General video diffusion models default to human anatomy, Lego minifigures, or Minecraft voxels when prompted vaguely with "Roblox character." This skill prevents style drift by locking **eight authentic Roblox visual invariants** before writing motion prompts:
+A vague "Roblox character" prompt gives a video model too little to go on, so it fills the gaps with human anatomy, Lego minifigures or Minecraft voxels. The fix is to describe the Roblox look precisely. Lock these **eight Roblox visual traits** before writing motion prompts:
 
-1. **Canonical Stud Proportions (`2×2×1` Torso + Four Flush `1×2×1` Limbs)**:
-   - Torso is a wide, flat-chested `2.0 × 2.0 × 1.0` stud chamfered rectangular block.
-   - Left and Right Legs are `1.0 × 2.0 × 1.0` stud rectangular blocks sitting **flush side-by-side** directly under the torso (`1 + 1 = 2` studs wide, matching the exact torso width with zero thigh gap and no separate protruding sneakers).
-   - Left and Right Arms are `1.0 × 2.0 × 1.0` stud rectangular blocks hanging **flush** against the left and right sides of the torso (`4` studs total shoulder span).
-2. **Solid Blocky Hands (No Human Fingers AND No Lego C-Claws)**:
-   - Standard Roblox Blocky (`R6` / `R15` / `Chibi-Plushie`) arms end in **solid chamfered `1×2×1` rectangular block tips** (`fingerless and clawless solid beveled rectangular block hands, zero human fingers, zero Lego C-shaped hook claws`). C-shaped claw hooks belong to Lego minifigures and must be blocked.
-3. **Classic Roblox Barrel-Beveled Head (`SpecialMesh Head`)**:
-   - A `1.2 × 1.2 × 1.2` stud (`1:1` aspect ratio) barrel cylinder with **deep curved top and bottom fillets** and a smooth studless top surface (never a tall narrow cylinder, never a Lego stud on top, never a sharp Minecraft cube).
-4. **Flat 2D Roblox Face Decal**:
-   - Iconic screen-printed 2D face decal (`Classic Smile :)`, `Check It`, `Chill`, `Shocked Ring Eyes`, `Waterfall Tears`, or `Blush Anime UGC Decal`) painted flat on the front of the head (`no 3D protruding human nose, no realistic eyeballs, no mouth cavity`).
-5. **Authentic Roblox Studio Materials & Multi-Part Props (Zero Lego Floor Bumps)**:
-   - Character limbs and torso use satin-gloss `SmoothPlastic` with crisp edge bevels. Environments use authentic smooth Roblox Studio materials (`SmoothPlastic`, `WoodPlanks`, `Concrete`, `Slate`, `Grass`, `Neon`, `Glass`) with flat architectural seams—**never** prompt `studded floor` or `raised studs`, which triggers circular LEGO bumps in diffusion models. Build props as recognizable multi-part Roblox Studio assemblies (e.g., twin-bell alarm clock with white dial and hands, Linked Sword with golden crossguard, espresso machine with portafilter, DOORS `050` brass-plaque door) rather than featureless single-box primitives.
-6. **Roblox UI & Gear Signatures (`BillboardGui`, `Speed Coil`, `Bloxy Cola`, `Highlight`)**:
-   - Use recognizable Roblox visual shorthands: overhead white rounded-rectangle `BillboardGui` chat bubbles, `@DisplayName` overhead tags, 3D UGC hair (`Bacon Hair`, fluffy anime bob/twin-tails), glowing red `Speed Coil` around the arm block, or a red `Highlight` damage outline flash on slapstick impacts.
-7. **Motor6D Joint Physics & Single-Action Clip Budget**:
-   - Strict mechanical hinge rotation at shoulders, hips, and neck for `R6` (or clean segmented bends for `R15`), with at most **one primary body action and one camera move** per 4 to 5 second generation clip.
-8. **First-Frame I2V Anchor**:
-   - Generate or render a static character turnaround sheet and shot keyframes before running video diffusion whenever multi-shot clothing or face consistency is required.
+1. **Stud proportions (`2×2×1` torso + four flush `1×2×1` limbs)**:
+   - Torso: a wide, flat-chested `2.0 × 2.0 × 1.0` stud block with chamfered edges.
+   - Legs: two `1.0 × 2.0 × 1.0` blocks set **flush side by side** under the torso (`1 + 1 = 2` studs, exactly the torso width), shoes painted on the leg blocks.
+   - Arms: two `1.0 × 2.0 × 1.0` blocks hanging **flush** against the torso sides (`4` studs across the shoulders).
+2. **Solid block hands**: arms end in solid chamfered rectangular block tips. Write `solid 1x2x1 beveled rectangular block hands` in the positive prompt; it is the description models follow best.
+3. **Barrel head (`SpecialMesh Head`)**: a `1.2 × 1.2 × 1.2` stud (`1:1`) barrel with deep curved top and bottom fillets and a smooth, rounded top, sitting straight on the shoulders.
+4. **Flat 2D face decal**: a screen-printed face (`Classic Smile :)`, `Check It`, `Chill`, `Shocked Ring Eyes`, `Waterfall Tears`, `Blush Anime UGC Decal`) painted flat on the front of the head, flush with its surface.
+5. **Roblox Studio materials and multi-part props**: glossy `SmoothPlastic` with crisp edge bevels on the character; smooth Studio materials for the world (`SmoothPlastic`, `WoodPlanks`, `Concrete`, `Slate`, `Grass`, `Neon`, `Glass`) with flat architectural seams. Build props as recognizable multi-part assemblies (twin-bell alarm clock with white dial and hands, Linked Sword with golden crossguard, espresso machine with portafilter, DOORS `050` brass-plaque door).
+6. **Roblox UI and gear signatures**: white rounded `BillboardGui` chat bubbles, `@DisplayName` tags, 3D UGC hair (`Bacon Hair`, fluffy bob, twin-tails), a glowing red `Speed Coil` on the arm block, a red `Highlight` outline flash on slapstick hits.
+7. **Motor6D hinges and one action per clip**: limbs swing at the shoulder, hip and neck hinges for `R6` (clean segmented bends for `R15`); give each 4 to 5 second clip one main body action and one camera move.
+8. **First-frame I2V anchor**: render or generate a turnaround sheet and shot keyframes first whenever several shots must keep the same clothes and face.
+
+**Prompt-writing principle / 写法原则.** Describe what should be on screen. Words like "no fingers", "zero studs" or "严禁乐高凸点" put the very thing you want to avoid in front of the model, so keep the positive prompt to positive descriptions and put every unwanted feature in the negative prompt, which `shot_compiler.mjs` and `avatar_spec.mjs` already write for you. Use the rescue patches in `drift_check.mjs` when a render still drifts.
 
 ## Seven Production Modes / 七种工作模式
 
@@ -69,8 +64,8 @@ Key inputs:
 
 Default assumptions when unspecified:
 
-- **Primary execution path (`local3d` — Direct Video Generation)**: Whenever the user asks to create, test, or generate a Roblox-style short video, **always render the actual `.mp4` + `.gif` + storyboard `.png` + turnaround `.png` video package directly** using `node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir>`! Do **not** stop at text-only prompts or claim an external platform (Kling/快手, Seedance/即梦, Hailuo, Wan, Sora, Runway) is required. Include external engine prompts via `shot_compiler.mjs --spec <episode.json>` only as a companion file or when explicitly requested.
-- **Characters must act, not stand**: every speaker needs a `dialogue[]` line (`{ "speaker": "mo", "zh": "…", "en": "…", "emotion": "excited" }`) — the renderer's acting layer then plays Roblox-style talking: rigid R6 arms swing at the shoulders, head nods / tilts, and the face swaps to half-open / open mouth decals on every syllable. Listeners nod, an `expressionTo` change lands with a body take, and a held face shows in the body (tears slump, grin bounces, angry folds the arms). Give non-dialogue beats a gesture `pose` (`shrug`, `facepalm`, `point`, `dance` … below) instead of `idle`. Faces stay the flat Roblox decal set; nothing bends (no elbows, no fingers).
+- **Primary execution path (`local3d` — Direct Video Generation)**: When the user asks to create, test, or generate a Roblox-style short video, render the real `.mp4` + `.gif` + storyboard `.png` + turnaround `.png` package with `node scripts/render_preview.mjs --spec <episode.json> --out-dir <dir>`. The local renderer needs no external platform, so the user gets a watchable video, not just prompts. Include external engine prompts via `shot_compiler.mjs --spec <episode.json>` only as a companion file or when explicitly requested.
+- **Characters must act, not stand**: every speaker needs a `dialogue[]` line (`{ "speaker": "mo", "zh": "…", "en": "…", "emotion": "excited" }`) — the renderer's acting layer then plays Roblox-style talking: rigid R6 arms swing at the shoulders, head nods / tilts, and the face swaps to half-open / open mouth decals on every syllable. Listeners nod, an `expressionTo` change lands with a body take, and a held face shows in the body (tears slump, grin bounces, angry folds the arms). Give non-dialogue beats a gesture `pose` (`shrug`, `facepalm`, `point`, `dance` … below) instead of `idle`. Faces stay the flat Roblox decal set, and limbs move as rigid blocks at their hinges.
 - **UTF-8 file safety**: Always pass `--out <file>` to `avatar_spec.mjs`, `shot_compiler.mjs`, and `drift_check.mjs` instead of shell `>` redirection (which writes UTF-16 LE BOM in Windows PowerShell).
 - **Aspect ratio & pacing**: `9:16` vertical, `quality: standard` (360×640 animation plates, characters and camera animated on every delivered frame, delivered as 1080×1920 H.264 24 fps with captions, score, SFX and -14 LUFS audio). Use `--quality draft` for fast timing reviews and `high` for the final upload. `4` shots for `15s`, `8` for `30s`; for 60–120 s stories use the director (Mode 0), which typically produces 25–45 shots at a 2–3 s average shot length.
 
@@ -103,15 +98,15 @@ node scripts/assemble_clips.mjs --spec ./my-episode/episode.json --clips ./my-ep
 - Beats: `establish`, dialogue lines (`speaker (emotion->listener): 中文 / English`), `reaction`, `insert`, `realize`, `action`, `gag`, `reveal`, `standoff`, `chase`, `celebrate`, `enter`/`exit`/`move`, `time_skip`, `title`, `button`, `cta`.
 - The director warns when a story is too thin or too long for `--target` instead of stretching shots: add reaction/insert beats or a second scene.
 - Render time scales with duration × quality (the shot list prints an estimate); render `draft` first. Every profile animates characters and camera on every delivered frame.
-- **Every cast member, their own look / 角色造型.** Do not dress a whole cast in presets. Give background or new characters `"theme3d": "auto"` (`CAST: ava=auto:Ava`) for a generated outfit, describe anyone in words with `look` (`look=red hoodie+black ponytail` on the CAST entry, or `LOOK mo: 红色卫衣、牛仔裤、黑色马尾、戴眼镜`), and use `noob~2` for a recoloured twin. `LOOKSEED:` re-rolls the generated looks. Read the shot list's *Cast looks* line back to the user before rendering. See [`references/character-looks.md`](references/character-looks.md).
-- **Finish and posting.** Episodes default to `--style cinematic`; pass `--style clear` for the sharp look without a film grade. Never add blur that looks deliberate: characters stay sharp, and grain is opt-in (`look.grain`). After a render, read `publish/publish.md` with the user: fix every "to fix" line (dark or still opening, no readable face by 1.5 s, caption over a face, loudness, black or frozen pictures) before calling the video done, then hand over `cover.jpg` / `cover_3x4.jpg` with the title options, hashtags and comment prompt. Posting text comes from the script (`LOGLINE:`, `COVER:`, `HASHTAGS:`, `PART:`, `PLATFORM:`) or the spec's `publish` block; nothing is invented. See [`references/shareability.md`](references/shareability.md).
+- **Every cast member, their own look / 角色造型.** Give each character a look of their own rather than a shared preset. Give background or new characters `"theme3d": "auto"` (`CAST: ava=auto:Ava`) for a generated outfit, describe anyone in words with `look` (`look=red hoodie+black ponytail` on the CAST entry, or `LOOK mo: 红色卫衣、牛仔裤、黑色马尾、戴眼镜`), and use `noob~2` for a recoloured twin. `LOOKSEED:` re-rolls the generated looks. Read the shot list's *Cast looks* line back to the user before rendering. See [`references/character-looks.md`](references/character-looks.md).
+- **Finish and posting.** Episodes default to `--style cinematic`; pass `--style clear` for the sharp look without a film grade. Keep characters sharp; grain is opt-in (`look.grain`). After a render, read `publish/publish.md` with the user: fix every "to fix" line (dark or still opening, no readable face by 1.5 s, caption over a face, loudness, black or frozen pictures) before calling the video done, then hand over `cover.jpg` / `cover_3x4.jpg` with the title options, hashtags and comment prompt. Posting text comes from the script (`LOGLINE:`, `COVER:`, `HASHTAGS:`, `PART:`, `PLATFORM:`) or the spec's `publish` block; nothing is invented. See [`references/shareability.md`](references/shareability.md).
 - Close shots must show the face: the director shoots singles from the side the character faces. When you write `camera.side` by hand, pick the side the character's body is turned to.
 - An ffmpeg without libx264 works: the encoder falls back to libopenh264 or a hardware H.264 encoder (`--encoder <name>` picks one).
 - `seat=true` on a placed prop sits the actor on its seat slab, not on the backrest (`seat=0.5` sets a height); `floor=carpet:#2563eb` is a wall-to-wall carpet in that colour.
 
 ### Free-form props, sets and looks / 自由道具、场景与造型
 
-Do not force a story into the built-in backdrops, props or outfits. Build what the script needs from primitive parts and place it anywhere (full syntax: `references/cinematography-and-editing.md` §8):
+The built-in backdrops, props and outfits are starting points. Build whatever the script needs from primitive parts and place it anywhere (full syntax: `references/cinematography-and-editing.md` §8):
 
 ```text
 PROP cake "草莓蛋糕 / strawberry cake": cylinder 0.34x0.2 cream | cylinder 0.36x0.04 pink @0,0.21,0 | sphere 0.07 red glossy @0,0.27,0
@@ -133,7 +128,7 @@ PLACE cake counter      [action mo run -> counter]      [give mo cake]      [act
 ### Step 1: Lock Two-Layer Character DNA (`Visual DNA` + `Performance DNA`)
 
 Read `references/avatar-geometry-and-materials.md` and run `scripts/avatar_spec.mjs` with `--out`. Every character locks **two** layers so cross-shot consistency preserves *how they act*, not just what they wear:
-- **Visual DNA**: `archetype`, `rig`, `material`, `face`, `BrickColor` palette, and stud locks (`2×2×1` torso, flush `1×2×1` limbs, fingerless block hands).
+- **Visual DNA**: `archetype`, `rig`, `material`, `face`, `BrickColor` palette, and stud locks (`2×2×1` torso, flush `1×2×1` limbs, solid block hands).
 - **Performance DNA**: `defaultTemperament`, `signatureGaze` (e.g. `side-eye-before-acting`), `signatureGesture`, `conflictReaction`, and `actingMomentEn/Zh` (used to build a unified **Cast Acting Sheet** where each panel shows `Identity + Signature Story Instant` instead of a static occupation label).
 
 ```bash
@@ -168,7 +163,7 @@ Copy or adapt `templates/custom_story_spec.json` to define both **geometry** and
 
 ### Step 3: Compile Acting-Prioritized Prompts & Audit All 11 Gates
 
-`shot_compiler.mjs` places **Beat Intent -> Attention/Gaze -> Camera-Facing Hand-Prop Interaction** at the very front of every prompt before geometry/negative tails so external models never bury `pupils tracking ...`. Then `drift_check.mjs` reports **two separate domain verdicts** so geometry and acting quality are never conflated:
+`shot_compiler.mjs` places **Beat Intent -> Attention/Gaze -> Camera-Facing Hand-Prop Interaction** at the front of every prompt, written as plain sentences (what the character wants, where they look, what the hand does), with the geometry description after it. Models read the start of a prompt most closely, so the performance comes first. Then `drift_check.mjs` reports **two separate verdicts**, one for geometry and one for acting:
 - **Geometry Gates (1–8)**: `Hand Lock`, `2D Face`, `Studless/Non-Voxel`, `Single-Action Budget`, `Rigid Physics`, `Trademark Cleanliness`, `Pet/Prop Topology`, `UI/Engine Guard`.
 - **Acting & Readability Gates (9–10)**: `Performance & Interaction Completeness` (gaze target, reaction cause, single `audienceRead`, controlled interaction intent) + `Thumbnail & Safe-Zone Readability` (9:16 safe zone, non-occluded sightlines, `<=4`-word bubble, and `64×64` PNG crop contrast via `--assets-dir`).
 - **Cinematic Grammar Gate (11)** (episode specs): smooth motion (no legacy `sampleFps` slideshows), hook ≤ 3 s, establishing shot per location, no jump cuts, shot-size variety, camera movement, dialogue reading time, no static takes over 6 s, average shot length.
@@ -208,7 +203,7 @@ node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./m
 - **Self-contained local 3D video generation first.** `scripts/render_preview.mjs --spec <episode.json> --out-dir <dir>` directly renders real playable `.mp4` (H.264 + AAC audio) and `.gif` blocky 3D animations offline with zero external accounts or APIs. Optional prompt compilation (`shot_compiler.mjs`) is also included for users who wish to feed first-frame keyframes into external I2V models.
 - **Zero external npm dependencies.** All Node.js scripts use standard library modules only (`fs`, `path`, `zlib`, `child_process`, `os`), paired with Windows PowerShell `System.Drawing` and `ffmpeg` (with libass for captions) for board composition, editing and H.264 MP4 encoding.
 - **Local render cost is real.** The renderer is a CPU ray-marcher that animates every delivered frame: an 80 s episode takes roughly 7 min at `draft` on an 8-thread laptop and grows with plate resolution and AA at `standard` / `high` / `ultra` (the shot list prints an estimate). Say so before long renders and offer `draft` first.
-- **Trademark clarity & zero brand logos.** "Roblox-style" describes a blocky 3D character aesthetic (`R6`/`R15`/chibi blocky rigs). Never place official Roblox Corporation trademarks, wordmarks, `[R]` badges, or Roblox Tilt tilted-square logos onto generated outfits, caps, icons, UI, or thumbnails; use a clean geometric triangle emblem instead and keep official brand logos in the negative prompt. This project is an independent open-source Agent Skill and is not affiliated with or endorsed by Roblox Corporation.
+- **Trademarks.** "Roblox-style" describes a blocky 3D look. Where an outfit, cap, icon, UI or thumbnail needs a logo, use the simple geometric triangle emblem; official Roblox logos stay in the negative prompt. This project is an independent open-source Agent Skill and is not affiliated with or endorsed by Roblox Corporation.
 
 ## Reference Navigation / 参考文档索引
 

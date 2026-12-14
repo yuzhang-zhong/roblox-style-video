@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.14.0
+
+- **Positive prompts, calmer guidance**: positive prompts now describe only what should appear. Phrases such as `fingerless and clawless`, `zero human fingers`, `studless`, `zero raised Lego studs`, `zero brand logos`, `无指无爪` and `严禁乐高凸点` are gone from the compiled prompts, turnaround and acting sheets, rescue patches and templates, because naming a feature puts it in front of the model. Everything unwanted stays in the negative prompt, which is unchanged.
+- **Shot compiler**: the geometry tail is one positive sentence (`Roblox-style blocky figure: wide 2x2x1 torso, 1x2x1 block arms and legs set flush, rigid hinge joints …, solid rectangular block hands, glossy plastic with crisp beveled edges, a simple triangle emblem wherever a logo would go`) in English and Chinese. The acting lead reads as plain sentences (`Mo is excited. Gaze locked on Noob, reacting to …. The right block hand holds the cake in clear view of the camera.`) with character names instead of ids and no field labels.
+- **Fixes**: a cast member with their own colours is described with one outfit instead of the preset outfit plus an override line; the last-frame prompt says end keyframe (Chinese `尾帧`, it said `首帧`); a floor no longer repeats its material word (`wood wood planks`).
+- **Drift check**: fix suggestions and the rescue prompt recommend positive wording (`solid 1x2x1 beveled rectangular block hands`, `smooth SmoothPlastic surfaces with crisp chamfered edges`); the gates still accept the older wording, so existing prompts check the same.
+- **Skill guide**: the eight Roblox traits are written as descriptions with a short prompt-writing principle (describe what is on screen, keep the unwanted in the negative prompt), and the tone is plainer. The trademark note and the not-affiliated statement stay.
+- **What changes for existing scripts**: renders are the same; compiled prompts are shorter and read differently.
+
 ## 1.13.0
 
 - **Face library** (`scripts/face_library.mjs`, new): 29 new flat 2D face decals on the same barrel head, 41 in all: happy squint, XD laugh, laugh-cry, heart eyes, starstruck, wink, tongue out, cat mouth, shades, smooch, money eyes, nervous sweat, terrified, little O, puppy eyes, wailing, flustered, sus side-eye, evil grin, pout, rage, determined, disgusted, thinking, confused, KO X eyes, asleep, yawn and queasy. They blink and talk like the classic faces (faces with closed or covered eyes do not blink). Aliases such as `xd`, `heart-eyes`, `zzz`, `:3` and `smug` are accepted wherever a face is.

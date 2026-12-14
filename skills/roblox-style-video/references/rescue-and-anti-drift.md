@@ -6,12 +6,12 @@ When an AI video clip ruins the Roblox aesthetic, the cause is almost always one
 
 | Issue Code | Symptom / 翻车表现 | Root Cause / 根本原因 | Immediate Fix / 核心修复手段 |
 | --- | --- | --- | --- |
-| `human-fingers` | 小人手臂末端长出人类五指或关节纹 | 模型将 "hands" 默认映射为真人手部 | 强制替换 `hands` 为 `fingerless and clawless solid 1x2x1 beveled rectangular block hands`，负向排除 `five fingers, human hands` |
-| `lego-studs` | 头顶或地面长出乐高圆颗粒，或手部变成乐高C型钩爪 | 误用了 "C-shaped claw hands"、"studded floor" 或 "brick toy" 触发乐高先验 | **严禁使用乐高C型爪与地面凸点！** 正向声明 `solid 1x2x1 rectangular block arms, smooth studless barrel-beveled Roblox head, flat SmoothPlastic / WoodPlanks floor (zero raised circular Lego studs)`，负向排除 `Lego top studs, raised circular floor studs, Lego C-shaped claw hands` |
+| `human-fingers` | 小人手臂末端长出人类五指或关节纹 | 模型将 "hands" 默认映射为真人手部 | 强制替换 `hands` 为 `solid 1x2x1 beveled rectangular block hands`，负向排除 `five fingers, human hands` |
+| `lego-studs` | 头顶或地面长出乐高圆颗粒，或手部变成乐高C型钩爪 | 误用了 "C-shaped claw hands"、"studded floor" 或 "brick toy" 触发乐高先验 | 正向只写想要的样子： `solid 1x2x1 rectangular block arms, smooth barrel-beveled Roblox head, flat SmoothPlastic / WoodPlanks floor`，负向排除 `Lego top studs, raised circular floor studs, Lego C-shaped claw hands` |
 | `minecraft-voxels` | 头部与身体变成直角锋利方块且带像素马赛克贴图 | 模型混淆了 Roblox 与 Minecraft | 正向声明 `classic Roblox 1:1 barrel-cylinder head with deep curved top/bottom bevels, SmoothPlastic shader`，负向排除 `Minecraft voxel, pixel art` |
 | `limb-gap` | 双腿之间有明显空隙、穿了分体运动鞋，不像 Roblox 方腿 | 未声明 Roblox 标志性的 `2×2×1` 躯干与并拢 `1×2×1` 双腿比例 | 正向声明 `canonical Roblox 2x2x1 rectangular torso with two 1x2x1 rectangular leg blocks sitting flush side-by-side matching exact torso width` |
-| `face-morph` | 说话或做表情时五官凸起长出真人鼻子与牙齿 | 动态幅度过大触发真人面部骨骼先验 | 正向锁定 `flat 2D screen-printed decal face, painted ink eyes and mouth, zero 3D nose`，调低运动幅度 |
-| `noodle-limbs` | 走路或挥手时手臂像橡胶面条一样弯曲 | 视频模型默认使用软体连续骨骼形变 | 声明 `rigid Motor6D mechanical hinge joints at shoulders and hips only, stiff 1x2x1 rectangular limbs, no rubbery bending` |
+| `face-morph` | 说话或做表情时五官凸起长出真人鼻子与牙齿 | 动态幅度过大触发真人面部骨骼先验 | 正向锁定 `flat 2D screen-printed decal face, painted ink eyes and mouth printed flush on the head`，调低运动幅度 |
+| `noodle-limbs` | 走路或挥手时手臂像橡胶面条一样弯曲 | 视频模型默认使用软体连续骨骼形变 | 声明 `rigid Motor6D mechanical hinge joints at shoulders and hips only, stiff 1x2x1 rectangular limbs that stay straight` |
 | `outfit-drift` | 切镜头后衣服颜色、帽子或发型变了 | 直接使用 T2V 文生视频，缺少视觉锚点 | 切换为 **首帧 I2V 工作流**：先用三视图固定角色参考，生成每个镜头的首帧图再转视频 |
 | `overload` | 5秒内动作混乱、穿模或后半段静止卡死 | 单条提示词塞入了 3 个以上连续动词 | 遵循 **单镜头单动作铁律**：将 `走过去->坐下->喝咖啡->哭泣` 拆分为 3 个独立 3.5 秒分镜 |
 
@@ -23,7 +23,7 @@ When an AI video clip ruins the Roblox aesthetic, the cause is almost always one
   `A cute Roblox girl holding an iced coffee cup with both hands and smiling happily at the camera.`
 - **Why it fails**: "girl", "both hands", and "smiling" trigger human finger generation and 3D human cheek/lip deformation.
 - **Rescued Prompt (救场修复词)**:
-  `A 3D SmoothPlastic Roblox-style chibi blocky figure with a smooth studless 1:1 barrel-beveled head and flat 2D screen-printed decal face showing starry eyes and a painted curved smile. Its fingerless and clawless solid 1x2x1 beveled rectangular block hands hold the sides of a miniature translucent iced coffee cup with a dome lid and straw. Rigid rectangular arms pivot slightly upward at the shoulder hinges. Soft studio lighting, zero human fingers, zero Lego C-claws, no 3D human nose.`
+  `A 3D SmoothPlastic Roblox-style chibi blocky figure with a smooth 1:1 barrel-beveled head and flat 2D screen-printed decal face showing starry eyes and a painted curved smile. Its solid 1x2x1 beveled rectangular block hands hold the sides of a miniature translucent iced coffee cup with a dome lid and straw. Rigid rectangular arms pivot slightly upward at the shoulder hinges. Soft studio lighting, zero human fingers, zero Lego C-claws, no 3D human nose.`
 
 ### Case B: Fixing Action Overload (`overload`)
 
@@ -40,7 +40,7 @@ When an AI video clip ruins the Roblox aesthetic, the cause is almost always one
   `A blocky plastic toy character jumping across floating blocks in the sky.`
 ### Case D: Non-Human Blocky Companions & Rigid Prop Docking (`Pet & Prop Topology Lock`)
 
-- **Blocky Pet / Creature Rule**: When adding pets, dragons, dogs, or monsters, lock `chamfered Roblox SmoothPlastic + Neon geometric primitives, flat 2D dot eyes, stubby clawless rectangular block paws, rigid hinged wing/tail plates (zero reptile scales, zero sharp claws/talons, zero realistic fur or leathery bat wings)`. Use `node scripts/avatar_spec.mjs --companion neon-dragon` to generate a ready-to-use Pet DNA block.
+- **Blocky Pet / Creature Rule**: When adding pets, dragons, dogs, or monsters, lock `chamfered Roblox SmoothPlastic + Neon geometric primitives, flat 2D dot eyes, stubby rectangular block paws, rigid hinged wing/tail plates` in the positive prompt; scales, talons, fur and leathery wings go in the negative prompt. Use `node scripts/avatar_spec.mjs --companion neon-dragon` to generate a ready-to-use Pet DNA block.
 - **Handheld Prop Docking Rule**: Blocky `1x2x1` arms have no fingers or claws, so never write `pinches`, `wraps fingers`, or `holds between thumb and index`. Always state that the prop (`kettle`, `ramen cup`, `Bloxy Cola`, `Linked Sword`, `flashlight`, `overhead subway strap`) is **docked / welded / parented flush against the flat bottom or front face of the solid `1x2x1` rectangular block hand**.
 
 ### Case E: Upgrading Static Labels into Readable Acting (`Gates 9 & 10`)
