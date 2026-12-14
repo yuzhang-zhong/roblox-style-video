@@ -44,7 +44,7 @@ import zlib from "node:zlib";
 import { SHOT_SIZE_ORDER, isCinematicCamera } from "./cinema_rig.mjs";
 import { readingSeconds, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 import { analyzeStoryArc } from "./story_arc.mjs";
-import { measureOpeningMotion } from "./render_preview.mjs";
+import { CAST_THEMES, FACE_EXPRESSIONS, canonicalFace, castThemeOf, measureOpeningMotion } from "./render_preview.mjs";
 
 const VALID_ENGINES = new Set(["local3d", "kling", "seedance", "hailuo", "wan", "sora", "runway"]);
 const VALID_INTERACTION_INTENTS = new Set(["hold", "present", "tap", "slam", "point", "drop", "receive"]);
@@ -961,6 +961,48 @@ export function inspectPrompt(rawOpts = {}) {
   };
 }
 
+const editDistance = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+};
+const closest = (id, list) => list.reduce((best, x) => (editDistance(id, x) < editDistance(id, best) ? x : best), list[0]);
+
+/**
+ * Faces and cast themes an episode names that the renderer does not have (they would render as the
+ * default smile / preset). Returns { unknown: ["shot 3: face \"smug\" (did you mean smirk?)"], reasonEn, reasonZh }.
+ */
+export function inspectLibraryIds(spec = {}) {
+  const faces = new Set(FACE_EXPRESSIONS);
+  const themes = new Set(CAST_THEMES);
+  const unknown = [];
+  const seen = new Set();
+  const note = (key, text) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    unknown.push(text);
+  };
+  (Array.isArray(spec.cast) ? spec.cast : []).forEach((c, i) => {
+    if (!c || typeof c !== "object") return;
+    const theme = castThemeOf(c);
+    if (theme && !themes.has(theme)) note(`theme:${theme}`, `cast ${c.id || i + 1}: character "${theme}" (did you mean ${closest(theme, CAST_THEMES)}?)`);
+  });
+  (Array.isArray(spec.shots) ? spec.shots : []).forEach((s, i) => {
+    for (const a of Array.isArray(s && s.actors) ? s.actors : []) {
+      for (const f of [a && a.expression, a && a.expressionTo]) {
+        if (!f || faces.has(canonicalFace(f))) continue;
+        note(`face:${f}`, `${s.id || `shot ${i + 1}`}: face "${f}" (did you mean ${closest(String(f).toLowerCase(), FACE_EXPRESSIONS)}?)`);
+      }
+    }
+  });
+  return {
+    unknown,
+    reasonEn: unknown.length ? `Unknown face or character ids render as the default: ${unknown.join(", ")}.` : "Every face and character id is in the library.",
+    reasonZh: unknown.length ? `这些表情或人物不在库里，渲染时会退回默认样子：${unknown.join("、")}。` : "所有表情和人物都在库里。"
+  };
+}
+
 /**
  * Gate 11: cinematic grammar for episode specs (film-grammar cameras). Returns
  * { status, applicable, checks: [{ gate, status, reasonEn, reasonZh, shots }] }.
@@ -1063,6 +1105,10 @@ export function inspectCinematicGrammar(spec = {}) {
   });
   add("Dialogue Timing / 台词时长", tooFast.length ? "FAIL" : "PASS", tooFast.length ? `Lines cannot be read in time: ${tooFast.join(", ")}.` : "Every line stays on screen long enough to read.", tooFast.length ? `台词来不及读完：${tooFast.join("、")}。` : "所有台词都有足够阅读时间。", tooFast);
   add("Long Static Takes / 长固定镜头", longStatic.length ? "WARN" : "PASS", longStatic.length ? `Static shots longer than 6 s: ${longStatic.join(", ")}. Split into coverage or add a move.` : "No over-long static takes.", longStatic.length ? `超过 6 秒的固定镜头：${longStatic.join("、")}；请拆分覆盖或加入运镜。` : "没有过长的固定镜头。", longStatic);
+
+  // Library ids: a face or a character the renderer does not know falls back silently to the default.
+  const lib = inspectLibraryIds(spec);
+  if (lib.unknown.length) add("Library IDs / 表情和人物", "WARN", lib.reasonEn, lib.reasonZh, lib.unknown);
 
   // Average shot length
   const asl = total / shots.length;

@@ -20,6 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { EXTRA_FACE_IDS, FACE_LIBRARY, FACE_VALENCE as EXTRA_FACE_VALENCE } from "./face_library.mjs";
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const round = (v, n = 2) => Number(Number(v).toFixed(n));
@@ -80,6 +81,10 @@ const VALENCE = {
   scared: -0.7, afraid: -0.7, panic: -0.7, sad: -0.7, hurt: -0.7, cry: -0.8
 };
 const FACE_VALENCE = { grin: 0.7, smirk: 0.5, man_face: 0.4, smile: 0.3, chill: 0.3, deadpan: 0, sleepy: -0.1, angry: -0.2, shocked: -0.35, dizzy: -0.7, tears: -0.8 };
+for (const id of EXTRA_FACE_IDS) {
+  FACE_AROUSAL[id] = FACE_LIBRARY[id].arousal;
+  FACE_VALENCE[id] = EXTRA_FACE_VALENCE[id] ?? 0;
+}
 const POSE_VALENCE = { faceplant: -0.8, fall: -0.8, trip: -0.8, slip: -0.8, cheer: 0.7, celebrate: 0.7, dance: 0.7, jump: 0.5 };
 
 const TURN_BEATS = new Set(["realize", "reveal", "gag", "button"]);

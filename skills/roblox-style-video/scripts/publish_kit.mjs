@@ -75,7 +75,7 @@ export function resolveKitLang(spec = {}, override = null) {
 // ---------------------------------------------------------------------------------------
 
 const COVER_SIZE_SCORE = { ecu: 1.6, cu: 3.0, mcu: 3.2, ms: 2.5, mws: 1.7, fs: 1.1, ws: 0.5, ews: 0.1, insert: -2 };
-const CALM_FACES = new Set(["", "smile", "neutral", "deadpan", "idle", "blank", "calm"]);
+const CALM_FACES = new Set(["", "smile", "neutral", "deadpan", "idle", "blank", "calm", "thinking", "sleeping", "cute"]);
 const DARK_GRADES = new Set(["night", "horror", "noir"]);
 const MOVES_ENDING_CLOSE = new Set(["push_in", "crash_zoom", "zoom_punch", "crane_down", "whip_in", "dolly_zoom"]);
 const MOVES_ENDING_WIDE = new Set(["pull_out", "zoom_out", "crane_up", "whip_out"]);

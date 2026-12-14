@@ -194,12 +194,45 @@ function applyModifier(rgb, mod) {
 }
 
 export const HAIR_STYLES = ["bald", "buzz", "short", "messy", "spiky", "curly", "long", "bob", "ponytail", "pigtails", "bun", "side_part"];
-export const TOP_STYLES = ["hoodie", "tee", "shirt", "jacket", "sweater", "tank", "dress", "suit", "coat", "jersey", "tunic"];
+export const TOP_STYLES = ["hoodie", "tee", "shirt", "jacket", "sweater", "tank", "dress", "suit", "coat", "jersey", "tunic", "lab_coat", "scrubs", "puffer", "tracksuit", "robe", "armor", "hanfu", "qipao", "sailor", "gown", "kimono_wrap"];
 export const PANTS_STYLES = ["jeans", "pants", "shorts", "skirt", "overalls"];
 // Outer layers keep the top colour; an inner garment named with them becomes the accent (the tee under a jacket).
 const OUTER = new Set(["jacket", "coat", "suit"]);
 const INNER = new Set(["tee", "shirt", "tank", "sweater", "hoodie", "jersey"]);
-export const HATS = ["cap", "beanie", "crown", "hardhat", "tophat", "headphones", "chef", "bow"];
+// Extra head accessories from the expanded cast library: id -> [English words, Chinese words, English name, Chinese name].
+const EXTRA_LOOK_HATS = {
+  wizard_hat: [["wizard hat", "witch hat"], ["巫师帽", "魔法帽", "女巫帽"], "wizard hat", "巫师帽"],
+  cowboy_hat: [["cowboy hat", "stetson"], ["牛仔帽"], "cowboy hat", "牛仔帽"],
+  pirate_hat: [["pirate hat", "tricorn", "bicorne"], ["海盗帽"], "pirate hat", "海盗帽"],
+  beret: [["beret"], ["贝雷帽"], "beret", "贝雷帽"],
+  viking_helmet: [["viking helmet", "horned helmet"], ["维京头盔", "牛角头盔"], "horned viking helmet", "维京牛角头盔"],
+  knight_helmet: [["knight helmet", "helmet"], ["骑士头盔", "头盔"], "knight helmet", "骑士头盔"],
+  space_helmet: [["space helmet", "astronaut helmet"], ["太空头盔", "宇航头盔"], "space helmet", "太空头盔"],
+  fire_helmet: [["firefighter helmet", "fire helmet"], ["消防头盔"], "firefighter helmet", "消防头盔"],
+  rider_helmet: [["bike helmet", "rider helmet", "scooter helmet"], ["骑手头盔", "电动车头盔", "外卖头盔"], "rider half helmet", "骑手半盔"],
+  straw_hat: [["straw hat", "sun hat"], ["草帽", "遮阳帽"], "straw hat", "草帽"],
+  flat_cap: [["flat cap", "newsboy cap"], ["平顶帽", "报童帽"], "flat cap", "平顶帽"],
+  grad_cap: [["graduation cap", "mortarboard"], ["学士帽", "毕业帽"], "graduation cap", "学士帽"],
+  party_hat: [["party hat"], ["派对帽", "生日帽"], "party hat", "派对帽"],
+  santa_hat: [["santa hat", "christmas hat"], ["圣诞帽"], "santa hat", "圣诞帽"],
+  propeller_cap: [["propeller cap", "propeller hat"], ["竹蜻蜓帽", "螺旋桨帽"], "propeller cap", "螺旋桨帽"],
+  nurse_cap: [["nurse cap"], ["护士帽"], "nurse cap", "护士帽"],
+  ninja_headband: [["ninja headband", "headband"], ["忍者头带", "头带"], "ninja headband", "忍者头带"],
+  sweatband: [["sweatband", "sports headband"], ["运动发带", "发带"], "sweatband", "运动发带"],
+  headset_mic: [["headset mic", "headset microphone"], ["头戴麦", "耳麦"], "headset microphone", "头戴麦克风"],
+  cat_ears: [["cat ears"], ["猫耳"], "cat ears", "猫耳"],
+  bunny_ears: [["bunny ears", "rabbit ears"], ["兔耳", "兔耳朵"], "bunny ears", "兔耳"],
+  bear_ears: [["bear ears"], ["熊耳", "熊耳朵"], "bear ears", "熊耳"],
+  alien_antennae: [["antennae", "alien antennae"], ["触角", "外星人触角"], "alien antennae", "外星触角"],
+  devil_horns: [["devil horns", "horns"], ["恶魔角", "小恶魔角", "角"], "devil horns", "恶魔角"],
+  halo: [["halo"], ["光环", "天使光环"], "halo", "天使光环"],
+  tiara: [["tiara"], ["小皇冠", "公主冠"], "tiara", "公主小皇冠"],
+  flower: [["flower crown", "flower"], ["花环", "小花"], "flower", "头顶小花"],
+  hair_clip: [["hair clip"], ["发夹"], "hair clip", "发夹"],
+  sprout: [["sprout", "leaf sprout"], ["小芽", "豆芽"], "sprout", "头顶小芽"],
+  dino_spikes: [["dino spikes", "dinosaur hood"], ["恐龙背刺", "恐龙帽"], "dino spikes", "恐龙背刺"]
+};
+export const HATS = ["cap", "beanie", "crown", "hardhat", "tophat", "headphones", "chef", "bow", ...Object.keys(EXTRA_LOOK_HATS)];
 export const FEATURES = ["glasses", "sunglasses", "beard", "mustache", "freckles", "blush"];
 
 // Keyword -> what it sets. Longest match wins, so "sunglasses" beats "glasses", "牛仔裤" beats "牛仔".
@@ -215,10 +248,21 @@ kw(["sweater", "jumper", "cardigan", "毛衣", "针织衫", "开衫"], { slot: "
 kw(["tank top", "tank", "vest", "背心"], { slot: "top", topStyle: "tank" });
 kw(["dress", "连衣裙", "裙子"], { slot: "top", topStyle: "dress" });
 kw(["suit", "blazer", "tuxedo", "西装", "正装"], { slot: "top", topStyle: "suit" });
-kw(["coat", "trench", "raincoat", "parka", "大衣", "风衣", "雨衣", "羽绒服"], { slot: "top", topStyle: "coat" });
+kw(["coat", "trench", "raincoat", "parka", "大衣", "风衣", "雨衣"], { slot: "top", topStyle: "coat" });
 kw(["jersey", "球衣"], { slot: "top", topStyle: "jersey" });
 kw(["uniform", "制服"], { slot: "top", topStyle: "shirt" });
 kw(["tunic", "长衫"], { slot: "top", topStyle: "tunic" });
+kw(["lab coat", "白大褂", "实验服"], { slot: "top", topStyle: "lab_coat" });
+kw(["scrubs", "手术服", "护士服"], { slot: "top", topStyle: "scrubs" });
+kw(["puffer", "puffer jacket", "down jacket", "羽绒服", "棉服"], { slot: "top", topStyle: "puffer" });
+kw(["tracksuit", "track suit", "运动套装", "运动服"], { slot: "top", topStyle: "tracksuit" });
+kw(["robe", "wizard robe", "法袍", "长袍", "巫师袍"], { slot: "top", topStyle: "robe" });
+kw(["armor", "armour", "盔甲", "铠甲"], { slot: "top", topStyle: "armor" });
+kw(["hanfu", "汉服"], { slot: "top", topStyle: "hanfu" });
+kw(["qipao", "cheongsam", "旗袍"], { slot: "top", topStyle: "qipao" });
+kw(["sailor top", "sailor uniform", "水手服"], { slot: "top", topStyle: "sailor" });
+kw(["gown", "ball gown", "礼服", "公主裙"], { slot: "top", topStyle: "gown" });
+kw(["kung fu", "kungfu", "martial arts", "练功服", "功夫服", "唐装"], { slot: "top", topStyle: "kimono_wrap" });
 kw(["overalls", "dungarees", "背带裤"], { slot: "pants", pantsStyle: "overalls" });
 kw(["top", "上衣", "衣服"], { slot: "top" });
 kw(["jeans", "牛仔裤"], { slot: "pants", pantsStyle: "jeans" });
@@ -254,6 +298,7 @@ kw(["top hat", "tophat", "礼帽", "高帽"], { slot: "hat", hat: "tophat" });
 kw(["headphones", "headset", "耳机"], { slot: "hat", hat: "headphones" });
 kw(["chef hat", "厨师帽"], { slot: "hat", hat: "chef" });
 kw(["bow", "hair bow", "蝴蝶结"], { slot: "hat", hat: "bow" });
+for (const [hat, [en, zh]] of Object.entries(EXTRA_LOOK_HATS)) kw([...en, ...zh], { slot: "hat", hat });
 kw(["hat", "帽子", "帽"], { slot: "hat", hat: "cap" });
 kw(["sunglasses", "shades", "墨镜", "太阳镜"], { feature: "sunglasses" });
 kw(["glasses", "spectacles", "眼镜"], { feature: "glasses" });
@@ -799,10 +844,16 @@ export function nearestColorName(rgb, lang = "en") {
   return lang === "zh" ? COLOR_NAMES_ZH[best] || best : COLOR_NAMES_EN[best] || best;
 }
 
-const TOP_ZH = { hoodie: "卫衣", tee: "T恤", shirt: "衬衫", jacket: "夹克", sweater: "毛衣", tank: "背心", dress: "连衣裙", suit: "西装", coat: "大衣", jersey: "球衣", tunic: "长衫" };
+const TOP_ZH = { hoodie: "卫衣", tee: "T恤", shirt: "衬衫", jacket: "夹克", sweater: "毛衣", tank: "背心", dress: "连衣裙", suit: "西装", coat: "大衣", jersey: "球衣", tunic: "长衫", lab_coat: "白大褂", scrubs: "手术服", puffer: "羽绒服", tracksuit: "运动套装", robe: "长袍", armor: "盔甲", hanfu: "汉服", qipao: "旗袍", sailor: "水手服", gown: "礼服长裙", kimono_wrap: "功夫服" };
+const TOP_EN = { tee: "t-shirt", lab_coat: "lab coat", kimono_wrap: "kung fu jacket", sailor: "sailor top" };
 const PANTS_ZH = { jeans: "牛仔裤", pants: "长裤", shorts: "短裤", skirt: "短裙", overalls: "背带裤" };
 const HAIR_ZH = { bald: "光头", buzz: "寸头", short: "短发", messy: "乱发", spiky: "刺猬头", curly: "卷发", long: "长发", bob: "波波头", ponytail: "马尾", pigtails: "双马尾", bun: "丸子头", side_part: "侧分头" };
 const HAT_ZH = { cap: "鸭舌帽", beanie: "毛线帽", crown: "皇冠", hardhat: "安全帽", tophat: "礼帽", headphones: "耳机", chef: "厨师帽", bow: "蝴蝶结" };
+const HAT_EN = { tophat: "top hat", hardhat: "hard hat", chef: "chef hat" };
+for (const [hat, [, , en, zh]] of Object.entries(EXTRA_LOOK_HATS)) {
+  HAT_ZH[hat] = zh;
+  HAT_EN[hat] = en;
+}
 const FEAT_ZH = { glasses: "戴眼镜", sunglasses: "戴墨镜", beard: "留胡子", mustache: "小胡子", freckles: "雀斑", blush: "腮红" };
 const SKIN_ZH = { pale: "白皙皮肤", light: "浅肤色", medium: "自然肤色", tan: "小麦色皮肤", olive: "橄榄色皮肤", brown: "棕色皮肤", dark: "深肤色", classic: "经典黄色皮肤", zombie: "绿色僵尸皮肤" };
 const SKIN_EN = { pale: "fair skin", light: "light skin", medium: "medium skin", tan: "tan skin", olive: "olive skin", brown: "brown skin", dark: "dark skin", classic: "classic yellow skin", zombie: "green zombie skin" };
@@ -820,7 +871,7 @@ export function describeLook(look, lang = "en") {
     const st = look.topStyle || "";
     const tc = look.top ? c(look.top) : "";
     const under = OUTER.has(st) && look.accent && (look.given || []).includes("accent") ? look.accent : null;
-    bits.push(zh ? `${tc ? `${tc}色` : ""}${PATTERN_ZH[pat] || ""}${TOP_ZH[st] || "上衣"}${under ? `（内搭${c(under)}色）` : ""}` : `${[tc, pat ? (pat === "stripes" ? "striped" : pat) : "", st === "tee" ? "t-shirt" : st || "top"].filter(Boolean).join(" ")}${under ? ` over a ${c(under)} top` : ""}`);
+    bits.push(zh ? `${tc ? `${tc}色` : ""}${PATTERN_ZH[pat] || ""}${TOP_ZH[st] || "上衣"}${under ? `（内搭${c(under)}色）` : ""}` : `${[tc, pat ? (pat === "stripes" ? "striped" : pat) : "", TOP_EN[st] || st || "top"].filter(Boolean).join(" ")}${under ? ` over a ${c(under)} top` : ""}`);
   }
   if ((look.pants || look.pantsStyle) && look.topStyle !== "dress") {
     const ps = look.pantsStyle || "pants";
@@ -835,7 +886,7 @@ export function describeLook(look, lang = "en") {
     const en = ["ponytail", "pigtails", "bun"].includes(hs) ? `${col}hair in a ${hs === "pigtails" ? "pair of pigtails" : hs}` : hs === "side_part" ? `${col}hair with a side part` : hs === "buzz" ? `${col}buzz cut` : `${hs ? `${hs} ` : ""}${col}hair`;
     bits.push(zh ? `${look.hair ? `${c(look.hair)}色` : ""}${HAIR_ZH[hs] || "头发"}` : en);
   }
-  if (look.hat) bits.push(zh ? `${look.hatColor ? `${c(look.hatColor)}色` : ""}${HAT_ZH[look.hat] || look.hat}` : `${look.hatColor ? `${c(look.hatColor)} ` : ""}${look.hat === "tophat" ? "top hat" : look.hat === "hardhat" ? "hard hat" : look.hat === "chef" ? "chef hat" : look.hat}`);
+  if (look.hat) bits.push(zh ? `${look.hatColor ? `${c(look.hatColor)}色` : ""}${HAT_ZH[look.hat] || look.hat}` : `${look.hatColor ? `${c(look.hatColor)} ` : ""}${HAT_EN[look.hat] || look.hat}`);
   if (look.skin && (look.given || []).includes("skin")) {
     let tone = look.skinTone;
     if (!tone) {

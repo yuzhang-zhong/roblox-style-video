@@ -31,6 +31,8 @@ import { GESTURES } from "./acting.mjs";
 import { FLOOR_STYLES, MATERIALS, SHAPES, compileAsset, floorStyleName, parseColor, seatSurfaceHeight } from "./scene_kit.mjs";
 import { analyzeStoryArc, formatStoryArc, storyArcSummary, storyArcSvg } from "./story_arc.mjs";
 import { describeEpisodeLooks, measureOpeningMotion } from "./render_preview.mjs";
+import { ALL_FACE_IDS, FACE_EMOTION_WORDS, FACE_VARIANTS } from "./face_library.mjs";
+import { CAST_LIBRARY } from "./cast_library.mjs";
 
 /** The story arc of a spec, with the first second measured from the poses the renderer draws. */
 export function readStoryArc(spec) {
@@ -184,6 +186,9 @@ const EMOTION_FACE = {
   cool: "chill", chill: "chill", relaxed: "chill", content: "chill", satisfied: "chill",
   suave: "man_face", cocky: "man_face", flirty: "man_face", smooth: "man_face"
 };
+// Expanded faces (heart eyes, XD, sus, KO ...): their own emotion words, added after the classic
+// table so a more specific face wins ("scared" -> terrified eyes, "laugh" -> XD).
+Object.assign(EMOTION_FACE, FACE_EMOTION_WORDS);
 const EMOTION_BROWS = { angry: "furrowed", mad: "furrowed", furious: "furrowed", scared: "worried", sad: "worried", panic: "worried", smug: "left-up-right-down", sly: "left-up-right-down", shocked: "raised", surprised: "raised", confused: "right-up-left-down" };
 /** Body language that carries a line on screen (I2V prompts describe it; the line itself goes to captions/voice). */
 const GESTURE = {
@@ -219,7 +224,7 @@ const AUDIENCE_READ = {
   default: { en: (who) => `${who} in the moment`, zh: (who) => `${who}的瞬间` }
 };
 const INTENSE = new Set(["angry", "furious", "shocked", "panic", "scared", "excited", "cry"]);
-const FACES = new Set(["smile", "deadpan", "sleepy", "smirk", "grin", "shocked", "tears", "angry", "dizzy", "slam", "chill", "man_face"]);
+const FACES = new Set(ALL_FACE_IDS);
 
 export const POSE_SEC = {
   idle: 1.6, walk: 2.2, run: 1.8, sprint: 1.6, jump: 1.4, hop: 1.2, cheer: 1.8, wave: 1.5, swat: 1.2, slam: 1.4, pour: 1.8,
@@ -322,7 +327,7 @@ export function parseScreenplay(text = "") {
         if (eq <= 0) continue;
         const id = t.slice(0, eq).trim();
         const [theme3d, name, ...segs] = t.slice(eq + 1).split(":");
-        const c = { id, theme3d: (theme3d || "theo").trim(), name: (name || id).trim(), face: "smile" };
+        const c = { id, theme3d: (theme3d || "theo").trim(), name: (name || id).trim(), face: "" };
         for (const seg of segs) {
           const k = seg.indexOf("=");
           if (k <= 0) {
@@ -341,6 +346,8 @@ export function parseScreenplay(text = "") {
             });
           } else (c.colors = c.colors || {})[key] = val;
         }
+        // A character from the expanded library brings its own default face (ninja -> determined).
+        if (!c.face) c.face = (CAST_LIBRARY[c.theme3d.split(/[#~]/)[0]] || {}).face || "smile";
         story.cast.push(c);
       }
     } else if ((m = line.match(/^LOOK\s+([\w-]+)\s*:\s*(.+)$/i))) {
@@ -502,10 +509,20 @@ function nearestSeat(backdrop, pos) {
   return best ? best.p.slice() : null;
 }
 
+// Face variety: when a feeling word comes back in the same episode, the next beat takes the next
+// face of that family (grin -> happy squint -> XD -> starstruck) instead of the same decal again.
+// Explicit face ids in the script are never changed. Reset per directStory() call (deterministic).
+let faceVarietyUse = new Map();
 function faceFor(emotion, fallback) {
   const e = String(emotion || "").toLowerCase();
   if (FACES.has(e)) return e;
-  return EMOTION_FACE[e] || fallback;
+  const base = EMOTION_FACE[e];
+  if (!base) return fallback;
+  const family = FACE_VARIANTS[base];
+  if (!family) return base;
+  const n = faceVarietyUse.get(base) || 0;
+  faceVarietyUse.set(base, n + 1);
+  return family[n % family.length];
 }
 
 function sizeStep(size, delta) {
@@ -523,6 +540,7 @@ function bilingual(zh, en) {
  * @returns { spec, notes, stats, warnings }
  */
 export function directStory(story = {}, options = {}) {
+  faceVarietyUse = new Map();
   const warnings = [];
   const tone = String(options.tone || story.tone || "comedy").toLowerCase();
   const toneDef = TONE_DEFAULTS[tone] || TONE_DEFAULTS.comedy;

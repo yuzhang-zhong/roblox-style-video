@@ -12,6 +12,7 @@ import { buildAvatarSpec, buildCastSpec } from "./avatar_spec.mjs";
 import { CAMERA_MOVES, TRANSITIONS, describeCamera, isCinematicCamera } from "./cinema_rig.mjs";
 import { buildEditTimeline, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 import { describeAsset, describeOutfit, describeSet, isAssetPlacement } from "./scene_kit.mjs";
+import { EXTRA_FACE_IDS, FACE_LIBRARY } from "./face_library.mjs";
 
 export const ACTING_ANCHORS = {
   "punchy-celebration": {
@@ -117,6 +118,7 @@ export const EXPRESSION_DECALS = {
   dizzy: { en: "Dizzy decal (big round mismatched black eyes with glints, wobbly mouth)", zh: "眩晕脸贴图（大小不一的圆黑眼带高光、波浪嘴）" },
   slam: { en: "Meanie decal with gritted teeth (effort)", zh: "咬牙发力的愤怒脸贴图" }
 };
+for (const id of EXTRA_FACE_IDS) EXPRESSION_DECALS[id] = { en: FACE_LIBRARY[id].en, zh: FACE_LIBRARY[id].zh };
 
 function faceFromActors(actors = [], leadId = "", opts = {}) {
   if (!Array.isArray(actors) || actors.length === 0) return null;

@@ -40,6 +40,8 @@ export const BUNDLE_FILES = [
   "scripts/scene_kit.mjs",
   "scripts/drift_check.mjs",
   "scripts/render_preview.mjs",
+  "scripts/face_library.mjs",
+  "scripts/cast_library.mjs",
   "scripts/render_blender.py",
   "scripts/export_roblox_studio.mjs",
   "scripts/cinema_rig.mjs",

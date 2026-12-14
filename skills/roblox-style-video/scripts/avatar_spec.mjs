@@ -8,6 +8,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { CAST_LIBRARY, CAST_LIBRARY_IDS } from "./cast_library.mjs";
+import { EXTRA_FACE_IDS, FACE_LIBRARY } from "./face_library.mjs";
 
 export const DEFAULT_PERFORMANCE_DNA = {
   "chibi-plush": {
@@ -301,6 +303,43 @@ export const FACE_OVERRIDES = {
     zh: "经典Roblox Err/Suspicious困倦厌世2D贴图（居中斜压平眼皮配黑瞳与迷你紧抿小嘴）"
   }
 };
+
+// Expanded faces (face_library.mjs) join the override list with their own prompt wording.
+for (const id of EXTRA_FACE_IDS) FACE_OVERRIDES[id] = { en: FACE_LIBRARY[id].en, zh: FACE_LIBRARY[id].zh };
+
+// Expanded characters (cast_library.mjs) become archetypes too, so a spec can ask for "ninja" or "doctor".
+const hexOf = (c) => "#" + c.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("").toUpperCase();
+const GROUP_PERFORMANCE = {
+  jobs: { defaultTemperament: "earnest-on-the-clock-professional", signatureGaze: "checks-the-task-then-the-camera", signatureGesture: "points-at-the-job-with-a-flat-block-hand", conflictReaction: "stiffens-then-gets-back-to-work", actingMomentEn: "pauses mid-task, looks at the camera, then gets back to work with a straight face", actingMomentZh: "干活干到一半看向镜头，再一本正经地继续干活" },
+  school: { defaultTemperament: "restless-class-clown-or-try-hard", signatureGaze: "side-eye-at-the-classmate", signatureGesture: "raises-a-block-hand-too-fast", conflictReaction: "freeze-then-blame-the-desk-mate", actingMomentEn: "freezes when called on, then answers with total confidence", actingMomentZh: "被点名时愣住，随后自信满满地回答" },
+  city: { defaultTemperament: "streetwise-trend-chaser", signatureGaze: "cool-glance-over-the-shoulder", signatureGesture: "shrug-with-both-block-hands", conflictReaction: "acts-unbothered-then-cracks", actingMomentEn: "plays it cool for a beat, then the face gives it away", actingMomentZh: "装酷一秒，下一秒表情就露馅" },
+  fantasy: { defaultTemperament: "dramatic-quest-hero", signatureGaze: "squints-at-the-horizon", signatureGesture: "strikes-a-pose-before-acting", conflictReaction: "over-the-top-battle-stance", actingMomentEn: "strikes a big heroic pose that is far too dramatic for the moment", actingMomentZh: "摆出与场面完全不符的夸张英雄姿势" },
+  heroes: { defaultTemperament: "larger-than-life-showoff", signatureGaze: "chin-up-looks-down-at-the-camera", signatureGesture: "hands-on-hips-power-stance", conflictReaction: "cape-flick-then-overreact", actingMomentEn: "lands in a power stance, then trips over the punchline", actingMomentZh: "帅气落地摆好架势，下一秒被笑点绊倒" },
+  cute: { defaultTemperament: "bouncy-blindbox-sweetheart", signatureGaze: "big-eyes-tilt-at-the-camera", signatureGesture: "tiny-hop-with-both-block-hands-up", conflictReaction: "pout-then-bounce-back", actingMomentEn: "tilts its head with big eyes, then does a tiny happy hop", actingMomentZh: "歪头眨大眼，然后开心地原地小跳" }
+};
+const CAST_FACE_FALLBACK = (id) => FACE_OVERRIDES[id] || FACE_OVERRIDES.smile;
+for (const id of CAST_LIBRARY_IDS) {
+  if (ARCHETYPES[id]) continue;
+  const c = CAST_LIBRARY[id];
+  const face = CAST_FACE_FALLBACK(c.face);
+  ARCHETYPES[id] = {
+    labelZh: `${c.nameZh}（扩充人物库）`,
+    labelEn: `${c.nameEn} (Roblox-style blocky avatar)`,
+    defaultRig: c.group === "cute" ? "chibi-blocky" : "r15",
+    defaultMaterial: c.group === "cute" ? "glossy-vinyl" : "smooth-plastic",
+    headColor: hexOf(c.skin),
+    primaryColor: hexOf(c.top),
+    secondaryColor: hexOf(c.pants),
+    accentColor: hexOf(c.accent || c.trim || c.top),
+    outfitEn: `${c.outfitEn}, painted flat onto a 2x2x1 blocky torso and 1x2x1 blocky limbs`,
+    outfitZh: `${c.outfitZh}，平涂在2x2x1方块躯干和1x2x1方块四肢上`,
+    accessoriesEn: c.accessoriesEn,
+    accessoriesZh: c.accessoriesZh,
+    faceEn: face.en,
+    faceZh: face.zh
+  };
+  DEFAULT_PERFORMANCE_DNA[id] = GROUP_PERFORMANCE[c.group] || GROUP_PERFORMANCE.city;
+}
 
 export const COMPANIONS = {
   "neon-dragon": {

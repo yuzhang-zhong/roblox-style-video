@@ -349,6 +349,10 @@ function addAvatar(b, cfg) {
   const pal = rig.pal;
   const bevel = rig.bevel;
   const outfit = OUTFIT_IDS[pal.outfitStyle || "hoodie"] ?? 0;
+  // The expanded face and cast libraries are drawn by the CPU renderer only; report them so callers fall back.
+  if (pal.outfitStyle && OUTFIT_IDS[pal.outfitStyle] === undefined) b.unsupported.add(`outfit "${pal.outfitStyle}"`);
+  if (pal.back) b.unsupported.add(`back item "${pal.back}"`);
+  if (rig.expression && EXPRESSION_IDS[rig.expression] === undefined) b.unsupported.add(`face "${rig.expression}"`);
 
   // Torso with the classic shirt painted on; the hood is a low collar behind the neck.
   const flags = (rig.triangle ? 1 : 0) | (rig.starGold ? 2 : 0) | (rig.heart ? 4 : 0) | (rig.moon ? 8 : 0) | (rig.hood ? 16 : 0) | (rig.kangaroo ? 32 : 0);

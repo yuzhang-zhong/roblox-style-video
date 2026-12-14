@@ -69,6 +69,11 @@ export function getRenderStyle() {
 import { GESTURES, perform, speakingWindows } from "./acting.mjs";
 import { BOUNCE_CHANNELS, buildBounceTrack } from "./spring_motion.mjs";
 import { colorway, describeLook, episodeLookSeed, isAutoTheme, resolveCastLooks, shadeRGB as lookShade, splitVariant } from "./look_kit.mjs";
+import { EXTRA_FACE_IDS, normalizeFaceId, paintExtraFace } from "./face_library.mjs";
+import { ARM_PAINTERS, CAST_LIBRARY_IDS, EXTRA_HAT_SET, LEG_PAINTERS, TORSO_PAINTERS, addBackItem, addExtraHat, castPalette, paintTorsoDetails } from "./cast_library.mjs";
+const EXTRA_FACE_SET = new Set(EXTRA_FACE_IDS);
+// Faces whose eyes are printed shut, crossed or hidden: a blink would read wrong on them.
+const NO_BLINK_FACES = new Set(["dizzy", "laugh", "joy_tears", "cry_loud", "dead", "sleeping", "yawn", "cool", "happy"]);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -203,7 +208,15 @@ const FACE_TEAR = [18, 158, 255];
 const FACE_TEAR_GLOW = [165, 236, 255];
 const FACE_TONGUE = [196, 58, 74];
 const FACE_AA = 0.018;
-export const FACE_EXPRESSIONS = ["smile", "grin", "smirk", "shocked", "tears", "angry", "slam", "deadpan", "sleepy", "dizzy", "chill", "man_face"];
+/** Classic 12 decals drawn here; the expanded set comes from face_library.mjs. */
+export const CLASSIC_FACE_EXPRESSIONS = ["smile", "grin", "smirk", "shocked", "tears", "angry", "slam", "deadpan", "sleepy", "dizzy", "chill", "man_face"];
+export const FACE_EXPRESSIONS = [...CLASSIC_FACE_EXPRESSIONS, ...EXTRA_FACE_IDS];
+const FACE_EXPRESSION_SET = new Set(FACE_EXPRESSIONS);
+/** A face id as the renderer draws it: classic ids as written, spoken aliases ("xd", "heart-eyes") mapped. */
+export function canonicalFace(raw) {
+  if (FACE_EXPRESSION_SET.has(raw)) return raw;
+  return normalizeFaceId(raw) || raw;
+}
 
 function sdSeg2D(px, py, ax, ay, bx, by) {
   const pax = px - ax;
@@ -300,7 +313,7 @@ function evalFaceDecalBase(u, v, skinCol, expression = "smile", faceMod = {}) {
   const gx = clamp(Number(faceMod.gazeX) || 0, -1, 1);
   const gy = clamp(Number(faceMod.gazeY) || 0, -1, 1);
   const browMode = String(faceMod.brows || "").toLowerCase();
-  const blink = Number(faceMod.blink) > 0.5 && expression !== "dizzy";
+  const blink = Number(faceMod.blink) > 0.5 && !NO_BLINK_FACES.has(expression);
   const talk = Number(faceMod.mouth) || 0;
   const talking = talk > 0.2;
   const open = talk > 0.75;
@@ -644,6 +657,12 @@ function evalFaceDecalBase(u, v, skinCol, expression = "smile", faceMod = {}) {
     return col;
   }
 
+  // Expanded library (heart eyes, XD, sus, KO, ...) - same flat ink style, see face_library.mjs.
+  if (EXTRA_FACE_SET.has(expression)) {
+    paintExtraFace(expression, { u, v, paint, seg, lid, talkMouth, drawCustomBrows, ellipseSD, gx, gy, blink, talking, open, browMode });
+    return col;
+  }
+
   // Classic Roblox Smile `:)`: tall close-set vertical black ovals + deep narrow U smile.
   for (const s of [-1, 1]) {
     if (blink) {
@@ -693,6 +712,10 @@ const CAST_PRESETS = {
   commuter: { skin: [253, 224, 152], top: [240, 136, 174], trim: [208, 96, 140], pants: [236, 241, 248], shoes: [56, 189, 248], hairStyle: "messy", hairColor: [88, 48, 36], details: ["hood", "kangaroo", "cuffs", "triangle"] },
   theo: { skin: [252, 212, 168], top: [52, 148, 238], trim: [34, 114, 198], pants: [42, 52, 68], shoes: [246, 249, 252], hairStyle: "messy", hairColor: [108, 52, 24], details: ["hood", "kangaroo", "cuffs", "moon"] }
 };
+
+// Expanded character library (doctor, ninja, knight, hanfu scholar, ...): see cast_library.mjs.
+for (const id of CAST_LIBRARY_IDS) if (!CAST_PRESETS[id]) CAST_PRESETS[id] = castPalette(id);
+export const CAST_THEMES = Object.keys(CAST_PRESETS);
 
 function getCastPreset(theme = "theo") {
   return { ...CAST_DEFAULTS, ...(CAST_PRESETS[theme] || CAST_PRESETS.theo) };
@@ -949,6 +972,9 @@ function evalTorsoClothing(pTorso, pal) {
   if (style === "zombie" && isFront) {
     if (ty < -0.68 && Math.sin(tx * 18) > 0.1) col = pal.trim;
   }
+  const extraTorso = TORSO_PAINTERS[style];
+  if (extraTorso) col = extraTorso(tx, ty, isFront, isBack, pal, col);
+  if (details.length) col = paintTorsoDetails(tx, ty, isFront, isBack, pal, col);
 
   // Look tops (look_kit): patterns first, then the garment's own print over them.
   if (details.includes("stripes") && ty > -0.78 && !(isFront && ty > 0.86 && Math.abs(tx) < 0.34)) {
@@ -1022,6 +1048,8 @@ function evalTorsoClothing(pTorso, pal) {
 }
 
 function evalArmClothing(pArm, pal) {
+  const extraArm = ARM_PAINTERS[pal.outfitStyle];
+  if (extraArm && pal.sleeves !== "none" && pal.sleeves !== "short") return extraArm(pArm, pal);
   // pArm.y in [-0.34, +0.34] (hand end at -0.34)
   if (pal.sleeves === "none") return pal.skin;
   if (pal.sleeves === "short") {
@@ -1041,6 +1069,8 @@ function evalArmClothing(pArm, pal) {
 }
 
 function evalLegClothing(pLeg, pal) {
+  const extraLeg = LEG_PAINTERS[pal.outfitStyle];
+  if (extraLeg && pal.legStyle !== "shorts" && pal.legStyle !== "skirt") return extraLeg(pLeg, pal);
   // pLeg.y in [-0.34, +0.34]: classic pants with flush painted sneakers (no protruding shoes)
   if (pal.outfitStyle === "classic_noob" || pal.outfitStyle === "plain") return pal.pants;
   let col = pal.pants;
@@ -1149,7 +1179,7 @@ function resolveAvatarPalette(theme, customPalette, noAccessories) {
     const basePal = getCastPreset(theme);
     const mergedPal = customPalette ? { ...basePal, ...customPalette } : basePal;
     pal = noAccessories
-      ? { ...mergedPal, hat: null, details: (mergedPal.details || []).filter((d) => d !== "speed_coil") }
+      ? { ...mergedPal, hat: null, back: null, details: (mergedPal.details || []).filter((d) => d !== "speed_coil") }
       : mergedPal;
     PALETTE_CACHE.set(key, pal);
   }
@@ -1274,7 +1304,7 @@ export function buildAvatarRig(cfg = {}) {
     kangaroo: details.includes("kangaroo"),
     speedCoil: details.includes("speed_coil"),
     backProp,
-    expression: num(cfg.expression, "smile"),
+    expression: canonicalFace(num(cfg.expression, "smile")),
     faceMod: { gazeX: num(cfg.gazeX, 0), gazeY: num(cfg.gazeY, 0), brows: num(cfg.brows, ""), blink: num(cfg.blink, 0), mouth: num(cfg.mouth, 0), features: pal.features || null, featureColor: pal.hairColor || null },
     propL: handPropL,
     propR: handPropR || (hasMug ? "mug" : null),
@@ -1367,6 +1397,8 @@ function evalAvatarFast(pWorld, rig) {
     hit.add(Math.min(sdCyl3(ux + 0.12, jy, jz, 0.085, 0.02, 0.22), sdCyl3(ux - 0.12, jy, jz, 0.085, 0.02, 0.22)), COL_JET, 0.22, 3);
     hit.add(Math.min(sdCyl3(ux + 0.12, jy + 0.22, jz, 0.055, 0.01, 0.03), sdCyl3(ux - 0.12, jy + 0.22, jz, 0.055, 0.01, 0.03)), COL_FLAME, 0.08, 3);
   }
+
+  if (pal.back) addBackItem(hit, ux, uy, uz, pal, SDF_KIT);
 
   // 2. Hidden neck socket: the head sits flush on the torso like the R6 Neck joint (no Lego peg)
   hit.add(sdCyl3(ux, uy - 0.522, uz, 0.105, 0.012, 0.026), pal.skin, 0.3, 4);
@@ -1501,8 +1533,14 @@ const HAT_GOLD = [250, 204, 21];
 const HAT_WHITE = [254, 254, 254];
 const HAT_NAVY = [28, 54, 126];
 const HAT_NAVY_BRIM = [15, 23, 42];
+const SDF_KIT = { v3, sub3, rotX, rotY, rotZ, sdRoundBox, sdRoundedCylinder, sdSphere, sdTaperedCapsule, sdRobloxHead };
+
 function addAvatarHat(hit, pHeadLocal, hat, hatColor = null) {
   const p = pHeadLocal;
+  if (EXTRA_HAT_SET.has(hat)) {
+    addExtraHat(hit, p, hat, hatColor, SDF_KIT);
+    return;
+  }
   if (hat === "cap") {
     const c = hatColor || HAT_RED;
     const dDome = Math.max(sdRobloxHead(sub3(p, v3(0, 0.150, -0.005)), 0.236, 0.082, 0.105, 0.008), -(p.y - 0.122));
@@ -1669,6 +1707,8 @@ function evalAvatarSDFLegacy(pWorld, cfg = {}) {
     hit.add(Math.min(sdRoundedCylinder(pjL, 0.085, 0.02, 0.22), sdRoundedCylinder(pjR, 0.085, 0.02, 0.22)), [241, 245, 249], 0.22, 3);
     hit.add(Math.min(sdRoundedCylinder(sub3(pjL, v3(0, -0.22, 0)), 0.055, 0.01, 0.03), sdRoundedCylinder(sub3(pjR, v3(0, -0.22, 0)), 0.055, 0.01, 0.03)), [251, 146, 60], 0.08, 3);
   }
+
+  if (pal.back) addBackItem(hit, pUpper.x, pUpper.y, pUpper.z, pal, SDF_KIT);
 
   // 2. Hidden neck socket (head sits flush on the torso)
   hit.add(sdRoundedCylinder(sub3(pUpper, v3(0, 0.522, 0)), 0.105, 0.012, 0.026), pal.skin, 0.3, 4);
@@ -3699,12 +3739,25 @@ const ROBLOX_TOPS = {
   suit: { outfitStyle: "suit", sleeves: "long", details: ["cuffs"] },
   coat: { outfitStyle: "coat", sleeves: "long", details: ["buttons", "belt"] },
   jersey: { outfitStyle: "jersey", sleeves: "short", details: [] },
-  tunic: { outfitStyle: "sweater", sleeves: "long", details: ["belt"] }
+  tunic: { outfitStyle: "sweater", sleeves: "long", details: ["belt"] },
+  lab_coat: { outfitStyle: "lab_coat", sleeves: "long", details: [] },
+  scrubs: { outfitStyle: "scrubs", sleeves: "short", details: [] },
+  puffer: { outfitStyle: "puffer", sleeves: "long", details: [] },
+  tracksuit: { outfitStyle: "tracksuit", sleeves: "long", details: [] },
+  robe: { outfitStyle: "wizard_robe", sleeves: "long", details: [] },
+  armor: { outfitStyle: "knight", sleeves: "long", details: [] },
+  hanfu: { outfitStyle: "hanfu", sleeves: "long", details: [] },
+  qipao: { outfitStyle: "qipao", sleeves: "short", details: [] },
+  sailor: { outfitStyle: "sailor", sleeves: "short", details: [] },
+  gown: { outfitStyle: "gown", sleeves: "short", details: [] },
+  kimono_wrap: { outfitStyle: "kungfu", sleeves: "long", details: [] }
 };
 const ROBLOX_HATS = { cap: "cap", beanie: "beanie", crown: "crown", hardhat: "hardhat_yellow", tophat: "tophat", headphones: "headphones", chef: "toque_white", bow: "bow" };
+for (const hat of EXTRA_HAT_SET) if (!ROBLOX_HATS[hat]) ROBLOX_HATS[hat] = hat;
 const PATTERN_DETAILS = { stripes: "stripes", plaid: "plaid", star: "star_gold", heart: "heart" };
 
 /** A resolved look (look_kit) as a Roblox palette override on top of the theme's preset. */
+const HAIR_SAFE_HATS = new Set(["headphones", "bow", "halo", "hair_clip", "hair_pin", "flower", "cat_ears", "bunny_ears", "bear_ears", "devil_horns", "alien_antennae", "sweatband", "ninja_headband", "headset_mic", "head_mirror", "tiara", "sprout"]);
 function lookToRobloxPalette(entry, theme) {
   if (!entry) return null;
   const base = getCastPreset(theme);
@@ -3754,11 +3807,12 @@ function lookToRobloxPalette(entry, theme) {
   // Hats sit on the crown: volume on top of the head (curls, spikes, a bun) goes under them.
   const hat = out.hat !== undefined ? out.hat : base.hat;
   const style = out.hairStyle || base.hairStyle;
-  if (hat && hat !== "headphones" && hat !== "bow" && ["curly", "spiky", "bun", "messy", "side_part"].includes(style)) out.hairStyle = "short";
+  if (hat && !HAIR_SAFE_HATS.has(hat) && ["curly", "spiky", "bun", "messy", "side_part"].includes(style)) out.hairStyle = "short";
   return out;
 }
 
-function castThemeOf(c = {}) {
+/** The 3D theme the renderer dresses a cast member in (archetype, theme3d and auto looks resolved). */
+export function castThemeOf(c = {}) {
   const vis = c.visualDNA && typeof c.visualDNA === "object" ? c.visualDNA : {};
   const explicit = splitVariant(vis.theme3d || c.theme3d || c.theme || "").theme;
   const arch = vis.archetype || c.archetype;

@@ -18,6 +18,7 @@
 
 import { hash01 } from "./cinema_rig.mjs";
 import { readingSeconds, stripEmphasis } from "./edit_pipeline.mjs";
+import { FACE_LIBRARY } from "./face_library.mjs";
 
 const TAU = Math.PI * 2;
 const CJK_RE = /[぀-ヿ㐀-鿿가-힯＀-￯]/;
@@ -67,6 +68,11 @@ const EMOTION_STYLE = {
 };
 /** Face decal -> style, when a line carries no emotion word. */
 const FACE_STYLE = { grin: "excited", smile: "warm", smirk: "smug", shocked: "shocked", tears: "sad", angry: "angry", slam: "angry", deadpan: "deadpan", sleepy: "sleepy", dizzy: "confused" };
+// Expanded faces (face_library.mjs) carry their own style; their emotion words act the same way.
+for (const [id, f] of Object.entries(FACE_LIBRARY)) {
+  if (!FACE_STYLE[id] && f.style) FACE_STYLE[id] = f.style;
+  if (f.family !== "classic") for (const w of f.emotions || []) if (!EMOTION_STYLE[w]) EMOTION_STYLE[w] = f.style;
+}
 
 export function actingStyle(emotion, expression) {
   const e = String(emotion || "").toLowerCase();
