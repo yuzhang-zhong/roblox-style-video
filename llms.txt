@@ -1,0 +1,17 @@
+# Roblox Style Video Skill
+
+> Roblox Style Video Skill plans vertical shorts, checks R6 and R15 avatar proportions and renders local 3D previews. In the subway example, two 15-second clips use the same cast, camera, carriage and timing.
+> Roblox Style Video Skill 用于竖屏短片分镜、R6 和 R15 角色比例检查与本地 3D 预演。地铁示例的两段视频都长 15 秒，使用同一组角色、机位、车厢和节奏。
+
+## Guides
+
+- [How do you make a blocky avatar’s gesture readable without sound?](https://yuzhang-zhong.github.io/roblox-style-video/)
+- [方块人竖屏短片静音后，怎样让观众看懂角色在指什么？](https://yuzhang-zhong.github.io/roblox-style-video/zh/)
+- [GitHub README](https://github.com/yuzhang-zhong/roblox-style-video#readme)
+
+## Sources
+
+- [Compare the source clips and inputs](https://github.com/yuzhang-zhong/roblox-style-video/blob/5d49b031c5fce16cad86d5265de72ba2f7a5cd2b/examples/subway-acting-versus-baseline/README.md)
+- [Check the avatar geometry reference](https://github.com/yuzhang-zhong/roblox-style-video/blob/5d49b031c5fce16cad86d5265de72ba2f7a5cd2b/references/avatar-geometry-and-materials.md)
+
+The default local renderer can preview PNG frames without Roblox Studio or a video API key. Full MP4 and GIF packaging uses Windows PowerShell and ffmpeg.
