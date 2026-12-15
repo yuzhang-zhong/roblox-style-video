@@ -1,11 +1,11 @@
 # Roblox Style Video Skill
 
-> Plan a vertical Roblox-style short with Claude Code or Codex. Preview R6 or R15 shots locally, compare acting takes and check a storyboard before spending video credits.
-> Roblox Style Video Skill 用于竖屏短片分镜、R6 和 R15 角色比例检查与本地 3D 预演。地铁示例的两段视频都长 15 秒，使用同一组角色、机位、车厢和节奏。
+> Create Roblox-style videos with Claude Code or Codex. Direct R6 or R15 characters, render an MP4 locally for free or assemble clips from a video service.
+> 用剧本制作 Roblox 风格竖屏短视频。设定角色、编排镜头、本地渲染成片，也能导出提示词、合成外部片段并准备封面。
 
 ## Guides
 
-- [How do you make a blocky avatar’s gesture readable without sound?](https://yuzhang-zhong.github.io/roblox-style-video/)
+- [Make a Roblox-style video from a script](https://yuzhang-zhong.github.io/roblox-style-video/)
 - [方块人竖屏短片静音后，怎样让观众看懂角色在指什么？](https://yuzhang-zhong.github.io/roblox-style-video/zh/)
 - [GitHub README](https://github.com/yuzhang-zhong/roblox-style-video#readme)
 
@@ -14,15 +14,19 @@
 - [Compare the source clips and inputs](https://github.com/yuzhang-zhong/roblox-style-video/blob/3448140332fadfa65efdbd5e53b3bf2e4418ca15/examples/subway-acting-versus-baseline/README.md)
 - [Check the avatar geometry reference](https://github.com/yuzhang-zhong/roblox-style-video/blob/3448140332fadfa65efdbd5e53b3bf2e4418ca15/references/avatar-geometry-and-materials.md)
 
-The default local renderer can preview PNG frames without Roblox Studio or a video API key. Full MP4 and GIF packaging uses Windows PowerShell and ffmpeg.
+The default local renderer can preview PNG frames without Roblox Studio or a video API key. For a directed episode, Node.js 18+ and ffmpeg render the local MP4. Windows PowerShell is optional for extra storyboard sheets in this path.
 
 ## Start here
 
-- [First scene and installation](https://yuzhang-zhong.github.io/roblox-style-video/#start)
+- [Render The Last Cake from a script](https://yuzhang-zhong.github.io/roblox-style-video/#make-film)
+- [Assemble clips from an external model](https://yuzhang-zhong.github.io/roblox-style-video/#external)
+- [Example script, shot list and film](https://github.com/yuzhang-zhong/roblox-style-video/tree/3448140332fadfa65efdbd5e53b3bf2e4418ca15/examples/director-last-cake)
+- [Covers, posting copy and delivery checks](https://github.com/yuzhang-zhong/roblox-style-video/blob/3448140332fadfa65efdbd5e53b3bf2e4418ca15/scripts/publish_kit.mjs)
+- [Make your first short](https://yuzhang-zhong.github.io/roblox-style-video/#start)
 - [Local storyboard check](https://yuzhang-zhong.github.io/roblox-style-video/#audit) node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine local3d --lang en
 - [Synchronized acting comparison](https://yuzhang-zhong.github.io/roblox-style-video/#compare-takes)
 
-## Before you render
+## Filmmaking questions
 
 - [How do I keep one R6 avatar across cuts?](https://yuzhang-zhong.github.io/roblox-style-video/#rig)
 - [How do I stage a seat offer without dialogue?](https://yuzhang-zhong.github.io/roblox-style-video/#brief)
@@ -32,5 +36,5 @@ The default local renderer can preview PNG frames without Roblox Studio or a vid
 
 ## Interactive example
 
-- [Watch before you render.](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit) Start with The Last Cake, a 45-second local short. Switch to the subway study below to compare two takes.
+- [One script. 23 shots.](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit) The Last Cake is a 45-second comedy made with the local renderer. See how a café scene goes from a script to a finished short.
 - [Source for the example](https://github.com/yuzhang-zhong/roblox-style-video/blob/1e9d094761bc64d5f77585be0e04d6957c7a1d91/examples/director-last-cake/assets/the_last_cake.mp4)
