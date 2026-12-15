@@ -23,3 +23,8 @@ The default local renderer can preview PNG frames without Roblox Studio or a vid
 - [Can I review staging without Roblox Studio?](https://yuzhang-zhong.github.io/roblox-style-video/#studio)
 - [How do I keep the same block avatar through a hand gesture?](https://yuzhang-zhong.github.io/roblox-style-video/#shape)
 - [What can I check before using Seedance?](https://yuzhang-zhong.github.io/roblox-style-video/#seedance)
+
+## Interactive example
+
+- [Watch before you render.](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit) Start with The Last Cake, a 45-second local short. Switch to the subway takes to compare the same gesture, or open the latest face and cast sheets.
+- [Source for the example](https://github.com/yuzhang-zhong/roblox-style-video/blob/1e9d094761bc64d5f77585be0e04d6957c7a1d91/examples/director-last-cake/assets/the_last_cake.mp4)
