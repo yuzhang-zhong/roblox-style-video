@@ -242,6 +242,16 @@ See [the discovery evaluation protocol](docs/discovery-evaluation.md) and [fixed
 
 </details>
 
+## Star history
+
+<a href="https://www.star-history.com/#yuzhang-zhong/roblox-style-video&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=yuzhang-zhong/roblox-style-video&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=yuzhang-zhong/roblox-style-video&type=Date" />
+    <img alt="Star history chart for roblox-style-video" src="https://api.star-history.com/svg?repos=yuzhang-zhong/roblox-style-video&type=Date" />
+  </picture>
+</a>
+
 ## Languages
 
 Agent replies and CLI `--lang` output support `en`, `zh`, `zh-tw`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, and `ru`.

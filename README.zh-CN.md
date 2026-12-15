@@ -231,6 +231,16 @@ npm run validate && npm run test:discovery && npm test
 
 </details>
 
+## Star 历史
+
+<a href="https://www.star-history.com/#yuzhang-zhong/roblox-style-video&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=yuzhang-zhong/roblox-style-video&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=yuzhang-zhong/roblox-style-video&type=Date" />
+    <img alt="roblox-style-video 的 star 增长曲线" src="https://api.star-history.com/svg?repos=yuzhang-zhong/roblox-style-video&type=Date" />
+  </picture>
+</a>
+
 ## 语言
 
 Agent Skill 回复与命令行 `--lang` 支持 `en`、`zh`、`zh-tw`、`ja`、`ko`、`es`、`fr`、`de`、`pt`、`ru`。
