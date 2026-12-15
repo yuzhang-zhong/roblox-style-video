@@ -1,6 +1,6 @@
 # Roblox Style Video Skill
 
-> Roblox Style Video Skill plans vertical shorts, checks R6 and R15 avatar proportions and renders local 3D previews. In the subway example, two 15-second clips use the same cast, camera, carriage and timing.
+> Plan a vertical Roblox-style short with Claude Code or Codex. Preview R6 or R15 shots locally, compare acting takes and check a storyboard before spending video credits.
 > Roblox Style Video Skill 用于竖屏短片分镜、R6 和 R15 角色比例检查与本地 3D 预演。地铁示例的两段视频都长 15 秒，使用同一组角色、机位、车厢和节奏。
 
 ## Guides
@@ -11,20 +11,26 @@
 
 ## Sources
 
-- [Compare the source clips and inputs](https://github.com/yuzhang-zhong/roblox-style-video/blob/5d49b031c5fce16cad86d5265de72ba2f7a5cd2b/examples/subway-acting-versus-baseline/README.md)
-- [Check the avatar geometry reference](https://github.com/yuzhang-zhong/roblox-style-video/blob/5d49b031c5fce16cad86d5265de72ba2f7a5cd2b/references/avatar-geometry-and-materials.md)
+- [Compare the source clips and inputs](https://github.com/yuzhang-zhong/roblox-style-video/blob/3448140332fadfa65efdbd5e53b3bf2e4418ca15/examples/subway-acting-versus-baseline/README.md)
+- [Check the avatar geometry reference](https://github.com/yuzhang-zhong/roblox-style-video/blob/3448140332fadfa65efdbd5e53b3bf2e4418ca15/references/avatar-geometry-and-materials.md)
 
 The default local renderer can preview PNG frames without Roblox Studio or a video API key. Full MP4 and GIF packaging uses Windows PowerShell and ffmpeg.
 
-## One gesture across two takes
+## Start here
 
-- [What should an R6 character sheet fix?](https://yuzhang-zhong.github.io/roblox-style-video/#rig)
-- [How should I brief Claude Code on a vertical short?](https://yuzhang-zhong.github.io/roblox-style-video/#brief)
-- [Can I review staging without Roblox Studio?](https://yuzhang-zhong.github.io/roblox-style-video/#studio)
-- [How do I keep the same block avatar through a hand gesture?](https://yuzhang-zhong.github.io/roblox-style-video/#shape)
-- [What can I check before using Seedance?](https://yuzhang-zhong.github.io/roblox-style-video/#seedance)
+- [First scene and installation](https://yuzhang-zhong.github.io/roblox-style-video/#start)
+- [Local storyboard check](https://yuzhang-zhong.github.io/roblox-style-video/#audit) node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine local3d --lang en
+- [Synchronized acting comparison](https://yuzhang-zhong.github.io/roblox-style-video/#compare-takes)
+
+## Before you render
+
+- [How do I keep one R6 avatar across cuts?](https://yuzhang-zhong.github.io/roblox-style-video/#rig)
+- [How do I stage a seat offer without dialogue?](https://yuzhang-zhong.github.io/roblox-style-video/#brief)
+- [Can I plan a vertical machinima short before opening Studio?](https://yuzhang-zhong.github.io/roblox-style-video/#studio)
+- [How do I compare gaze and gestures in the same shot?](https://yuzhang-zhong.github.io/roblox-style-video/#shape)
+- [What can I check before spending video credits?](https://yuzhang-zhong.github.io/roblox-style-video/#seedance)
 
 ## Interactive example
 
-- [Watch before you render.](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit) Start with The Last Cake, a 45-second local short. Switch to the subway takes to compare the same gesture, or open the latest face and cast sheets.
+- [Watch before you render.](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit) Start with The Last Cake, a 45-second local short. Switch to the subway study below to compare two takes.
 - [Source for the example](https://github.com/yuzhang-zhong/roblox-style-video/blob/1e9d094761bc64d5f77585be0e04d6957c7a1d91/examples/director-last-cake/assets/the_last_cake.mp4)
