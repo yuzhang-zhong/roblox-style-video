@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.1
+
+- **Library atlases redrawn**: `assets/library/face_library_atlas.png` and `cast_library_atlas.png` are English only, on a light background, seven to a row, with bigger renders (a close-up of each face; each character in full with a soft floor shadow) and each card labelled with its name and the id to use. The README shows them one above the other at full width instead of two small images side by side. No code changes.
+
 ## 1.14.0
 
 - **Positive prompts, calmer guidance**: positive prompts now describe only what should appear. Phrases such as `fingerless and clawless`, `zero human fingers`, `studless`, `zero raised Lego studs`, `zero brand logos`, `无指无爪` and `严禁乐高凸点` are gone from the compiled prompts, turnaround and acting sheets, rescue patches and templates, because naming a feature puts it in front of the model. Everything unwanted stays in the negative prompt, which is unchanged.

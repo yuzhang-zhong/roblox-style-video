@@ -1,10 +1,10 @@
-# Face and character library / 表情和人物库 (1.13.0)
+# Face and character library / 表情和人物库
 
 Every face is a flat 2D decal on the same barrel head, and every character is the same blocky R6 / R15 body (2x2x1 torso, 1x2x1 limbs, flat block hands). Characters differ the way a classic avatar shop does it: a painted shirt and pants, one hat or head accessory, one back accessory, hair, skin and a default face. Nothing adds fingers, noses, studs or official logos; all prints are original.
 
 所有表情都是同一个圆柱头上的纯平 2D 贴图，所有人物都是同一套方块身体（2x2x1 躯干、1x2x1 四肢、平头方块手）。人物之间的区别和经典换装商城一样：印在身上的衣服和裤子、一个头饰、一个背饰、发型、肤色和默认表情。不加手指、鼻子、乐高凸点或官方商标，所有图案都是原创。
 
-![Face library atlas](../assets/library/face_library_atlas.png)
+![Face library: 41 face decals with their ids](../assets/library/face_library_atlas.png)
 
 ## Faces / 表情 (41)
 
@@ -56,7 +56,7 @@ Use the id anywhere a face is accepted: `CAST: mo=commuter:Mo:heart_eyes`, `[rea
 | `yawn` | 打哈欠 | Yawn | 倒下 KO |
 | `sick` | 反胃想吐 | Queasy | 倒下 KO |
 
-![Character library atlas](../assets/library/cast_library_atlas.png)
+![Character library: 55 blocky characters with their ids](../assets/library/cast_library_atlas.png)
 
 ## Characters / 人物 (55 new, plus the 13 built-in themes)
 
