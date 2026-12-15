@@ -21,5 +21,5 @@ The default local renderer can preview PNG frames without Roblox Studio or a vid
 - [What should an R6 character sheet fix?](https://yuzhang-zhong.github.io/roblox-style-video/#rig)
 - [How should I brief Claude Code on a vertical short?](https://yuzhang-zhong.github.io/roblox-style-video/#brief)
 - [Can I review staging without Roblox Studio?](https://yuzhang-zhong.github.io/roblox-style-video/#studio)
-- [Why does my block avatar start looking like a toy brick?](https://yuzhang-zhong.github.io/roblox-style-video/#shape)
+- [How do I keep the same block avatar through a hand gesture?](https://yuzhang-zhong.github.io/roblox-style-video/#shape)
 - [What can I check before using Seedance?](https://yuzhang-zhong.github.io/roblox-style-video/#seedance)
