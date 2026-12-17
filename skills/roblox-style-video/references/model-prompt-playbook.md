@@ -1,6 +1,6 @@
 # Model Prompt Playbook / 多模型图生视频与文生视频手册
 
-Different AI video engines parse motion, camera trajectories, and style locks differently. A prompt written for Sora often overloads Kling or Hailuo. Use this playbook to format prompts for the user's chosen engine.
+Different AI video engines parse motion, camera trajectories, and style locks differently. A prompt written for a long cinematic engine often overloads Kling or Hailuo. Use this playbook to format prompts for the user's chosen engine.
 
 ## 1. Universal Golden Rule: First-Frame I2V Beats Raw T2V
 
@@ -20,7 +20,8 @@ For multi-shot Roblox shorts, **First-Frame Image-to-Video (首帧图生视频 I
 | **Seedance / Jimeng (即梦视频)** | I2V / 首尾帧控制 | 4s–5s | Direct Chinese rhythm & camera phrases (`固定机位微俯拍`, `镜头跟随轻微震动`) | Lock first frame (and end frame for loop shots); concise single-clause motion |
 | **Hailuo MiniMax (海螺 I2V-01-Director)** | I2V-01-Director | 6s | Bracketed English commands: `[Push in]`, `[Pull out]`, `[Pan left]`, `[Tilt up]`, `[Shake]`, `[Static shot]` | Place `[Camera Command]` at the exact timestamp or opening of the prompt |
 | **Wan 2.1 / Wan 2.6 (通义万相)** | I2V / T2V (14B) | 5s | Explicit lens + lighting + motion sentence (`Medium shot, slow dolly in, 3D blocky toy style`) | CFG `5.0–6.0`, strong negative prompt block required to block human hands |
-| **Sora** | I2V / Storyboard | 5s–10s | Cinematic physical description (`Wide-angle 35mm macro lens, low-angle tracking shot`) | Specify rigid hinge physics so Sora does not apply soft-body deformation to limbs |
+| **Sora** (discontinued 2026; legacy packs only) | I2V / Storyboard | 5s–10s | Cinematic physical description (`Wide-angle 35mm macro lens, low-angle tracking shot`) | Specify rigid hinge physics so Sora does not apply soft-body deformation to limbs |
+| **PixVerse V7** (Dec 2026) | I2V / multi-shot T2V | up to 60s (beta), 2K | Inline timestamps `[0.0s]`, `[3.5s]` in 0.1s steps; up to 40 shots per generation | Native audio in the same pass; up to 50 reference images, 5 video and 5 audio references |
 | **Runway Gen-3 / Gen-4** | I2V | 5s | `[Camera Moto]: Subject motion` structure (`Low angle static camera: The blocky character...`) | Structure prompt as `Camera: ... Subject: ... Scene: ...` |
 
 ## 3. Prompt Assembly Formula by Engine / 各模型提示词拼装公式
@@ -51,8 +52,22 @@ For multi-shot Roblox shorts, **First-Frame Image-to-Video (首帧图生视频 I
 - **Negative Example**:
   `人类手指，五指手掌，乐高C型夹爪手，乐高头顶与地面凸起圆颗粒，真实人类皮肤毛孔，3D高鼻梁，我的世界像素方块，面条状弯曲手臂，脚底打滑，画面模糊，多手多脚`
 
-### Sora & Runway Formula
+### Runway Formula (also used by legacy Sora packs)
 
 - **Structure**: `[Camera & Lens] + [Tactile Material & Rig Lock] + [Primary Physics Action] + [Constraint Tail]`
 - **Example (English)**:
   `Camera: Medium close-up, 50mm macro lens, rapid dolly push-in. Subject: A stylized 3D Roblox R6/blocky figure made of satin-gloss SmoothPlastic, featuring a smooth 1:1 barrel-beveled cylindrical head, flat 2D screen-printed face decal, solid 1x2x1 rectangular block hands, and flush 1x2x1 blocky legs under a 2x2x1 torso. Action: The figure pivots its stiff right arm block at the shoulder hinge to slap a twin-bell red alarm clock on a wooden bedroom desk. Smooth flat architectural surfaces, rigid rectangular limbs.`
+
+### PixVerse V7 Formula (multi-shot in one generation)
+
+PixVerse V7 (released Dec 15, 2026) can render a whole 15s beat sheet in one pass instead of four separate clips. `shot_compiler.mjs` has no dedicated `pixverse` profile yet, so build the prompt by hand from the compiled shots:
+
+1. Keep the beat timecodes from `references/short-video-beats-and-audio.md` and write each as an inline marker: `0.0s–3.5s` becomes `[0.0s]`, `3.5s–7.5s` becomes `[3.5s]`, `7.5s–11.5s` becomes `[7.5s]`, `11.5s–15.0s` becomes `[11.5s]`. V7 reads markers in 0.1s steps, so a 3.5s beat stays exact.
+2. Put the geometry lock once at the top, then one motion clause per marker, so the rig rules are not repeated four times.
+3. Attach the 3-View Turnaround Sheet and the per-shot first-frame keyframes as reference images. This keeps the same avatar across every cut.
+4. Put the sound cue for each beat (whoosh, record scratch, bass drop) in the same marker line, because V7 generates audio in the same pass.
+
+- **Example (English)**:
+  `Glossy SmoothPlastic Roblox-style blocky character, 1:1 barrel-beveled cylindrical head, flat 2D painted face decal, solid 1x2x1 rectangular block hands, rigid Motor6D hinge joints, 9:16. [0.0s] Extreme close-up on a vibrating red twin-bell alarm clock, the blocky head pops into frame with a shocked decal face, sharp alarm ring. [3.5s] Medium shot, the rigid block hand smashes the clock, which bounces off the wooden desk, plastic clack. [7.5s] Seated at a miniature desk, the avatar stares at a glowing laptop as waterfall tear decals appear, soft sad piano. [11.5s] The avatar pivots 90 degrees at the waist hinge and face-plants onto the keyboard with a comic bounce, record scratch, freeze.`
+
+If a 60s generation drifts, fall back to the 15s version above and chain clips; the drift checks in `references/rescue-and-anti-drift.md` still apply.
