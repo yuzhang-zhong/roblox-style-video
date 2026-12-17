@@ -295,22 +295,33 @@ trees, bench or hydrant beside the stage), `clouds=false`, `haze=0.05` (thicker 
 
 ### Personal space / 人物间距
 
-R6 bodies are wide: shoulders and arms take about 1.36 units across, while marks such as `left`
-and `center` are only 0.62 apart. Without help, a crowded shot puts arms and torsos through each
-other. The renderer now parts performers before the camera is placed: each body is three boxes
-(torso and legs, and each arm out to the furthest it swings in that shot), and anyone whose boxes
-overlap is moved apart along the line between them, by the least distance that clears. Because
-arm reach is taken over the whole shot, neighbours keep still while someone waves.
-人物带手臂约 1.36 宽，而站位标记之间只有 0.62，人一多就互相穿过去。现在渲染时会先按真实身体大小
-（含整段镜头里手臂摆到的最远处）把重叠的人沿两人连线推开，再摆镜头。
+People on a set stand close, shoulder to shoulder or one a little behind the next. Marks such
+as `left` and `center` are 0.62 apart while an R6 body with its arms is about 1.36 wide, so a
+crowded shot used to put arms and torsos through each other. Before the camera is placed, the
+renderer now settles the group the way people shuffle:
+人站得近是正常的，问题是互相穿过去。现在渲染时这样处理：
 
+- Bodies keep apart by their own size only (torso, head, arms hanging, and the legs' stride),
+  not by how far a gesture swings, so groups stay as tight as written.
+  只按身体本身算间距，群像保持原来的紧凑度。
+- When marks are tighter than that, people stagger in depth: whoever was written further back,
+  or further from the middle, steps behind by about a body's depth. The group reads as one
+  person in front of another. Who is in front is fixed for the whole shot.
+  站不下就前后错开，看起来是一个人站在另一个人前面。
+- An arm whose gesture would swing into a neighbour makes the same move smaller (a raised arm
+  stays up, others come in toward the body); nobody is pushed away by a gesture.
+  手臂会打到旁人时，动作幅度变小，而不是把人推开。
+- The group is settled step by step from the start of the shot, so people move smoothly from
+  frame to frame and every render worker gets the same result.
 - Seated (`sit`) and strap-hanging (`hang_strap`) people, and any actor with `"anchor": true`,
-  stay where they are; the others make room.
-- Contact is still possible on purpose: `"overlap": true` on an actor (a hug, a pile-up) or
-  `"personalSpace": false` on a shot or on the whole episode leaves positions as written.
-- Falls and rides (`faceplant`, `plank_fall`, `fall_rigid`, `ride_cart`) are left alone.
-- What changes for existing scripts: crowded marks spread or stagger a little; framing follows
-  where people end up. The GPU backend does not do this yet.
+  stay where they are. Falls and rides (`faceplant`, `plank_fall`, `fall_rigid`, `ride_cart`)
+  are left alone.
+- Contact on purpose: `"overlap": true` on an actor (a hug, a pile-up) or `"personalSpace":
+  false` on a shot or the whole episode keeps positions and gestures as written.
+- The camera's crane over a blocker now stops at about 55 degrees, so a crowded shot is not
+  turned into a view of the tops of heads.
+- What changes for existing scripts: crowded marks stagger in depth and some gestures near a
+  neighbour are smaller. The GPU backend does not do this yet.
 
 `PLACE asset [@x,y,z | mark] [id=] [turn=deg] [scale=] [spin=deg/s] [bob=] [rot=x,y,z] [seat=] [set=]`:
 with `set=` the piece belongs to that set in every scene, inside a scene it is a scene prop,

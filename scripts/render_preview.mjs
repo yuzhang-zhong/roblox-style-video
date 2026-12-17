@@ -4372,78 +4372,74 @@ function resolveActorMotionStyled(actor = {}, phase = 0.5, tSec = null, shotCtx 
 }
 
 // ---------- Personal space ----------
-// Blocky bodies are solid: two performers whose bodies overlap pass through each other (an
-// arm inside a neighbour's torso, two heads fused in a group shot). Marks, formations and
-// hand-written positions are where performers aim to stand; every frame the renderer moves
-// them apart just enough that no two bodies intersect, the way people on a set shuffle so
-// they don't bump. Each body seen from above is three boxes in its own frame: torso and
-// legs (2 studs wide, 1 deep) and one box per arm (1 stud wide), each grown by how far that
-// limb swings during the shot. One stud is 0.34 stage units (the head is 1.25 studs).
+// Blocky bodies are solid, but people on a set still stand close: shoulder to shoulder, one
+// a little behind the next. So bodies keep apart by their own size (torso, legs and arms at
+// rest, 4 studs across and 1 deep), not by how far a gesture swings. When a crowd is tighter
+// than that, people stagger in depth: whoever stood further back or further out steps back
+// a body's depth, so the group reads as one person in front of another. Then each arm that
+// would swing into a neighbour keeps its gesture smaller (a wave stays high, a point stays
+// closer to the body) instead of pushing anyone away. One stud is 0.34 stage units.
 const STUD = 0.34;
 const SPACE_GAP = 0.03;
 const SPACE_SKIP_POSES = new Set(["faceplant", "plank_fall", "fall_rigid", "ride_cart"]);
 
+function spaceSkips(actor = {}) {
+  const pose = String(actor.pose || "idle");
+  return actor.overlap === true || actor.personalSpace === false || SPACE_SKIP_POSES.has(pose);
+}
+
+/** An oriented floor box from local x / z bounds around pos, facing yaw. */
+function spaceBox(pos, yaw, x0, x1, z0, z1) {
+  const ux = [Math.cos(yaw), -Math.sin(yaw)];
+  const uz = [Math.sin(yaw), Math.cos(yaw)];
+  const lx = (x0 + x1) / 2;
+  const lz = (z0 + z1) / 2;
+  return { x: pos.x + ux[0] * lx + uz[0] * lz, z: pos.z + ux[1] * lx + uz[1] * lz, ux, uz, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
+}
+
+// Front to back a body is as deep as its head (1.25 studs) with hair, a little more than the torso.
+const SPACE_DEPTH = 0.24;
+
 /**
- * How far each limb reaches during a shot: an arm swung forward or back or raised out to
- * the side, legs stepping or folded when seated. Taken over the whole shot, not frame by
- * frame, so a talking gesture does not make the neighbours shuffle with every swing.
+ * How far the legs reach forward and back during a shot (a stride, a run, a seated knee).
+ * Taken over the whole shot so a walking neighbour does not shuffle with every step.
  */
-const SPACE_ENVELOPES = new WeakMap();
-function spaceEnvelope(actor, idx, shotCtx) {
-  if (!shotCtx || !shotCtx.shot) return null;
-  let perShot = SPACE_ENVELOPES.get(shotCtx.shot);
-  if (!perShot) SPACE_ENVELOPES.set(shotCtx.shot, (perShot = new Map()));
+const SPACE_LEGS = new WeakMap();
+function spaceLegReach(actor, idx, shotCtx) {
+  if (!shotCtx || !shotCtx.shot) return { front: 0, back: 0 };
+  let perShot = SPACE_LEGS.get(shotCtx.shot);
+  if (!perShot) SPACE_LEGS.set(shotCtx.shot, (perShot = new Map()));
   const key = `${idx}:${actor && (actor.castId || actor.id)}`;
   if (perShot.has(key)) return perShot.get(key);
   const dur = Number(shotCtx.dur) || 3;
-  const arm = () => ({ front: 0, back: 0, out: 0 });
-  const env = { armL: arm(), armR: arm(), legFront: 0, legBack: 0 };
-  const reach = (rec, pitch, roll) => {
-    const sn = Math.sin(Number(pitch) || 0);
-    // A raised arm (past about 60 degrees) points up rather than out: its hand stays over the body.
-    rec.front = Math.max(rec.front, 2 * STUD * Math.max(0, sn));
-    rec.back = Math.max(rec.back, 2 * STUD * Math.max(0, -sn));
-    rec.out = Math.max(rec.out, 2 * STUD * Math.abs(Math.sin(Number(roll) || 0)));
-  };
-  const steps = 12;
-  for (let i = 0; i <= steps; i += 1) {
-    const t = (dur * i) / steps;
+  const reach = { front: 0, back: 0 };
+  for (let i = 0; i <= 12; i += 1) {
+    const t = (dur * i) / 12;
     const m = resolveActorMotionStyled(actor, t / dur, t, shotCtx, idx);
-    reach(env.armL, m.armLPitch, m.armLRoll);
-    reach(env.armR, m.armRPitch, m.armRRoll);
     for (const pitch of [m.legLPitch, m.legRPitch]) {
       const sn = Math.sin(Number(pitch) || 0);
-      env.legFront = Math.max(env.legFront, 2 * STUD * Math.max(0, sn));
-      env.legBack = Math.max(env.legBack, 2 * STUD * Math.max(0, -sn));
+      reach.front = Math.max(reach.front, 2 * STUD * Math.max(0, sn));
+      reach.back = Math.max(reach.back, 2 * STUD * Math.max(0, -sn));
     }
   }
-  perShot.set(key, env);
-  return env;
+  perShot.set(key, reach);
+  return reach;
 }
 
-/** The boxes a body covers on the floor, in world x / z: [{ x, z, ux, uz, hx, hz }]. */
-function spaceFootprint(actor = {}, mot = {}, env = null) {
-  const pose = String(actor.pose || "idle");
-  if (actor.overlap === true || actor.personalSpace === false || SPACE_SKIP_POSES.has(pose)) return null;
+/** The floor a body takes at rest: torso, head, hanging arms and the legs' reach. */
+function spaceFootprint(actor = {}, mot = {}, legs = null) {
+  if (spaceSkips(actor)) return null;
   const pos = mot.pos;
   if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return null;
+  const front = Math.max(legs ? legs.front : 0, String(actor.pose || "") === "sit" ? 2 * STUD : 0);
+  const back = legs ? legs.back : 0;
   const yaw = Number(mot.yaw) || 0;
-  const ux = [Math.cos(yaw), -Math.sin(yaw)];
-  const uz = [Math.sin(yaw), Math.cos(yaw)];
-  const half = STUD / 2;
-  const box = (cx, x0, x1, z0, z1) => {
-    const lx = (x0 + x1) / 2;
-    const lz = (z0 + z1) / 2;
-    return { x: pos.x + ux[0] * lx + uz[0] * lz, z: pos.z + ux[1] * lx + uz[1] * lz, ux, uz, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
-  };
-  const e = env || { armL: { front: 0, back: 0, out: 0 }, armR: { front: 0, back: 0, out: 0 }, legFront: 0, legBack: 0 };
-  const legFront = Math.max(e.legFront, pose === "sit" ? 2 * STUD : 0);
-  const boxes = [box(0, -STUD, STUD, -half - e.legBack, half + legFront)];
-  // Arms hang beside the torso; the right hand is on local +x.
-  boxes.push(box(0, STUD, 2 * STUD + e.armR.out, -half - e.armR.back, half + e.armR.front));
-  boxes.push(box(0, -2 * STUD - e.armL.out, -STUD, -half - e.armL.back, half + e.armL.front));
+  const boxes = [spaceBox(pos, yaw, -2 * STUD, 2 * STUD, -SPACE_DEPTH, SPACE_DEPTH)];
+  // Legs stride below the arms: only the legs' own width (2 studs) reaches further.
+  if (front > 0 || back > 0) boxes.push(spaceBox(pos, yaw, -STUD, STUD, -STUD / 2 - back, STUD / 2 + front));
   return boxes;
 }
+
 
 /** How far two boxes overlap and the axis to part them along (separating axis test). */
 function spaceBoxOverlap(a, b) {
@@ -4457,7 +4453,6 @@ function spaceBoxOverlap(a, b) {
     const depth = ra + rb - Math.abs(c);
     if (depth <= 0) return null;
     if (!best || depth < best.depth) {
-      // Coincident centres part sideways, in cast order.
       const sgn = Math.abs(c) > 1e-6 ? Math.sign(c) : 1;
       best = { depth, nx: ax[0] * sgn, nz: ax[1] * sgn };
     }
@@ -4475,35 +4470,51 @@ function spaceOverlap(A, B) {
   return best;
 }
 
-/**
- * Move performers apart until no two bodies intersect. mots[i] is actors[i]'s resolved
- * motion and is shifted in place (pos and framePos together). A seated performer, or one
- * marked "anchor": true, stays put and the other moves the whole way. Returns the largest
- * shift, in stage units. An actor with "overlap": true (a pile-up, a hug) or a shot with
- * "personalSpace": false is left alone.
- */
-export function resolvePersonalSpace(actors = [], mots = [], shot = {}, shotCtx = null) {
-  if (!shot || shot.personalSpace === false) return 0;
+function spaceBodies(actors, mots, shotCtx) {
   const bodies = [];
   actors.forEach((ac, i) => {
-    if (!mots[i]) return;
-    const env = spaceEnvelope(ac, i, shotCtx);
-    if (!spaceFootprint(ac, mots[i], env)) return;
+    if (!mots[i] || !spaceFootprint(ac, mots[i])) return;
+    const legs = spaceLegReach(ac, i, shotCtx);
     const fixed = ac.anchor === true || ac.pose === "sit" || ac.pose === "hang_strap";
-    bodies.push({ i, ac, env, fixed, dx: 0, dz: 0 });
+    const mark = Array.isArray(ac.pos) ? ac.pos : [mots[i].pos.x, 0, mots[i].pos.z];
+    bodies.push({ i, ac, legs, fixed, mark, dx: 0, dz: 0 });
   });
-  if (bodies.length < 2) return 0;
+  return bodies;
+}
+
+/** Relax overlapping bodies apart, starting from each body's current dx / dz. */
+function spaceRelax(bodies, mots) {
   const boxesOf = (b) => {
     const m = mots[b.i];
-    return spaceFootprint(b.ac, { ...m, pos: v3(m.pos.x + b.dx, m.pos.y, m.pos.z + b.dz) }, b.env);
+    return spaceFootprint(b.ac, { ...m, pos: v3(m.pos.x + b.dx, m.pos.y, m.pos.z + b.dz) }, b.legs);
   };
-  // Overlapping pairs part along the line between them (a crowd opens outwards instead of
-  // trading shoves along whichever box edge is shallowest), by the least distance that
-  // clears every box of both bodies.
+  // +1 when b goes behind a (further from the camera, -z), from the marks as written.
+  const behind = (a, b) => {
+    const dz = b.mark[2] - a.mark[2];
+    if (Math.abs(dz) > 0.05) return dz < 0 ? 1 : -1;
+    const ex = Math.abs(b.mark[0]) - Math.abs(a.mark[0]);
+    if (Math.abs(ex) > 0.05) return ex > 0 ? 1 : -1;
+    return 1;
+  };
   const shifted = (boxes, dx, dz) => boxes.map((bx) => ({ ...bx, x: bx.x + dx, z: bx.z + dz }));
-  for (let pass = 0; pass < 40; pass += 1) {
+  const clearAlong = (A, B, dx, dz) => {
+    let lo = 0;
+    let hi = 0.25;
+    while (hi < 4 && spaceOverlap(A, shifted(B, dx * hi, dz * hi))) hi *= 2;
+    for (let k = 0; k < 14; k += 1) {
+      const mid = (lo + hi) / 2;
+      if (spaceOverlap(A, shifted(B, dx * mid, dz * mid))) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  };
+  // All pairs push at once and each takes half its share per pass (a damped, order-free
+  // relaxation), so the result changes smoothly with the input instead of depending on
+  // which pair happened to be resolved first.
+  for (let pass = 0; pass < 80; pass += 1) {
     let moved = false;
     const boxes = bodies.map(boxesOf);
+    const push = bodies.map(() => [0, 0]);
     for (let a = 0; a < bodies.length; a += 1) {
       for (let b = a + 1; b < bodies.length; b += 1) {
         if (!spaceOverlap(boxes[a], boxes[b])) continue;
@@ -4512,43 +4523,90 @@ export function resolvePersonalSpace(actors = [], mots = [], shot = {}, shotCtx 
         if (wa + wb === 0) continue;
         const ma = mots[bodies[a].i].pos;
         const mb = mots[bodies[b].i].pos;
-        let nx = mb.x + bodies[b].dx - (ma.x + bodies[a].dx);
-        let nz = mb.z + bodies[b].dz - (ma.z + bodies[a].dz);
-        const len = Math.hypot(nx, nz);
-        if (len < 1e-6) {
-          nx = 1;
-          nz = 0;
-        } else {
-          nx /= len;
-          nz /= len;
-        }
-        // Least distance along the line between them that clears every box. Keeping to that
-        // line makes the parting change smoothly as people move, so nobody jumps between frames.
-        const clearAlong = (dx, dz) => {
-          let lo = 0;
-          let hi = 0.25;
-          while (hi < 4 && spaceOverlap(boxes[a], shifted(boxes[b], dx * hi, dz * hi))) hi *= 2;
-          for (let k = 0; k < 14; k += 1) {
-            const mid = (lo + hi) / 2;
-            if (spaceOverlap(boxes[a], shifted(boxes[b], dx * mid, dz * mid))) lo = mid;
-            else hi = mid;
-          }
-          return hi;
-        };
-        const hi = clearAlong(nx, nz);
-        const ka = (hi * wa) / (wa + wb);
-        const kb = (hi * wb) / (wa + wb);
-        bodies[a].dx -= nx * ka;
-        bodies[a].dz -= nz * ka;
-        bodies[b].dx += nx * kb;
-        bodies[b].dz += nz * kb;
-        boxes[a] = boxesOf(bodies[a]);
-        boxes[b] = boxesOf(bodies[b]);
+        // Step back (row behind) or aside, mostly whichever clears with the smaller move.
+        const back = behind(bodies[a], bodies[b]);
+        const depthNeed = clearAlong(boxes[a], boxes[b], 0, -back);
+        let sx = mb.x + bodies[b].dx - (ma.x + bodies[a].dx);
+        if (Math.abs(sx) < 1e-6) sx = 1e-6 * back;
+        const sideNeed = clearAlong(boxes[a], boxes[b], Math.sign(sx), 0);
+        // Two people passing in line have no side to step to: the sideways part fades out
+        // smoothly as they line up, so the push never flips from one side to the other.
+        const side = sx / Math.hypot(sx, 0.3);
+        // Blend the two by how much cheaper each is, so the choice never flips between frames.
+        const wd = sideNeed ** 4 / (sideNeed ** 4 + depthNeed ** 4 || 1);
+        let nx = (1 - wd) * side;
+        let nz = -back * wd;
+        if (Math.hypot(nx, nz) < 0.2) nz -= back * 0.2;
+        const nl = Math.hypot(nx, nz) || 1;
+        nx /= nl;
+        nz /= nl;
+        const need = clearAlong(boxes[a], boxes[b], nx, nz);
+        const ka = (need * wa) / (wa + wb);
+        const kb = (need * wb) / (wa + wb);
+        push[a][0] -= nx * ka;
+        push[a][1] -= nz * ka;
+        push[b][0] += nx * kb;
+        push[b][1] += nz * kb;
         moved = true;
       }
     }
+    bodies.forEach((body, k) => {
+      body.dx += 0.5 * push[k][0];
+      body.dz += 0.5 * push[k][1];
+    });
     if (!moved) break;
   }
+}
+
+/**
+ * Where everyone has stepped to at time t of a shot. The crowd is settled step by step from
+ * the start of the shot (every 1/30 s), each step starting from where people stood a moment
+ * before, the way a real group shuffles: so positions move smoothly frame to frame, and
+ * every render worker arrives at the same answer. Returns [dx, dz] per actor index.
+ */
+const SPACE_TIMELINES = new WeakMap();
+const SPACE_STEP = 1 / 30;
+function spaceOffsetsAt(actors, shotCtx, t) {
+  let line = SPACE_TIMELINES.get(shotCtx.shot);
+  if (!line) SPACE_TIMELINES.set(shotCtx.shot, (line = []));
+  const dur = Number(shotCtx.dur) || 3;
+  const last = Math.ceil(clamp(t, 0, dur) / SPACE_STEP);
+  for (let k = line.length; k <= last; k += 1) {
+    const tk = Math.min(k * SPACE_STEP, dur);
+    const mk = actors.map((ac, i) => resolveActorMotionStyled(ac, tk / dur, tk, shotCtx, i));
+    const bodies = spaceBodies(actors, mk, shotCtx);
+    const prev = line[k - 1];
+    if (prev) for (const b of bodies) [b.dx, b.dz] = prev[b.i] || [0, 0];
+    if (bodies.length >= 2) spaceRelax(bodies, mk);
+    const offs = actors.map(() => [0, 0]);
+    for (const b of bodies) offs[b.i] = [b.dx, b.dz];
+    line[k] = offs;
+  }
+  const f = clamp(t, 0, dur) / SPACE_STEP;
+  const k0 = Math.min(Math.floor(f), last);
+  const k1 = Math.min(k0 + 1, last);
+  const w = f - k0;
+  return actors.map((_, i) => [mix(line[k0][i][0], line[k1][i][0], w), mix(line[k0][i][1], line[k1][i][1], w)]);
+}
+
+/**
+ * Let crowded performers stand close without passing through each other. mots[i] is
+ * actors[i]'s resolved motion at time t of the shot and is shifted in place (pos and
+ * framePos together). A pair whose bodies overlap mostly steps apart in depth when that is
+ * the shorter way (the one written further back, or further from the middle, goes behind),
+ * otherwise sideways. Who goes behind is fixed for the whole shot from the written marks,
+ * so nobody swaps rows mid-shot. Seated, strap-hanging and "anchor": true performers stay
+ * put. Returns the largest shift, in stage units.
+ */
+export function resolvePersonalSpace(actors = [], mots = [], shot = {}, shotCtx = null, t = null) {
+  if (!shot || shot.personalSpace === false) return 0;
+  const bodies = spaceBodies(actors, mots, shotCtx);
+  if (bodies.length < 2) return 0;
+  if (shotCtx && shotCtx.shot && Number.isFinite(t)) {
+    const offs = spaceOffsetsAt(actors, shotCtx, t);
+    for (const b of bodies) [b.dx, b.dz] = offs[b.i];
+  }
+  spaceRelax(bodies, mots);
   let most = 0;
   for (const b of bodies) {
     if (b.dx === 0 && b.dz === 0) continue;
@@ -4558,6 +4616,130 @@ export function resolvePersonalSpace(actors = [], mots = [], shot = {}, shotCtx 
     most = Math.max(most, Math.hypot(b.dx, b.dz));
   }
   return most;
+}
+
+// The same R6 measurements the renderer draws with (see evalAvatarFast): the body's local
+// frame has x to its right, z to its front and y up from pos.y. The torso is centred at
+// y = 0.18, the head at AVATAR_HEAD_Y, the legs hang from the hips at y = -0.16. Arms pivot at
+// the shoulder (x = +-0.51, y = 0.38) and are 0.68 long and 0.33 thick.
+const R6_SOLIDS = [
+  [0, 0.18, 0, 0.34, 0.34, 0.17], // torso
+  [0, AVATAR_HEAD_Y, 0, 0.24, 0.24, 0.24], // head (with a little hair)
+  [0, -0.5, 0, 0.34, 0.34, 0.17] // legs
+];
+// An arm is a square box 0.33 thick: 0.166 to its faces, a bit more toward its edges.
+const R6_ARM_RADIUS = 0.19;
+
+function r6ToLocal(m, P) {
+  const yaw = Number(m.yaw) || 0;
+  const yc = Math.cos(-yaw);
+  const ys = Math.sin(-yaw);
+  const x = P.x - m.pos.x;
+  const z = P.z - m.pos.z;
+  return { x: yc * x + ys * z, y: P.y - m.pos.y, z: -ys * x + yc * z };
+}
+
+function r6ToWorld(m, u) {
+  const yaw = Number(m.yaw) || 0;
+  const yc = Math.cos(-yaw);
+  const ys = Math.sin(-yaw);
+  return { x: m.pos.x + yc * u.x - ys * u.z, y: m.pos.y + u.y, z: m.pos.z + ys * u.x + yc * u.z };
+}
+
+/** Points along an arm's centre line, shoulder to hand, in world space. */
+function r6ArmPoints(m, side, pitch, roll) {
+  const c = Math.cos(pitch);
+  const s = Math.sin(pitch);
+  const rc = Math.cos(roll);
+  const rs = side < 0 ? Math.sin(-roll) : Math.sin(roll);
+  const pts = [];
+  for (let k = 0; k <= 6; k += 1) {
+    const ay1 = -0.03 - (0.344 * k) / 6;
+    const ax = -rs * ay1;
+    const ay = rc * ay1;
+    pts.push(r6ToWorld(m, { x: ax + side * 0.51, y: c * ay + 0.38, z: -s * ay }));
+  }
+  return pts;
+}
+
+function boxDistance(p, b) {
+  const qx = Math.abs(p.x - b[0]) - b[3];
+  const qy = Math.abs(p.y - b[1]) - b[4];
+  const qz = Math.abs(p.z - b[2]) - b[5];
+  const ox = Math.max(qx, 0);
+  const oy = Math.max(qy, 0);
+  const oz = Math.max(qz, 0);
+  return Math.hypot(ox, oy, oz) + Math.min(Math.max(qx, qy, qz), 0);
+}
+
+/**
+ * Keep gestures out of the neighbours: an arm whose swing would cross another performer's
+ * torso, head or legs, or another performer's arm, makes the same move smaller. A raised arm
+ * folds toward straight up, any other toward hanging down, so a wave stays a wave. Checked
+ * in 3D on the rig's own measurements, after acting, on each frame's final arm angles, so a
+ * gesture is only as small as it has to be. mots[i] belongs to actors[i], changed in place.
+ */
+export function yieldArms(actors = [], mots = [], shot = {}) {
+  if (!shot || shot.personalSpace === false) return;
+  const people = [];
+  actors.forEach((ac, i) => {
+    const m = mots[i];
+    if (m && !spaceSkips(ac) && m.pos && Number.isFinite(m.pos.x)) people.push({ i, ac, m });
+  });
+  if (people.length < 2) return;
+  const arms = [];
+  for (const p of people) {
+    for (const side of [-1, 1]) {
+      const pk = side > 0 ? "armRPitch" : "armLPitch";
+      const rk = side > 0 ? "armRRoll" : "armLRoll";
+      const pitch = Number(p.m[pk]) || 0;
+      const roll = Number(p.m[rk]) || 0;
+      const rest = Math.abs(pitch) > Math.PI / 2 ? Math.sign(pitch) * Math.PI : 0;
+      const at = (k) => r6ArmPoints(p.m, side, rest + k * (pitch - rest), k * roll);
+      arms.push({ p, side, pk, rk, pitch, roll, rest, at, k: 1 });
+    }
+  }
+  const touchesBody = (pts, q) =>
+    pts.some((P) => {
+      const u = r6ToLocal(q.m, P);
+      return R6_SOLIDS.some((b) => boxDistance(u, b) < R6_ARM_RADIUS);
+    });
+  const touchesArm = (A, B) => A.some((P) => B.some((Q) => Math.hypot(P.x - Q.x, P.y - Q.y, P.z - Q.z) < 2 * R6_ARM_RADIUS));
+  // Against other people's bodies first, then arm against arm (both give way equally).
+  for (const arm of arms) {
+    const others = people.filter((q) => q !== arm.p);
+    const hits = (k) => others.some((q) => touchesBody(arm.at(k), q));
+    if (!hits(1)) continue;
+    let lo = 0;
+    let hi = 1;
+    for (let n = 0; n < 10; n += 1) {
+      const mid = (lo + hi) / 2;
+      if (hits(mid)) hi = mid;
+      else lo = mid;
+    }
+    arm.k = lo;
+  }
+  for (let a = 0; a < arms.length; a += 1) {
+    for (let b = a + 1; b < arms.length; b += 1) {
+      const A = arms[a];
+      const B = arms[b];
+      if (A.p === B.p || !touchesArm(A.at(A.k), B.at(B.k))) continue;
+      let lo = 0;
+      let hi = 1;
+      for (let n = 0; n < 10; n += 1) {
+        const mid = (lo + hi) / 2;
+        if (touchesArm(A.at(A.k * mid), B.at(B.k * mid))) hi = mid;
+        else lo = mid;
+      }
+      A.k *= lo;
+      B.k *= lo;
+    }
+  }
+  for (const arm of arms) {
+    if (arm.k >= 0.999) continue;
+    arm.p.m[arm.pk] = arm.rest + arm.k * (arm.pitch - arm.rest);
+    arm.p.m[arm.rk] = arm.k * arm.roll;
+  }
 }
 
 /**
@@ -5132,7 +5314,7 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
     const baseMotList = actors.map((ac, idx) => resolveActorMotionStyled(ac, phase, tLocal, shotCtx, idx));
     // Bodies never pass through each other: part any overlapping performers before the camera
     // is solved, so framing, gaze and focus all follow where people really stand.
-    if (specData.personalSpace !== false) resolvePersonalSpace(actors, baseMotList, shot, shotCtx);
+    if (specData.personalSpace !== false) resolvePersonalSpace(actors, baseMotList, shot, shotCtx, tLocal);
     const actorMotById = new Map();
     actors.forEach((ac, idx) => {
       if (ac.castId) actorMotById.set(ac.castId, baseMotList[idx]);
@@ -5236,6 +5418,8 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
         mot: applyActingAndInteractionToMotion(ac, idx === 0, baseMotList[idx], shot, targetMap, phase)
       }))
       .filter(({ ac }) => !hiddenActors.has(ac.castId));
+    // Gestures give way to neighbours (arms that would swing into someone make a smaller move).
+    if (specData.personalSpace !== false) yieldArms(resolvedActors.map((r) => r.ac), resolvedActors.map((r) => r.mot), shot);
 
     const leadMot = resolvedActors.length > 0 ? resolvedActors[0].mot : { pos: v3(0, 0, 0) };
     const autoBubble = projectHeadToCardBubble(leadMot.pos, cam);
