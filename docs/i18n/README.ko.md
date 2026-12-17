@@ -47,7 +47,7 @@ AI 코딩 에이전트에서 이 Skill을 호출하면, 숏폼 아이디어를 1
 | 02 · Sky Obby (`Hailuo` · Speed Coil & Killbrick) | 08 · Brookhaven Police Chase (`Hailuo` · 거리 추격전) |
 | :---: | :---: |
 | <a href="../../examples/obby-sky-run/"><img src="../../examples/obby-sky-run/assets/obby_storyboard_sheet.en.png" width="410" alt="Sky Obby 4-shot storyboard sheet" /></a> | <a href="../../examples/brookhaven-police-chase/"><img src="../../examples/brookhaven-police-chase/assets/chase_storyboard_sheet.en.png" width="410" alt="Brookhaven Police Chase 4-shot storyboard sheet" /></a> |
-| **07 · Natural Disaster Tower (`Kling` · 토네이도 생존)** | **09 · Doors Hotel Hallway (`Sora` · 손전등 점멸 복도)** |
+| **07 · Natural Disaster Tower (`Kling` · 토네이도 생존)** | **09 · Doors Hotel Hallway (`Sora`, legacy · 손전등 점멸 복도)** |
 | <a href="../../examples/disaster-tower-tornado/"><img src="../../examples/disaster-tower-tornado/assets/tornado_storyboard_sheet.en.png" width="410" alt="Natural Disaster Tornado Tower 4-shot storyboard sheet" /></a> | <a href="../../examples/doors-flashlight-hallway/"><img src="../../examples/doors-flashlight-hallway/assets/doors_storyboard_sheet.en.png" width="410" alt="Doors Hotel Hallway 4-shot storyboard sheet" /></a> |
 | **10 · Crossroads Sword Duel (`Seedance` · 용암 다리 검투)** | **12 · Red Light Freeze (`Runway` · 무궁화 꽃이 피었습니다)** |
 | <a href="../../examples/crossroads-sword-duel/"><img src="../../examples/crossroads-sword-duel/assets/sword_storyboard_sheet.en.png" width="410" alt="Crossroads Sword Duel 4-shot storyboard sheet" /></a> | <a href="../../examples/red-light-freeze/"><img src="../../examples/red-light-freeze/assets/redlight_storyboard_sheet.en.png" width="410" alt="Red Light Freeze 4-shot storyboard sheet" /></a> |
@@ -71,7 +71,7 @@ gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.14.1
 ```text
 $roblox-style-video 스킬을 사용해서 어두운 호텔 복도(doors-horror) 배경의 15초 9:16 숏폼을 기획해 줘:
 파란 후드티를 입은 R6 아바타가 손전등으로 050호 방문을 비추다 조명이 깜빡이고, 등 뒤에 하얀 눈이 나타나 옷장으로 숨는 구성이야.
-캐릭터 비율 고정표, 4컷 스토리보드, Sora / Kling I2V 프롬프트를 작성해 줘.
+캐릭터 비율 고정표, 4컷 스토리보드, Kling I2V 프롬프트를 작성해 줘.
 ```
 
 ### 내장 CLI 도구 직접 실행하기
@@ -104,7 +104,7 @@ node scripts/render_preview.mjs --only tornado,chase,doors
 | Skill 구성 요소 | 출력 결과 |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Agent Skill 메인 엔트리 문서. 6가지 제작 모드(`Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`)와 8가지 기하학 불변 규칙 정의. |
-| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | 12종의 숏폼 템플릿을 기반으로 Kling, Seedance, Hailuo, Wan, Sora, Runway용 9:16 비트시트 및 I2V/T2V 프롬프트 컴파일. |
+| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | 12종의 숏폼 템플릿을 기반으로 Kling, Seedance, Hailuo, Wan, Runway용 9:16 비트시트 및 I2V/T2V 프롬프트 컴파일. |
 | [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | `BrickColor` 코드, 클래식 표정 프리셋(`smile`/`chill`/`man_face`/`smirk`/`grin` 등), 블록 비율이 고정된 캐릭터 DNA 카드 및 [3면도 턴어라운드 시트](../../assets/showcase/momo_turnaround_sheet.en.png) 프롬프트 생성. |
 | [`drift_check.mjs`](../../scripts/drift_check.mjs) | 사람 손가락, 레고 집게손·돌기, 뭉툭한 헤어·낙서 표정, 상표 로고 혼입, 단일 컷 다중 동작 과부하를 진단하고 보정된 프롬프트 출력. |
 | [`render_preview.mjs`](../../scripts/render_preview.mjs) | 오프라인 3D 스토리보드 시트, 비교 보드, GIF 및 MP4 애니매틱 렌더링(`--backend sdf|blender|auto` 지원; Windows 합성은 PowerShell `System.Drawing` 및 `ffmpeg` 사용). |

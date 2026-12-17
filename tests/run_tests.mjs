@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { buildAvatarSpec, buildCastSpec, formatAvatarSpecMarkdown, normalizeLang } from "../scripts/avatar_spec.mjs";
 import { compileStoryboard, formatStoryboardMarkdown } from "../scripts/shot_compiler.mjs";
 import { inspectPrompt, inspectPackageFile, formatDriftCheckMarkdown } from "../scripts/drift_check.mjs";
+import { ENGINES, resolveEngine } from "../scripts/engines.mjs";
 import { computeEpisodeTimingPlan, buildEpisodeWavBuffer, detectBlenderExecutable } from "../scripts/render_preview.mjs";
 import { compileStudioLuau } from "../scripts/export_roblox_studio.mjs";
 import { auditLocalDiscovery } from "../scripts/discovery_audit.mjs";
@@ -872,4 +873,16 @@ test("R15 cast members keep their jointed rig in director episodes", { timeout: 
   let diff = 0;
   for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) diff++;
   assert.ok(diff > 8, `R15 split torso and limbs should change the silhouette (${diff} px differ)`);
+});
+
+test("engines.mjs is the one model list: unknown ids fail, aliases resolve, legacy ids warn", () => {
+  assert.throws(() => compileStoryboard({ engine: "veo" }), /Unknown --engine "veo"/);
+  assert.equal(compileStoryboard({ engine: "jimeng" }).engine, "seedance");
+  assert.equal(resolveEngine("kling").warning, "");
+  for (const legacy of ENGINES.filter((e) => e.status === "legacy")) {
+    assert.match(resolveEngine(legacy.id).warning, /discontinued/);
+    assert.equal(compileStoryboard({ engine: legacy.id }).engine, legacy.id);
+    const report = inspectPrompt({ prompt: "Roblox R6 character waves", engine: legacy.id, mode: "i2v" });
+    assert.ok(report.checks.some((c) => c.status === "WARN" && /discontinued/.test(c.reasonEn)));
+  }
 });

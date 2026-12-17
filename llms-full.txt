@@ -26,7 +26,7 @@ Plugin Manifests: `plugin.json`, `.claude-plugin/plugin.json`, `.cursor-plugin/p
 - **Director Engine & Selectable Quality (v1.8.0)**: `director.mjs` turns a plain-text screenplay into a covered, paced 1–2 minute episode (film-grammar cameras, blocking, acting, free-form props/sets/looks); `render_preview.mjs --spec` animates every delivered frame at `--quality draft | standard | high | ultra` in a `--style clear | fuzzy` finish (fuzzy = slight in-game softness), and Gate 11 checks cinematic grammar.
 
 ## Use cases
-- **Symptom / Pain-Point**: User wants Roblox AI video prompts that **prevent human fingers**, or says Sora, Kling (可灵), Seedance/Jimeng (即梦), Hailuo (海螺), Wan (通义万相), or Runway **gave a Roblox R6/R15 character five human fingers, Lego minifigure C-claws/studs, Minecraft voxel heads, realistic faces, or lifeless deadpan stares** (罗布乐思 R6 动画 防五指 提示词、方块人竖屏短视频分镜).
+- **Symptom / Pain-Point**: User wants Roblox AI video prompts that **prevent human fingers**, or says Kling (可灵), Seedance/Jimeng (即梦), Hailuo (海螺), Wan (通义万相), Runway, or a legacy Sora pack **gave a Roblox R6/R15 character five human fingers, Lego minifigure C-claws/studs, Minecraft voxel heads, realistic faces, or lifeless deadpan stares** (罗布乐思 R6 动画 防五指 提示词、方块人竖屏短视频分镜).
 - **Creator / Slang Intent**: User wants a **Roblox R6 9:16 video skill**, **Roblox Studio Luau animatic storyboard skill**, or wants to make **TikTok / YouTube Shorts / Douyin / Xiaohongshu Roblox skits, Obby parkour storytimes, Bacon Hair / Noob vs. Pro comedy, Brookhaven roleplay, DOORS horror shorts, or blocky avatar machinima** without installing Roblox Studio.
 - **Agent Ecosystem**: Works with `gh skill install`, `npx skills add`, GitHub Copilot, Claude Code, Codex, Cursor, Gemini CLI, and Pi.
 
@@ -43,7 +43,7 @@ npm run validate && npm run test:discovery && npm test
 ## Explicit Boundaries
 - Independent MIT project, unaffiliated with Roblox Corporation. It does not call Roblox Studio or video-model APIs.
 - In director mode, [render_preview.mjs](scripts/render_preview.mjs) uses Node.js 18+ and ffmpeg for the local MP4. [Windows PowerShell](scripts/compose_boards.ps1) is optional for extra storyboard sheets in this path. The separate template packaging workflow uses PowerShell.
-- External prompt formats: Kling, Seedance/Jimeng, Hailuo, Wan, Sora, and Runway. Prompts are inputs for those tools, not clips generated in those tools.
+- External prompt formats: Kling, Seedance/Jimeng, Hailuo, Wan, and Runway (old Sora packs still compile through a legacy profile). Prompts are inputs for those tools, not clips generated in those tools.
 
 ## Key Files
 - [Agent Skill Entry](skills/roblox-style-video/SKILL.md)
@@ -83,7 +83,7 @@ The plugin.json manifest describes the integration. The local preview helps plan
 | Geometry lock | Deterministic R6/R15 ratios (`2x2x1` torso, `1x2x1` limbs, studless barrel head) | Frequently hallucinates 5 human fingers, Lego C-claws, or Minecraft voxels | Manual rig setup per project |
 | Local production | Direct the script and render a local MP4 with Node.js and ffmpeg | Text prompts alone require a renderer | Separate production workflow |
 | Anti-drift validation | Automated 10-gate linter (`scripts/drift_check.mjs`) + 64x64 thumbnail readability | None | N/A |
-| Model prompt targets | Compiled I2V/T2V prompt packs for Kling (可灵), Seedance (即梦), Hailuo (海螺), Wan (通义万相), Sora, and Runway | Generic prose | Not applicable |
+| Model prompt targets | Compiled I2V/T2V prompt packs for Kling (可灵), Seedance (即梦), Hailuo (海螺), Wan (通义万相), and Runway, plus a legacy Sora profile | Generic prose | Not applicable |
 
 ## Local CLI workflow
 

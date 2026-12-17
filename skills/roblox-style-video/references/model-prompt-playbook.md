@@ -14,6 +14,8 @@ For multi-shot Roblox shorts, **First-Frame Image-to-Video (首帧图生视频 I
 
 ## 2. Engine-Specific Syntax & Settings / 六大主流模型参数与语法
 
+Which models are supported, and which are retired, is set in one place: [`scripts/engines.mjs`](../scripts/engines.mjs). The `--engine` flag and the clip-length planner read it, and `npm run validate` fails on any doc line that names a retired model without saying so.
+
 | Engine | Best Mode | Clip Length | Camera Control Syntax | Recommended Settings |
 | --- | --- | --- | --- | --- |
 | **Kling (可灵 1.6 / 2.0)** | I2V (High Quality / Master) | 5s | Natural language (`Camera slowly pushes in`, `镜头快速推近`) or Camera Control sliders | Creativity `0.4–0.5`, Motion scale `Medium`, Negative prompt enabled |
