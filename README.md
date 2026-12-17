@@ -92,7 +92,7 @@ Once installed, try prompting your agent:
 ```text
 Use $roblox-style-video to generate a 15-second 9:16 short set in a dim hotel corridor (doors-horror):
 an R6 avatar in a blue hoodie sweeps a flashlight past Door 050 when the lights flicker.
-Produce the local MP4/GIF animatic, character sheet, 4-shot storyboard, and optional Sora / Kling I2V prompts.
+Produce the local MP4/GIF animatic, character sheet, 4-shot storyboard, and optional Kling / Seedance I2V prompts.
 ```
 
 ## How a short comes together
@@ -120,7 +120,7 @@ Chaining three or four actions inside a 4-5 second clip causes video models to m
 
 ### 1 to 2 minute shorts: script to director to render
 
-Write the story as beats (dialogue, reactions, gags, reveals) and let `director.mjs` choose coverage, shot sizes, camera moves, blocking, pacing, transitions and sound. Render a fast draft, then the delivery quality, or send the shots to an external engine and assemble the clips:
+Write the story as beats (dialogue, reactions, gags, reveals). `director.mjs` picks the coverage, shot sizes, camera moves, blocking, pacing, transitions and sound. Render a fast draft, then the delivery quality, or send the shots to an external engine and assemble the clips:
 
 ```bash
 node scripts/director.mjs --script templates/screenplay_template.txt --out out/seat-war/episode.json   # + shotlist.md, story_arc.svg
@@ -130,21 +130,21 @@ node scripts/shot_compiler.mjs --spec out/seat-war/episode.json --engine kling -
 node scripts/assemble_clips.mjs --spec out/seat-war/episode.json --clips out/seat-war/clips --out out/seat-war/final.mp4
 ```
 
-Quality profiles: `draft` (720p), `standard`, `high` and `ultra` (1080×1920, 24 fps; edge anti-aliasing from `high`), each in a `--style cinematic` (the default for episodes: depth of field on closer shots, bloom on highlights and a film look picked from the story's tone), `--style clear` (sharp, no film look) or `--style fuzzy` (slightly soft, like in-game footage) finish; characters and camera animate on every delivered frame, with no black outlines around the avatars. See [cinematography and editing](references/cinematography-and-editing.md) and the [80-second example](examples/director-subway-seat-war/).
+What the director adds on top of the render:
 
-**Story arc.** The director also reads how the story rises and falls, and where attention may drop. The shot list ends with a *Story arc and attention* section and a chart (`story_arc.svg`): a tension curve, the hero's fortune, every turn, and the stretches where nothing new arrives. It points at an opening that asks nothing, a first trouble that comes late, a hero whose fortune never changes side, a strongest moment that comes too early and an ending that runs on. These are estimates from the beats, emotions and faces in the script, offered as places to look again: they never block a render and never change the spec. Fix the script and direct again, or run `node scripts/story_arc.mjs --spec episode.json --svg arc.svg` on any directed episode. See the [story design guide](references/story-design.md).
-
-**Character looks.** Every cast member can look different: `"theme3d": "auto"` generates a coherent outfit that changes per episode, and `"look": "red hoodie, blue jeans, black ponytail, glasses"` (or Chinese, `红色卫衣、牛仔裤、黑色马尾、戴眼镜`) dresses anyone in words: 12 hairstyles, 8 hats, 11 tops with stripes or plaid, shorts and skirts, glasses, beards and freckles. In a screenplay: `look=` on a CAST entry, `LOOK <id>:` and `LOOKSEED:`. See [character looks](references/character-looks.md).
-
-**Bounce motion (optional).** With `"motion": "bounce"` in the episode or `--motion bounce`, performers move pose to pose: a joint holds, travels to its next pose in two or three frames, flies a little past it on a spring, swings back once and is still. Gestures stay on their words, slow moves stay slow, falls stop dead and walk cycles keep their swing. The default stays the eased motion. The director also measures the first second from the poses the renderer will draw, and says so when nothing in it moves. See [motion style](references/cinematography-and-editing.md#motion-style--动作风格).
+- **Quality and look.** `--quality draft|standard|high|ultra` (720p up to 1080×1920 at 24 fps) and `--style cinematic|clear|fuzzy`. Cinematic adds depth of field, bloom and a film look chosen from the story's tone. See [cinematography and editing](references/cinematography-and-editing.md).
+- **Story arc notes.** The shot list ends with a tension curve (`story_arc.svg`) and points at slow openings, late trouble, an early peak or an ending that runs on. The notes are advice only and never block a render. See the [story design guide](references/story-design.md).
+- **Character looks in words.** `"look": "red hoodie, blue jeans, black ponytail, glasses"` (or `红色卫衣、牛仔裤、黑色马尾、戴眼镜`) dresses any cast member. See [character looks](references/character-looks.md).
+- **Bounce motion (optional).** `--motion bounce` moves performers pose to pose with a small spring overshoot. The default stays eased motion. See [motion style](references/cinematography-and-editing.md#motion-style--动作风格).
+- **Ready to post.** Every render writes a `publish/` folder: 9:16 and 3:4 covers, a contact sheet, title and hashtag options, and a delivery check of the MP4 (loudness, silence, black frames, captions over faces). See the [shareability guide](references/shareability.md).
+- **Free-form props and sets.** Build props, sets and outfits from primitive parts in the script and hand objects over with `[give]` / `[drop]` beats. See the [free-form example](examples/director-last-cake/).
 
 <p align="center">
   <a href="examples/director-subway-seat-war/"><img src="examples/director-subway-seat-war/assets/story_arc.en.svg" width="480" alt="Story arc of The Last Subway Seat: tension curve, the fortunes of both leads, six numbered turns, one scene change and a note on the strongest moment" /></a>
 </p>
 
-**Ready to post.** Every render and every assembly also writes a `publish/` folder next to the video: a cover in 9:16 and 3:4 (plus one without text), the first 1.5 seconds as a strip, a contact sheet, and `publish.md` with title options, description, hashtags, a comment prompt, per-platform notes and a check of the finished file (format and colour tags, loudness, silence, black or frozen pictures, a readable face in the opening, captions over faces). Run it on any MP4 with `node scripts/publish_kit.mjs --video final.mp4 --spec episode.json`, or skip it with `--no-publish-kit`. See the [shareability guide](references/shareability.md).
-
-**Free-form props, sets and looks.** Nothing has to come from a preset: build props from primitive parts (any size, colour, material, pattern), make your own set (sky, floor, wall, set pieces that actors walk to, sit on or put things on), dress the cast in any colours and worn or held items, and hand objects over with `[give]` / `[drop]` beats, all in the script:
+<details>
+<summary>Example: a cake prop, a café set and a cast line in screenplay syntax</summary>
 
 ```text
 PROP cake "草莓蛋糕 / strawberry cake": cylinder 0.34x0.2 cream | cylinder 0.36x0.04 pink @0,0.21,0 | sphere 0.07 red glossy @0,0.27,0
@@ -153,7 +153,9 @@ PLACE counter @0,0,-0.7 id=counter set=cafe
 CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown
 ```
 
-See the [free-form example](examples/director-last-cake/) and [§8 of the guide](references/cinematography-and-editing.md#8-free-form-props-sets-and-looks--自由道具场景与造型).
+See [§8 of the guide](references/cinematography-and-editing.md#8-free-form-props-sets-and-looks--自由道具场景与造型).
+
+</details>
 
 ### Keeping the blocky look consistent
 
@@ -180,14 +182,11 @@ See also the [three-view character turnaround example](assets/showcase/momo_turn
 
 ## Good to know
 
-The default local renderer runs on Node.js 18+ with zero npm dependencies, and needs no Roblox Studio installation or video-model API key. You only need `ffmpeg` when packaging MP4 and GIF files; a build without libx264 works too (the encoder falls back to libopenh264 or a hardware H.264 encoder, and `--encoder` picks one).
+The default local renderer runs on Node.js 18+ with zero npm dependencies. It needs no Roblox Studio installation and no video-model API key. You only need `ffmpeg` to package MP4 and GIF files; a build without libx264 works too (`--encoder` picks libopenh264 or a hardware H.264 encoder).
 
-Local previews come with synthesized sound so you can judge pacing, staging, and proportions before paying for video generation. When you want finished AI video clips, paste the generated prompts into Kling, Seedance, Hailuo, Wan, Sora, or Runway.
+Local previews come with synthesized sound, so you can judge pacing, staging and proportions before you pay for video generation. For finished AI clips, `shot_compiler.mjs` writes prompts for Kling, Seedance, Jimeng, Hailuo, Wan and Runway. OpenAI discontinued Sora in 2026; the `sora` profile stays only so older prompt packs still compile.
 
-If Blender 4.2+ is installed locally, passing `--backend auto` switches the previewer to beveled polygon meshes and classic clothing textures. For director episodes, Blender renders per-shot keyframe stills (`--backend blender --shots-only`); the animated cut always comes from the built-in renderer. You can also export any story spec into a runnable Roblox Studio Luau (`.luau`) script.
-
-<a name="skill-workflow-and-quick-start"></a>
-<a name="under-the-hood"></a>
+If Blender 4.2+ is installed, `--backend auto` switches the previewer to beveled meshes and classic clothing textures. For director episodes, Blender renders per-shot keyframe stills (`--backend blender --shots-only`); the animated cut always comes from the built-in renderer. You can also export any story spec to a runnable Roblox Studio Luau (`.luau`) script.
 
 <details>
 <summary>Under the hood: CLI commands, scripts, references, and verification</summary>
@@ -232,32 +231,42 @@ See [the discovery evaluation protocol](docs/discovery-evaluation.md) and [fixed
 
 </details>
 
+## FAQ
+
+**What is roblox-style-video?**
+An open-source Agent Skill that turns a script into a Roblox-style vertical video. It plans the shots, keeps R6/R15 blocky avatars consistent, and renders a 9:16 MP4 or GIF on your own computer for free. It works in Claude Code, Codex, Cursor, GitHub Copilot and other agents that read `SKILL.md`.
+
+**Do I need Roblox Studio or a video API key?**
+No. The local renderer only needs Node.js 18+ and ffmpeg, with zero npm dependencies. Roblox Studio is optional: `export_roblox_studio.mjs` writes a `.luau` scene if you want to keep working there.
+
+**Why does the AI video model give my R6 avatar five human fingers?**
+Video models drift toward human hands, Lego C-claws, floor studs or voxel skin, especially when one clip holds too many actions. Run `drift_check.mjs` before you spend credits: it flags those words, adds negative prompts, keeps the `SmoothPlastic` material and checks that faces and props still read at `64x64`. The [drift fixes guide](references/rescue-and-anti-drift.md) lists each symptom and its fix.
+
+**Which video models does it write prompts for?**
+Kling, Seedance, Jimeng, Hailuo, Wan and Runway, with clip lengths matched to each engine. OpenAI discontinued Sora in 2026, so new projects should pick another engine. PixVerse V7 (Dec 2026) can render a whole 15-second beat sheet in one generation; the playbook shows how to turn the shot timecodes into V7's `[0.0s]` markers by hand, since there is no dedicated `pixverse` profile yet. See the [model prompt playbook](references/model-prompt-playbook.md).
+
+**Can it make longer stories, not just 15-second loops?**
+Yes. The director mode turns a plain-text screenplay into a 1 to 2 minute short with coverage, camera moves, music, sound effects and a story arc check. [The Last Subway Seat](examples/director-subway-seat-war/) runs 80 seconds over 33 shots.
+
+**Is it affiliated with Roblox?**
+No. It is an independent MIT-licensed project and is not endorsed by Roblox Corporation.
+
 <details>
-<summary>Roblox R6 animatic · Roblox 竖屏分镜本地渲染与常见场景</summary>
+<summary>常见问题（中文）</summary>
 
-### Roblox 竖屏分镜本地渲染与 R6/R15 方块人分镜
+**这是什么？**
+一个开源 Agent Skill：把剧本变成罗布乐思（Roblox）风格的 9:16 竖屏短视频。它负责分镜、锁定 R6/R15 方块人外形，并在本机免费渲染 MP4 或 GIF，适合发抖音、小红书和 YouTube Shorts。
 
-面向罗布乐思（Roblox）R6 与 R15 方块人动画的 `9:16` Roblox 竖屏分镜本地渲染 Agent Skill（适配 Claude Code、Codex、Cursor 与 GitHub Copilot 的方块人动画技能）。从故事梗概或剧本出发锁定方块人外形、41 款平面表情与视线，拆出竖屏短片分镜；不装 Roblox Studio 也能做本地 3D 渲染，导出 MP4 或 GIF 动画预览（发群预览核对跑酷节奏），并支持 `export_roblox_studio.mjs` 做 Luau 场景导出，把跑酷平台、角色骨骼与运镜导入 Roblox Studio。
+**不装 Roblox Studio、不买视频模型额度能用吗？**
+能。本地渲染只要 Node.js 18+ 和 ffmpeg。想接着在 Studio 里调灯光和镜头，可以用 `export_roblox_studio.mjs` 导出 `.luau` 脚本。
 
-- **手型纠偏、防跑偏与负面词检查：** 针对画风跑偏，生成场景前检查提示词有没有写出五根手指、体素化皮肤或玩具积木爪，补充负面词与 R6 手型纠偏（修正手掌变成积木爪，避免远景切特写变成人类比例，让 Sora R6 特写画面保持稳定）。R15 动画锁定骨骼，修正 R15 胳膊弯曲变成一整块，保持 R15 腿部关节在镜头间一致。
-- **竖屏运镜、剧情模板与抖音字幕留白：** 内置 Obby 跑酷模板（可灵跳跃起跳到落地参考、即梦跑酷接续镜头、Obby 失误循环导出 GIF）、Brookhaven 剧情与搬家竖屏模板（小镇两个人换位对话镜头保持同套骨骼、Runway 双人对话分镜）、DOORS 走廊运镜（海螺门缝光线提示词、电梯开门第一视角悬念分镜）、Crossroads 高塔俯拍到地面转场预演，以及海螺雨夜街景保住方块人特写脸型。发抖音或小红书短片时检查封面不裁头取景，在竖屏追逐画面底部给抖音字幕留白。
-- **常见创作问答（跑酷预演、手型防跑偏与 Studio 导出）：**
-  - **免模型本地预览与 Blender 校验：** 如果我想先在电脑上看看方块人跳过平台的节奏，有没有不用外部视频模型就能导出预览的办法？运行 `render_preview.mjs` 即可完成 Roblox 竖屏分镜本地渲染并生成样片；若我想拍一段从城堡高处跳下来的画面，思考怎样运镜才不会让观众看不清落点在哪，可用俯拍接跟拍预演；能用 Blender 先演一遍跑酷摔倒那段吗，我想确认转身时不会被墙遮住：装有 Blender 4.2+ 时用 `--backend blender` 渲染低模关键帧导入无头 Blender 调灯光再看剪影与遮挡（不单独导出 `.blend`）。
-  - **防五指、防积木钩爪与光滑材质：** 能帮我写一段可灵提示词吗，我的方块人只要一挥手就会多出五根像真人的手指？或者为什么第二个镜头里方块人的手变成了积木钩爪，还有办法在出图前就检查出来吗？运行 `shot_compiler.mjs` 与 `drift_check.mjs` 即可在生成前拦截改写手指提示词；如果即梦做出来的角色表面总像小方格拼的，思考我要怎么写才能保住光滑的方块外形，提示词会保持 `SmoothPlastic` 光滑材质与可灵、即梦防跑偏负面词。
-  - **Studio 协作、对话摆位置与电梯灯光：** 我想把这段方块人分镜导成脚本给朋友，请他在游戏编辑器里接着调灯光和镜头，可用 `export_roblox_studio.mjs` 导出 `.luau` 脚本导入 Studio；新手常问：“我是第一次做方块人短片，六段骨骼和十五段骨骼的角色一起出镜会不会显得很违和？”统一材质与贴图即可保持自然；做小镇便利店偶遇那一幕时，若两个人一说话就挡住彼此，竖屏里该怎么摆位置，导演脚本用错位对话站位解决；排一段电梯里逐个亮起楼层灯的镜头，让观众只靠灯光就知道角色到了哪一层，可用霓虹灯道具实现。
+**可灵、即梦生成的方块人长出五根人类手指，或者手变成乐高爪子，怎么办？**
+生成前跑一遍 `drift_check.mjs`。它会查出提示词里容易跑偏的写法，补上负面词，保持光滑方块材质。一个镜头只放一个动作，也能大幅减少串味。
 
-这套 Roblox 方块人竖屏短视频分镜工具链将角色外形锁定、出图前防五指检查与本地 3D 预演串联在一起，方便在付费生成前快速核对镜头节奏。
+**支持哪些视频模型？**
+可灵（Kling）、Seedance、即梦、海螺（Hailuo）、通义万相（Wan）和 Runway。Sora 已在 2026 年停止服务。PixVerse V7（2026 年 12 月）能一次生成整段 15 秒分镜，手册里写了怎样把分镜时间码改成 V7 的 `[0.0s]` 时间标记（目前还没有专门的 pixverse 配置）。
 
 完整中文文档见 [README.zh-CN.md](README.zh-CN.md)。
-
-### Roblox R6 animatic & local 3D Roblox animatic 9:16 camera MP4
-
-- **Preventing finger drift, toy claws, voxels, and R15 joint loss:** In a **Roblox R6 animatic**, when R6 hands keep growing human fingers, R6 avatars get rounded shoulders, Roblox arms look like minifigures with toy claw hands, or surfaces break into voxels, run `drift_check.mjs` as a preflight prompt checker to flag and catch anatomy drift on blocky hands and attach negative prompts before sending scene shots to Kling, Seedance, Sora, Wan, Hailuo, or Runway. For R15 scenes or face zooms, locking the avatar card keeps R15 elbows consistent across shots, stops an R15 avatar from the front from losing elbow joints when the camera turns, and lets you split a dialogue scene into reaction cuts without changing rigs.
-- **9:16 TikTok & Shorts framing across Brookhaven, DOORS, Obby, and Crossroads:** Plan a **Roblox R6 animatic** and export a **local 3D Roblox animatic 9:16 camera MP4** with vertical TikTok framing that leaves room at the bottom for captions while keeping blocky avatar silhouettes and hands readable. Presets cover a Brookhaven roleplay shot list (two-character school pickup short or bus stop mixup that reads clearly), a DOORS hallway storyboard with flashlight POV or Hailuo elevator scene prompt, a Crossroads tower climb or rooftop camera pass with overhead angles, and Wan Obby prompts for jumping between moving platforms, comparing two shortcut camera angles without rebuilding the map, checking jump landing before spending credits, or timing an obby fail freeze.
-
-### Local 3D Roblox animatic 9:16 camera MP4: Luau exporter & Blender Q&A
-
-- **How do I preview R6 or R15 timing without Studio installed?** Run `render_preview.mjs` to render a fast **local 3D Roblox animatic 9:16 camera MP4** or GIF preview locally (such as a door opening or platform jump) so an editor or friend can check timing and share feedback before paid generation. `export_roblox_studio.mjs` acts as a Luau animation exporter to import `.luau` rigs and tweak lighting or camera tracks in the Roblox Studio editor, while Blender 4.2+ `--backend blender` renders beveled keyframe stills for checking avatar silhouettes and closeups (without exporting a `.blend` file for manual Blender import).
 
 </details>
 
