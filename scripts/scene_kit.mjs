@@ -32,6 +32,8 @@
  *     "visiblePhase": [0.3, 1] }
  */
 
+import { describeWorld, resolveWorldOptions, worldEnvDefaults } from "./world_kit.mjs";
+
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth01 = (x) => {
@@ -540,14 +542,14 @@ export function compileAttachment(def, library = {}, defaultPoint = "hand_r") {
 // Custom sets (backdrops) and character palettes
 // ---------------------------------------------------------------------------------------
 
-export const FLOOR_STYLES = ["studio_grid", "wood_planks", "checker_tile", "plaza_pavers", "asphalt_street", "hotel_carpet", "plain_carpet", "grass_lawn", "sand_court", "runway_gloss", "molten_lava"];
+export const FLOOR_STYLES = ["studio_grid", "wood_planks", "checker_tile", "plaza_pavers", "asphalt_street", "hotel_carpet", "plain_carpet", "grass_lawn", "sand_court", "runway_gloss", "molten_lava", "sidewalk"];
 // Friendly names for the floor styles ("floor=grass", "floor=木地板:#c69260").
 const FLOOR_ALIASES = {
   grid: "studio_grid", studio: "studio_grid", wood: "wood_planks", planks: "wood_planks", parquet: "wood_planks",
   tile: "checker_tile", tiles: "checker_tile", checker: "checker_tile", pavers: "plaza_pavers", plaza: "plaza_pavers",
   stone: "plaza_pavers", asphalt: "asphalt_street", street: "asphalt_street", road: "asphalt_street", carpet: "hotel_carpet",
   grass: "grass_lawn", lawn: "grass_lawn", sand: "sand_court", beach: "sand_court", runway: "runway_gloss", gloss: "runway_gloss",
-  lava: "molten_lava", 网格: "studio_grid", 木地板: "wood_planks", 地板: "wood_planks", 瓷砖: "checker_tile", 地砖: "checker_tile",
+  lava: "molten_lava", pavement: "sidewalk", concrete: "sidewalk", 人行道: "sidewalk", 网格: "studio_grid", 木地板: "wood_planks", 地板: "wood_planks", 瓷砖: "checker_tile", 地砖: "checker_tile",
   石板: "plaza_pavers", 广场: "plaza_pavers", 马路: "asphalt_street", 柏油: "asphalt_street", 地毯: "hotel_carpet", 草地: "grass_lawn",
   沙滩: "sand_court", 沙地: "sand_court", T台: "runway_gloss", 岩浆: "molten_lava"
 };
@@ -561,7 +563,7 @@ export function floorStyleName(name) {
   return FLOOR_ALIASES[low] || FLOOR_ALIASES[k] || FLOOR_STYLES.find((f) => f.startsWith(`${low}_`) || f.endsWith(`_${low}`)) || null;
 }
 
-const BACKDROP_FIELDS = ["base", "sky", "floor", "wall", "parts", "landmarks", "seats"];
+const BACKDROP_FIELDS = ["base", "sky", "floor", "wall", "parts", "landmarks", "seats", "world"];
 
 /** A custom set definition from spec.backdrops[name] (or a director set carrying set fields). */
 export function resolveCustomBackdrop(name, spec = {}) {
@@ -573,7 +575,10 @@ export function resolveCustomBackdrop(name, spec = {}) {
 
 /** Camera environment overrides (sky gradient, floor) for a custom set. */
 export function customBackdropEnv(def) {
-  const env = {};
+  // A world (street, suburb, hallway, room) brings its own sky and ground; the set's own sky and
+  // floor still win.
+  const worldOpts = def.world !== undefined ? resolveWorldOptions(def.world) : null;
+  const env = worldOpts ? { ...worldEnvDefaults(worldOpts), world: worldOpts } : {};
   if (def.sky !== undefined) {
     const sky = Array.isArray(def.sky) && (typeof def.sky[0] === "string" || Array.isArray(def.sky[0])) ? def.sky : [def.sky, def.sky];
     env.bgTop = parseColor(sky[0], [147, 197, 253]);
@@ -743,6 +748,8 @@ export function describeSet(spec = {}, backdropName = "", lang = "en") {
   const zh = lang === "zh";
   const bits = [];
   if (def.description || def.descriptionZh) bits.push(zh ? def.descriptionZh || def.description : def.description || def.descriptionZh);
+  const world = def.world !== undefined ? describeWorld(resolveWorldOptions(def.world), lang) : "";
+  if (world) bits.push(world);
   if (def.wall !== undefined && def.wall !== "none" && def.wall !== false) {
     const wc = typeof def.wall === "object" && !Array.isArray(def.wall) ? def.wall.color : def.wall;
     bits.push(zh ? `${colorName(wc, "zh")}色背景墙` : `${colorName(wc)} back wall`);

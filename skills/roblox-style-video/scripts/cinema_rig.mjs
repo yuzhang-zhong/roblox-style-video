@@ -387,7 +387,8 @@ export function solveCinematicCamera(camSpec = {}, ctx = {}, u = 0.5) {
         // Crane up and look over the blocker.
         for (const lift of [16, 30, 44]) {
           const az = azimuthDeg * DEG;
-          const elv = (elevDeg + lift) * DEG;
+          // Past about 55 degrees the frame turns into a top-down view of heads: stop there.
+          const elv = Math.min(elevDeg + lift, Math.max(elevDeg, 55)) * DEG;
           consider(add3(aim, mul3(v3(Math.sin(az) * Math.cos(elv), Math.sin(elv), Math.cos(az) * Math.cos(elv)), dist)), lift * 1.2);
         }
       }

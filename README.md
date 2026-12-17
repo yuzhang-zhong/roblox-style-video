@@ -9,7 +9,7 @@ Turn a script into a **Roblox-style video**. This Agent Skill for Claude Code, C
 [![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#under-the-hood)
 [![MIT license](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[Watch the 45-second film](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit)** · [Try a prompt](https://yuzhang-zhong.github.io/roblox-style-video/#start) · [Install v1.14.1](#install-as-an-agent-skill)
+**[Watch the 45-second film](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit)** · [Try a prompt](https://yuzhang-zhong.github.io/roblox-style-video/#start) · [Install v1.15.0](#install-as-an-agent-skill)
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
@@ -73,10 +73,10 @@ Twelve classic blocky story formats are built in, from Obby runs and Brookhaven 
 
 ## Install as an Agent Skill
 
-Pin the [v1.14.1 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.14.1) to get the director engine, optional bounce motion, story arc notes, cinematic finish, publish kit and acting workflow shown above:
+Pin the [v1.15.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0) to get the director engine, optional bounce motion, story arc notes, cinematic finish, publish kit and acting workflow shown above:
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.14.1
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
 ```
 
 Or install from the default branch with the cross-agent Skills CLI (Claude Code, GitHub Copilot, Codex, Cursor, Gemini CLI, and Pi):
@@ -85,7 +85,7 @@ Or install from the default branch with the cross-agent Skills CLI (Claude Code,
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
-If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.14.1/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
+If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
 
 Once installed, try prompting your agent:
 
@@ -150,6 +150,7 @@ What the director adds on top of the render:
 PROP cake "草莓蛋糕 / strawberry cake": cylinder 0.34x0.2 cream | cylinder 0.36x0.04 pink @0,0.21,0 | sphere 0.07 red glossy @0,0.27,0
 SET cafe: base=none sky=#fde68a,#fff7ed floor=wood_planks:#c69260,#b6824f wall=#fef3c7,#fde68a
 PLACE counter @0,0,-0.7 id=counter set=cafe
+SET corner: world=street:golden floor=pavers   # a whole town street around the set: buildings, lamps, trees, cars, walkers
 CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown
 ```
 
