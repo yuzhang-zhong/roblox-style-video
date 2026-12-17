@@ -92,7 +92,7 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 ```text
 使用 $roblox-style-video 生成一支 15 秒 9:16 竖屏短片，场景用惊悚酒店走廊（doors-horror）：
 穿蓝卫衣的 R6 小人举着手电筒走过 050 号木门时壁灯突然闪烁，身后出现白眼，最后躲进木衣柜。
-请直接输出本地 MP4/GIF、角色设定卡、4 镜头分镜表，以及可选的可灵 / Sora 图生视频提示词。
+请直接输出本地 MP4/GIF、角色设定卡、4 镜头分镜表，以及可选的可灵 / Seedance 图生视频提示词。
 ```
 
 ## 一支短片是怎么拆出来的
@@ -182,7 +182,7 @@ CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown
 
 默认本地渲染器直接运行在 Node.js 18+ 标准库上，没有 npm 依赖，也不用安装 Roblox Studio 或登录视频模型账号；只有在打包 MP4 和 GIF 文件时需要本机装有 `ffmpeg`；没有 libx264 的 ffmpeg 也能用（自动改用 libopenh264 或硬件 H.264 编码器，也可用 `--encoder` 指定）。
 
-本地输出的预演自带合成音效，方便你在花钱调用外部模型之前确认构图、角色比例和剧情节奏。需要最终 AI 视频成片时，把编译好的提示词放进可灵、即梦、海螺、通义万相、Sora 或 Runway 即可。
+本地输出的预演自带合成音效，方便你在花钱调用外部模型之前确认构图、角色比例和剧情节奏。需要最终 AI 视频成片时，把编译好的提示词放进可灵、即梦、海螺、通义万相或 Runway 即可（Sora 已在 2026 年停止服务）。
 
 如果本机装有 Blender 4.2+，加上 `--backend auto` 就能切到真实多边形网格和经典贴图。导演短剧用 Blender 时输出逐镜关键帧静帧（`--backend blender --shots-only`），动画成片始终由内置渲染器完成。你也可以把任意分镜 JSON 导出成可在 Roblox Studio 直接运行的 `.luau` 脚本。
 
