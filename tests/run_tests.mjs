@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { buildAvatarSpec, buildCastSpec, formatAvatarSpecMarkdown, normalizeLang } from "../scripts/avatar_spec.mjs";
 import { compileStoryboard, formatStoryboardMarkdown } from "../scripts/shot_compiler.mjs";
 import { inspectPrompt, inspectPackageFile, formatDriftCheckMarkdown } from "../scripts/drift_check.mjs";
-import { ENGINES, resolveEngine } from "../scripts/engines.mjs";
+import { ENGINES, engineTag, legacyKeywords, lookupEngine, resolveEngine, unmarkedLegacyMentions } from "../scripts/engines.mjs";
 import { computeEpisodeTimingPlan, buildEpisodeWavBuffer, detectBlenderExecutable } from "../scripts/render_preview.mjs";
 import { compileStudioLuau } from "../scripts/export_roblox_studio.mjs";
 import { auditLocalDiscovery } from "../scripts/discovery_audit.mjs";
@@ -885,4 +885,32 @@ test("engines.mjs is the one model list: unknown ids fail, aliases resolve, lega
     const report = inspectPrompt({ prompt: "Roblox R6 character waves", engine: legacy.id, mode: "i2v" });
     assert.ok(report.checks.some((c) => c.status === "WARN" && /discontinued/.test(c.reasonEn)));
   }
+});
+
+test("engine names are canonical everywhere: case, aliases and a pack's own engine", () => {
+  assert.equal(resolveEngine("LOCAL3D").id, "local3d");
+  assert.equal(resolveEngine(" Jimeng ").id, "seedance");
+  assert.equal(lookupEngine("veo").engine, null);
+  // "LOCAL3D" plans like local3d (one clip of the exact length), not like a 5s/10s cloud engine.
+  assert.deepEqual(planEngineClips(20, "LOCAL3D", "s1").map((c) => c.generateSec), [20]);
+  assert.equal(inspectPrompt({ prompt: "Roblox R6 character waves", engine: "Jimeng" }).engine, "seedance");
+  assert.equal(engineTag("sora", { upper: true }), "SORA (legacy)");
+  assert.equal(engineTag("Kling"), "kling");
+  // With no --engine, a Sora pack is checked as Sora and gets the legacy warning.
+  const guard = "UI & Engine Guard / 浮空UI防乱码与引擎校验";
+  const pack = path.join(ROOT, "examples", "doors-flashlight-hallway", "prompts.json");
+  assert.ok(inspectPackageFile(pack, {}).shotReports[0].warnGates.includes(guard));
+  assert.ok(!inspectPackageFile(pack, { engine: "kling" }).shotReports[0].warnGates.includes(guard));
+});
+
+test("model list check reads every name and ties each legacy marker to one mention", () => {
+  assert.deepEqual(unmarkedLegacyMentions("Try Sora today for crisp physics."), ["Sora"]);
+  assert.deepEqual(unmarkedLegacyMentions("plus a legacy `sora` profile for old packs"), []);
+  assert.deepEqual(unmarkedLegacyMentions("Kling 很稳。Sora 已在 2026 年停止服务。"), []);
+  // A marker in another sentence does not cover this one.
+  assert.deepEqual(unmarkedLegacyMentions("Use Sora for physics. Runway is legacy-free."), ["Sora"]);
+  assert.deepEqual(unmarkedLegacyMentions("| Sora | best |"), ["Sora"]);
+  // "Sorano" is not Sora; names match as whole words.
+  assert.deepEqual(unmarkedLegacyMentions("Sorano café vlog"), []);
+  assert.deepEqual(legacyKeywords(["kling", "Sora", "roblox"]), ["Sora"]);
 });

@@ -13,7 +13,7 @@ import { CAMERA_MOVES, TRANSITIONS, describeCamera, isCinematicCamera } from "./
 import { buildEditTimeline, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 import { describeAsset, describeOutfit, describeSet, hasCustomOutfitColours, isAssetPlacement } from "./scene_kit.mjs";
 import { EXTRA_FACE_IDS, FACE_LIBRARY } from "./face_library.mjs";
-import { DEFAULT_ENGINE, engineHelpList, engineProfile as profileFor, resolveEngine } from "./engines.mjs";
+import { DEFAULT_ENGINE, engineHelpList, engineProfile as profileFor, engineTag, resolveEngine } from "./engines.mjs";
 
 export const ACTING_ANCHORS = {
   "punchy-celebration": {
@@ -75,12 +75,13 @@ function compactWorldTailZh(rig, envZh) {
  */
 export function planEngineClips(needSec, engine = DEFAULT_ENGINE, fileBase = "shot_01") {
   const prof = profileFor(engine);
+  const id = prof.id; // canonical id, so "LOCAL3D" or "Jimeng" plan like their engine
   const options = prof.durations || [prof.nativeClipSeconds];
   const max = Math.max(...options);
   // Keep ~0.4s of slack: engines ease in/out at the clip boundaries.
   const usable = (sec) => sec - 0.4;
-  if (engine === "local3d" || needSec <= usable(max)) {
-    const gen = engine === "local3d" ? needSec : options.find((o) => usable(o) >= needSec) || max;
+  if (id === "local3d" || needSec <= usable(max)) {
+    const gen = id === "local3d" ? needSec : options.find((o) => usable(o) >= needSec) || max;
     return [{ file: `${fileBase}.mp4`, generateSec: Number(gen.toFixed ? gen.toFixed(2) : gen), useSec: Number(needSec.toFixed(2)), chainFromPrevious: false }];
   }
   const n = Math.ceil(needSec / usable(max));
@@ -1629,7 +1630,7 @@ export function formatStoryboardMarkdown(plan, rawLang = "en") {
   lines.push(`# 9:16 Storyboard & Prompt Pack: ${plan.title} (\`lang: ${lang}\`)`);
   lines.push("");
   lines.push(`- **Source**: \`${plan.template}\``);
-  lines.push(`- **Target Engine**: \`${plan.engine}\` — ${plan.engineLabel}`);
+  lines.push(`- **Target Engine**: \`${engineTag(plan.engine)}\` — ${plan.engineLabel}`);
   lines.push(`- **Rig & Material**: \`${plan.rig}\` · \`${plan.material}\``);
   lines.push(
     `- **Format & Timing**: \`${plan.aspect}\` · \`${plan.durationSeconds}s\` (\`${plan.shotCount}\` unique shots; generate \`${plan.nativeClipSeconds.toFixed(1)}s\` source clips and trim to exact beat windows)`
@@ -1684,7 +1685,7 @@ export function formatStoryboardMarkdown(plan, rawLang = "en") {
       if (showLastFrame) {
         lines.push(`- **Last-Frame / Loop Anchor (EN)**: \`${s.lastFramePromptEn}\``);
       }
-      lines.push(`- **Motion Prompt (${plan.engine} · EN)**: \`${s.i2vPromptEn}\``);
+      lines.push(`- **Motion Prompt (${engineTag(plan.engine)} · EN)**: \`${s.i2vPromptEn}\``);
     }
     if (useZhText) {
       lines.push(`- **首帧静帧提示词 (ZH)**: \`${s.firstFramePromptZh}\``);

@@ -23,7 +23,7 @@ export const ENGINES = [
     compiler: true,
     nativeClipSeconds: 5.0,
     durations: [5, 10, 15, 20],
-    label: "Sora Rigid-Physics I2V (5s native -> trim to beat)",
+    label: "Sora Rigid-Physics I2V (legacy; 5s native -> trim to beat)",
     note: "OpenAI discontinued Sora in 2026; this profile only recompiles old prompt packs."
   }
 ];
@@ -46,23 +46,112 @@ export function engineHelpList() {
 }
 
 /**
- * Resolve an `--engine` value. Unknown ids throw instead of silently falling
- * back to the default, and legacy ids come back with a warning to print.
+ * Look up an engine id or alias without throwing. Case and spaces are ignored,
+ * and `id` is always the canonical engine id, so callers never branch on the
+ * raw value. Unknown values come back with `engine: null`.
  */
-export function resolveEngine(raw) {
-  const id = String(raw || DEFAULT_ENGINE).toLowerCase().trim();
-  const entry = ENGINES.find((e) => e.compiler && (e.id === id || (e.aliases || []).includes(id)));
-  if (!entry) {
-    throw new Error(`Unknown --engine "${raw}". Use one of: ${engineHelpList()}`);
-  }
+export function lookupEngine(raw) {
+  const key = String(raw ?? "").toLowerCase().trim();
+  const engine = ENGINES.find((e) => e.compiler && (e.id === key || (e.aliases || []).includes(key))) || null;
   return {
-    id,
-    engine: entry,
-    warning: entry.status === "legacy" ? `Warning: ${entry.note}` : ""
+    key,
+    id: engine ? engine.id : key,
+    engine,
+    warning: engine && engine.status === "legacy" ? `Warning: ${engine.note}` : ""
   };
 }
 
-/** Clip-length profile for a resolved engine id (aliases map to their engine). */
+/**
+ * Resolve an `--engine` value for compiling. An empty value means the default;
+ * unknown values throw instead of silently falling back.
+ */
+export function resolveEngine(raw) {
+  const hit = lookupEngine(raw == null || String(raw).trim() === "" ? DEFAULT_ENGINE : raw);
+  if (!hit.engine) {
+    throw new Error(`Unknown --engine "${raw}". Use one of: ${engineHelpList()}`);
+  }
+  return { id: hit.engine.id, engine: hit.engine, warning: hit.warning };
+}
+
+/** Every name a doc or keyword list may use for an engine: id, aliases, English and Chinese names. */
+export function engineNames(engine) {
+  const names = [engine.id, ...(engine.aliases || []), ...String(engine.name).split("/"), engine.nameZh];
+  const seen = new Set();
+  return names
+    .map((n) => String(n || "").trim())
+    .filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const NAME_PATTERNS = ENGINES.flatMap((engine) =>
+  engineNames(engine).map((name) => ({
+    engine,
+    // ASCII names match as whole words; CJK names have no word boundaries, so match as substrings.
+    re: /^[\x00-\x7F]+$/.test(name)
+      ? new RegExp(`(?<![A-Za-z0-9])${escapeRe(name)}(?![A-Za-z0-9])`, "gi")
+      : new RegExp(escapeRe(name), "g")
+  }))
+);
+
+function engineMentions(line) {
+  const found = [];
+  for (const { engine, re } of NAME_PATTERNS) {
+    for (const m of line.matchAll(re)) found.push({ engine, start: m.index, end: m.index + m[0].length });
+  }
+  // Keep the longest match where names overlap ("PixVerse V7" over "PixVerse"), then order by position.
+  return found
+    .filter((a) => !found.some((b) => b !== a && b.start <= a.start && b.end >= a.end && b.end - b.start > a.end - a.start))
+    .sort((a, b) => a.start - b.start);
+}
+
+/**
+ * Names of retired engines that a line mentions without marking them legacy.
+ * Each legacy marker counts only for the nearest engine mention in the same
+ * sentence or table cell, so "Kling, Runway and the legacy Sora" marks Sora
+ * but not Kling.
+ */
+export function unmarkedLegacyMentions(line) {
+  const mentions = engineMentions(line).filter((m) => m.engine.status === "legacy");
+  if (!mentions.length) return [];
+  // A marker labels the nearest legacy mention in its own sentence or table cell.
+  const breaks = [...line.matchAll(/[。；;！？!?|]|\.\s/g)].map((b) => b.index);
+  const clause = (pos) => breaks.filter((b) => b < pos).length;
+  const marked = new Set();
+  for (const mk of line.matchAll(new RegExp(LEGACY_MARKERS.source, "gi"))) {
+    const s = mk.index;
+    const e = s + mk[0].length;
+    let nearest = null;
+    let best = Infinity;
+    for (const m of mentions.filter((m) => clause(m.start) === clause(s))) {
+      const gap = m.end <= s ? s - m.end : m.start >= e ? m.start - e : 0;
+      if (gap <= best) {
+        best = gap;
+        nearest = m;
+      }
+    }
+    if (nearest) marked.add(nearest.engine.id);
+  }
+  return [...new Set(mentions.filter((m) => !marked.has(m.engine.id)).map((m) => m.engine.name))];
+}
+
+/** Package keywords that still advertise a retired engine under any of its names. */
+export function legacyKeywords(keywords = []) {
+  return keywords.filter((k) =>
+    LEGACY_ENGINES.some((e) => engineNames(e).some((n) => n.toLowerCase() === String(k).toLowerCase().trim()))
+  );
+}
+
+/**
+ * How generated docs and prompt headers name an engine. Legacy engines always
+ * carry "(legacy)", so generated files never advertise a retired model.
+ */
+export function engineTag(id, { upper = false } = {}) {
+  const { id: canonical, engine } = lookupEngine(id);
+  const tag = upper ? canonical.toUpperCase() : canonical;
+  return engine && engine.status === "legacy" ? `${tag} (legacy)` : tag;
+}
+
+/** Clip-length profile for an engine id or alias. */
 export function engineProfile(id) {
   return resolveEngine(id).engine;
 }

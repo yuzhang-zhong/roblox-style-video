@@ -57,7 +57,7 @@
   <text x="626" y="49" fill="#1D4ED8" font-family="Segoe UI, Inter, sans-serif" font-size="11.5" font-weight="700">04</text>
   <text x="604" y="78" fill="#0F172A" font-family="Segoe UI, Inter, sans-serif" font-size="14.5" font-weight="700">Engine Prompts</text>
   <text x="604" y="99" fill="#475569" font-family="Segoe UI, Inter, sans-serif" font-size="11.5">Kling · Seedance · Hailuo</text>
-  <text x="604" y="118" fill="#64748B" font-family="Segoe UI, Inter, sans-serif" font-size="11">Wan · Sora · Runway</text>
+  <text x="604" y="118" fill="#64748B" font-family="Segoe UI, Inter, sans-serif" font-size="11">Wan · Runway · Local 3D</text>
   <rect x="604" y="138" width="140" height="24" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
   <text x="612" y="154" fill="#0F172A" font-family="Consolas, monospace" font-size="11">prompts.json</text>
 
