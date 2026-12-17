@@ -53,6 +53,7 @@ export const BUNDLE_FILES = [
   "scripts/story_arc.mjs",
   "scripts/spring_motion.mjs",
   "scripts/look_kit.mjs",
+  "scripts/world_kit.mjs",
   "scripts/director.mjs",
   "scripts/assemble_clips.mjs",
   "scripts/compose_boards.ps1"

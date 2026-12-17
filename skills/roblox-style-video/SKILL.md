@@ -6,7 +6,7 @@ description: |
   中文触发词包括 Roblox 视频生成、罗布乐思 R6 动画与竖屏分镜本地渲染、方块人竖屏短视频分镜、Obby 跑酷/Brookhaven/DOORS 与 Bacon Hair 小剧场、Luau 导出 Studio、眼神表演控制、防五指（防长五根人类手指）、防乐高积木凸点 C 型爪与 AI 视频防串味提示词。
 license: MIT
 metadata:
-  version: "1.14.1"
+  version: "1.15.0"
 ---
 
 # Roblox Style Video Skill
@@ -118,6 +118,7 @@ CAST: mo=commuter:Mo:grin:shirt=#14b8a6:pants=navy:hair=brown, noob=noob:Noob:de
 PLACE cake counter      [action mo run -> counter]      [give mo cake]      [action noob sit -> stool1]      [drop mo]
 ```
 
+- **Give open scenes a world / 场景外要有世界.** A set alone is a small stage with sky behind it. For any scene that happens somewhere (a street, a school, a home, an office), add `world=` to its SET line: `world=street` (road, a row of brick and shop buildings, lamps, trees, walkers, passing cars, clouds), `world=suburb`, `world=hallway` (lockers, doors, ceiling lights), `world=room:classroom | home | office`; add `:golden` or `:night` for the light. Keep set parts in front of the road (z > -1.5). Options and the JSON form: `references/cinematography-and-editing.md` §8.
 - Parts: `box sphere ellipsoid cylinder capsule cone torus wedge` (+ aliases), size `WxHxD`, `@x,y,z`, `rot=`, any colour (English/中文 name, `#hex`), material (`wood metal glass neon …`), pattern (`stripes checker dots`), `glow`; a word naming another PROP nests it. Without `@` a part rests on the ground.
 - Set pieces with an `id` are blocking landmarks (actors walk to their front), `seat=` makes them sittable, `PLACE x <id>` puts a prop on top of another. `[give]` takes a placed prop into the hand with a framed prop shot; `[drop]` puts it down.
 - Actors who enter or move keep shoulder room from each other (sidestep, or step downstage / upstage), so they never clip; floor styles take short names (`grass`, `wood`, `草地`, `木地板`), and the director prints `WARN:` for a mistyped shape / PROP name or a `PLACE` of an undefined PROP.

@@ -29,6 +29,7 @@ import { CAMERA_MOVES, SHOT_SIZES, SHOT_SIZE_ORDER, TRANSITIONS, describeCamera,
 import { readingSeconds, stripEmphasis } from "./edit_pipeline.mjs";
 import { GESTURES } from "./acting.mjs";
 import { FLOOR_STYLES, MATERIALS, SHAPES, compileAsset, floorStyleName, parseColor, seatSurfaceHeight } from "./scene_kit.mjs";
+import { WORLD_KINDS, resolveWorldOptions } from "./world_kit.mjs";
 import { analyzeStoryArc, formatStoryArc, storyArcSummary, storyArcSvg } from "./story_arc.mjs";
 import { describeEpisodeLooks, measureOpeningMotion } from "./render_preview.mjs";
 import { ALL_FACE_IDS, FACE_EMOTION_WORDS, FACE_VARIANTS } from "./face_library.mjs";
@@ -84,7 +85,7 @@ const seatsOf = (backdrop) => {
   const all = { ...(SIT_SPOTS[backdrop] || {}), ...(CUSTOM_WORLD.seats[backdrop] || {}) };
   return Object.keys(all).length ? all : null;
 };
-const SET_FIELDS = ["base", "sky", "floor", "wall", "parts", "landmarks", "seats"];
+const SET_FIELDS = ["base", "sky", "floor", "wall", "parts", "landmarks", "seats", "world"];
 const SHAPE_WORDS = new Set([...SHAPES, "cube", "block", "panel", "slab", "plank", "ball", "orb", "egg", "tube", "can", "disc", "disk", "pill", "rod", "stick", "ring", "donut", "ramp", "pyramid"]);
 
 /**
@@ -567,9 +568,9 @@ export function directStory(story = {}, options = {}) {
   // Free-form sets: story.backdrops entries, or story.sets entries that carry set fields.
   const customBackdrops = { ...(story.backdrops || {}) };
   for (const [k, st] of Object.entries(sets)) {
-    if (st && typeof st === "object" && SET_FIELDS.some((f) => st[f] !== undefined && !(f === "parts" && Array.isArray(st[f]) && st[f].length === 0 && !st.sky && !st.floor && !st.wall && !st.base))) {
+    if (st && typeof st === "object" && SET_FIELDS.some((f) => st[f] !== undefined && !(f === "parts" && Array.isArray(st[f]) && st[f].length === 0 && !st.sky && !st.floor && !st.wall && !st.base && !st.world))) {
       const def = { base: st.base || st.backdrop || "none" };
-      for (const f of ["sky", "floor", "wall", "parts", "landmarks", "seats", "description", "descriptionZh"]) if (st[f] !== undefined) def[f] = st[f];
+      for (const f of ["sky", "floor", "wall", "world", "parts", "landmarks", "seats", "description", "descriptionZh"]) if (st[f] !== undefined) def[f] = st[f];
       customBackdrops[k] = def;
     }
   }
@@ -627,6 +628,14 @@ export function directStory(story = {}, options = {}) {
   for (const [k, def] of Object.entries(customBackdrops)) {
     const style = def.floor && typeof def.floor === "object" ? def.floor.style : undefined;
     if (style && !floorStyleName(style)) warnings.push(`SET ${k}: unknown floor style "${style}" (plain floor used). Styles: ${FLOOR_STYLES.join(", ")}.`);
+    if (def.world !== undefined && def.world !== "none") {
+      const w = resolveWorldOptions(def.world);
+      if (!w) warnings.push(`SET ${k}: unknown world "${typeof def.world === "string" ? def.world : JSON.stringify(def.world)}" (no world drawn). Worlds: ${WORLD_KINDS.join(", ")}, e.g. world=street:night or world=room:classroom.`);
+      else if (w.outdoor) {
+        const inRoad = (Array.isArray(def.parts) ? def.parts : []).filter((pl) => pl && Array.isArray(pl.pos) && pl.pos[2] < -1.6);
+        if (inRoad.length) warnings.push(`SET ${k}: world=${w.kind} puts the road behind z=-1.6, so ${inRoad.map((pl) => pl.asset || pl.shape || "a part").join(", ")} would stand in the road. Move them to z > -1.5 or drop them (the world brings its own buildings, trees and lamps).`);
+      }
+    }
   }
   const placed = [
     ...Object.values(customBackdrops).flatMap((d) => (Array.isArray(d.parts) ? d.parts : [])),

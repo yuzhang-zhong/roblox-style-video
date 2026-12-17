@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.0
+
+- **Worlds around the set** (`scripts/world_kit.mjs`, new): `world=` on a `SET` line (or `"world"` on a set in `episode.json`) surrounds the stage with a whole place instead of a sky gradient: `street` (curb, two-lane road with centre line and crosswalk, far sidewalk, a row of brick and shop buildings with window grids, shopfronts, striped awnings and signs, lamps and trees in depth, a bench and a hydrant beside the stage, cars driving both ways, townspeople walking or standing), `suburb` (lawns, picket fences, gabled houses with garages), `hallway` (lockers, posters, classroom doors, ceiling lights reflected in the floor, exit doors at the end) and `room` (`classroom`, `home`, `office`, with ceiling and windows). `:golden` and `:night` change the light (lit windows and glowing lamps at night); `seed=`, `cars=`, `walkers=`, `buildings=` and more vary the place. Procedural clouds, and haze that fades distance into the sky instead of the floor ending five units out. New floor style `sidewalk`.
+- The world is drawn as simple ray-traced shapes beside the ray-marched stage, so a full street costs about as much as one more prop. Traffic runs on episode time and carries on across cuts. The director accepts `world=`, warns about unknown worlds and about set parts that would stand in the road; prompts for external engines describe the world.
+- Ideas, not code or assets, from [roblox-in-this-town](https://github.com/29Sandesh/roblox-in-this-town) (MIT) by 29Sandesh, a skill that builds towns in Roblox Studio: streets with depth, rows of buildings, lamps and trees at several distances, extras and cars, interiors with ceilings and lights, clouds and haze.
+- What changes for existing scripts: nothing unless a set has `world=`. The GPU backend does not draw worlds yet.
+- Tests: `tests/world_tests.mjs`.
+
 ## 1.14.1
 
 - **Library atlases redrawn**: `assets/library/face_library_atlas.png` and `cast_library_atlas.png` are English only, on a light background, seven to a row, with bigger renders (a close-up of each face; each character in full with a soft floor shadow) and each card labelled with its name and the id to use. The README shows them one above the other at full width instead of two small images side by side. No code changes.

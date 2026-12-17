@@ -70,6 +70,7 @@ import { GESTURES, perform, speakingWindows } from "./acting.mjs";
 import { BOUNCE_CHANNELS, buildBounceTrack } from "./spring_motion.mjs";
 import { colorway, describeLook, episodeLookSeed, isAutoTheme, resolveCastLooks, shadeRGB as lookShade, splitVariant } from "./look_kit.mjs";
 import { EXTRA_FACE_IDS, normalizeFaceId, paintExtraFace } from "./face_library.mjs";
+import { compileWorld, sidewalk as worldSidewalk, traceWorld, worldFloorGloss, worldGround, worldSky } from "./world_kit.mjs";
 import { ARM_PAINTERS, CAST_LIBRARY_IDS, EXTRA_HAT_SET, LEG_PAINTERS, TORSO_PAINTERS, addBackItem, addExtraHat, castPalette, paintTorsoDetails } from "./cast_library.mjs";
 const EXTRA_FACE_SET = new Set(EXTRA_FACE_IDS);
 // Faces whose eyes are printed shut, crossed or hidden: a blink would read wrong on them.
@@ -1813,6 +1814,7 @@ function evalAvatarSDFLegacy(pWorld, cfg = {}) {
 
 // ---------- Smooth Architectural Floor Shaders (Zero Circular Lego Floor Studs!) ----------
 function evalFloorSurface(fp, floorStyle, col1, col2, phase = 0.5) {
+  if (floorStyle === "sidewalk") return worldSidewalk(fp.x, fp.z, col1, col2);
   if (floorStyle === "wood_planks") {
     const plankW = 0.26;
     const row = Math.floor(fp.z / plankW);
@@ -1932,6 +1934,11 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
   const maxSteps = camCfg.maxSteps || 34;
   const roll = Number(camCfg.roll) || 0;
   const wantDepth = Boolean(camCfg.depthAlpha);
+  // The world around the stage (scripts/world_kit.mjs): streets, houses, corridors, rooms.
+  const world = camCfg.world ? compileWorld(camCfg.world, { floorY: floorY ?? -0.86, tSec: Number(camCfg.tSec) || 0 }) : null;
+  const hazeCol = world ? [bgBot[0], bgBot[1], bgBot[2]] : null;
+  const hazeK = world ? world.opts.haze : 0;
+  const floorReach = world ? 90.0 : 14.0;
 
   const fw = norm3(sub3(ta, ro));
   let rt = norm3(cross3(fw, v3(0, 1, 0)));
@@ -1984,6 +1991,12 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
     let g = mix(bgTop[1], bgBot[1], vGrad);
     let b = mix(bgTop[2], bgBot[2], vGrad);
     let surfaceId = -1;
+    if (world && rd.y > 0) {
+      const sky = worldSky(world, rd, [r, g, b]);
+      r = sky[0];
+      g = sky[1];
+      b = sky[2];
+    }
 
     const bSphere = ocx * rd.x + ocy * rd.y + ocz * rd.z;
     const disc = bSphere * bSphere - cSphere;
@@ -1997,6 +2010,8 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
         tMax = tf + 0.01;
       }
     }
+    const wh = world ? traceWorld(world, ro, rd, hazeCol) : null;
+    if (wh && wh.t < tMax) tMax = wh.t + 0.01;
 
     let hit = null;
     if (disc > 0 && tMax > 0.2) {
@@ -2032,7 +2047,7 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
       }
     }
 
-    if (hit && (tf <= 0 || hit.t <= tf)) {
+    if (hit && (tf <= 0 || hit.t <= tf) && (!wh || hit.t <= wh.t)) {
       surfaceId = hit.res.id || 1;
       dist = hit.t;
       const rough = hit.res.roughness ?? 0.32;
@@ -2074,18 +2089,35 @@ export function render3DViewport(width, height, sceneFn, camCfg = {}) {
         g = clamp(base[1] * lighting + 252 * spec + 248 * rim, 0, 255);
         b = clamp(base[2] * lighting + 245 * spec + 255 * rim, 0, 255);
       }
-    } else if (tf > 0 && tf < 14.0 && floorY !== null) {
+    } else if (wh && (tf <= 0 || wh.t < tf)) {
+      surfaceId = wh.id;
+      dist = wh.t;
+      r = clamp(wh.color[0], 0, 255);
+      g = clamp(wh.color[1], 0, 255);
+      b = clamp(wh.color[2], 0, 255);
+    } else if (tf > 0 && tf < floorReach && floorY !== null) {
       surfaceId = -2;
       dist = tf;
       const fp = add3(ro, mul3(rd, tf));
-      const tileCol = evalFloorSurface(fp, floorStyle, floorColor1, floorColor2, floorPhase);
+      const groundCol = world ? worldGround(world, fp) : null;
+      if (groundCol) surfaceId = -3;
+      let tileCol = groundCol || evalFloorSurface(fp, floorStyle, floorColor1, floorColor2, floorPhase);
+      if (world) {
+        const gloss = worldFloorGloss(world, fp, v3(rd.x, -rd.y, rd.z));
+        if (gloss > 0) tileCol = [mix(tileCol[0], 255, gloss), mix(tileCol[1], 255, gloss), mix(tileCol[2], 250, gloss)];
+        if (world.night && !world.L.shell) tileCol = [tileCol[0] * 0.55, tileCol[1] * 0.6, tileCol[2] * 0.72];
+      }
       const floorShadow =
         floorStyle === "molten_lava"
           ? 1.0
           : Math.abs(fp.x) < 1.8 && Math.abs(fp.z) < 1.6
           ? calcSoftShadow(v3(fp.x, floorY + 0.02, fp.z), keyLight)
           : 1.0;
-      const fade = Math.exp(-0.052 * tf * tf);
+      const fade = world ? 1.0 : Math.exp(-0.052 * tf * tf);
+      if (world) {
+        const hz = 1 - Math.exp(-hazeK * tf);
+        tileCol = [mix(tileCol[0] * floorShadow, hazeCol[0], hz) / floorShadow, mix(tileCol[1] * floorShadow, hazeCol[1], hz) / floorShadow, mix(tileCol[2] * floorShadow, hazeCol[2], hz) / floorShadow];
+      }
       r = mix(r, clamp(tileCol[0] * floorShadow, 0, 255), fade);
       g = mix(g, clamp(tileCol[1] * floorShadow, 0, 255), fade);
       b = mix(b, clamp(tileCol[2] * floorShadow, 0, 255), fade);
@@ -4831,6 +4863,12 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
       const camSpecRaw = shot.camera && typeof shot.camera === "object" ? shot.camera : {};
       cam = { ...cam };
       for (const [k, v] of Object.entries(env)) if (camSpecRaw[k] === undefined) cam[k] = v;
+      // World traffic and walkers run on episode time, so they carry on across cuts.
+      if (cam.world) {
+        let start = 0;
+        for (let i = 0; i < sIdx; i++) start += shotDurations[i] || 0;
+        cam.tSec = start + tLocal;
+      }
     }
 
     // Free-form set pieces: the custom set's wall/parts, spec.dressing and asset props.

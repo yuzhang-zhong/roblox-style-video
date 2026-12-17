@@ -1,7 +1,7 @@
 # roblox-style-video — Full Machine-Readable Technical Dossier (llms-full.txt)
 
 Repository: https://github.com/yuzhang-zhong/roblox-style-video
-License: MIT | Version: 1.14.1 | Runtime: Node.js 18+ (zero npm runtime dependencies)
+License: MIT | Version: 1.15.0 | Runtime: Node.js 18+ (zero npm runtime dependencies)
 Canonical Skill Entry: `skills/roblox-style-video/SKILL.md`
 Plugin Manifests: `plugin.json`, `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `agents/openai.yaml`
 
@@ -14,7 +14,7 @@ Plugin Manifests: `plugin.json`, `.claude-plugin/plugin.json`, `.cursor-plugin/p
 
 [Script and finished film](examples/director-last-cake/README.md) · [Local MP4 walkthrough](https://yuzhang-zhong.github.io/roblox-style-video/#make-film) · [External clip assembly](scripts/assemble_clips.mjs) · [Release assets](scripts/publish_kit.mjs)
 
-## Key Facts & Verifiable Scope (v1.14.1)
+## Key Facts & Verifiable Scope (v1.15.0)
 - **Face & Character Library (v1.13.0)**: 41 flat 2D face decals (`scripts/face_library.mjs`) and 55 extra blocky characters as cast themes (`scripts/cast_library.mjs`: jobs, school, city, fantasy, heroes, cute) with original outfits, 33 head and 9 back accessories and a default face each; repeated feeling words rotate through a face family. See `references/face-and-cast-library.md`.
 - **Character Looks (v1.12.0)**: `scripts/look_kit.mjs` dresses each cast member from words (`"look": "red hoodie, black ponytail, glasses"`, English or Chinese) or generates a per-episode outfit (`"theme3d": "auto"`, `LOOKSEED:`); `noob~2` recolours a preset. See `references/character-looks.md`.
 - **Bounce Motion & Opening Motion (v1.11.0)**: with `"motion": "bounce"` or `--motion bounce` performers move pose to pose (`spring_motion.mjs`, optional; the default stays eased): a joint holds, travels to the next pose in two or three frames, overshoots on a damped spring, swings back once and is still. Gestures stay on their words, slow moves stay slow, falls stop dead, walk cycles keep their swing. The director also measures the first second from the poses the renderer will draw and adds an advisory *Opening motion* note to the story arc when nothing in it moves. Guide: *Motion style* in `references/cinematography-and-editing.md`.
@@ -32,10 +32,10 @@ Plugin Manifests: `plugin.json`, `.claude-plugin/plugin.json`, `.cursor-plugin/p
 
 ## Quick Install & Verification
 
-Choose either installer on the first two lines. The `gh` command pins the tag for the [v1.14.1 release](https://github.com/yuzhang-zhong/roblox-style-video/releases/tag/v1.14.1). Run the npm checks from a clone of the repository.
+Choose either installer on the first two lines. The `gh` command pins the tag for the [v1.15.0 release](https://github.com/yuzhang-zhong/roblox-style-video/releases/tag/v1.15.0). Run the npm checks from a clone of the repository.
 
 ```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.14.1
+gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 npm run validate && npm run test:discovery && npm test
 ```

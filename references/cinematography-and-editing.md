@@ -248,9 +248,50 @@ PLACE cake counter            # in a scene: on top of the part "counter" (a mark
 
 `SET name:` fields: `base=` (a built-in backdrop to start from, or `none`), `sky=top,bottom`,
 `floor=style:c1,c2 | c1,c2 | style | none` (styles: `studio_grid wood_planks checker_tile plaza_pavers
-asphalt_street hotel_carpet grass_lawn sand_court runway_gloss molten_lava`; short names such as
-`grass wood tile carpet sand street lava 草地 木地板 地砖 地毯 沙滩 马路` work too), `wall=colour[,colour2]`
-(two colours = stripes) or `none`, `grade=`. A scene whose set name is defined this way renders it.
+asphalt_street hotel_carpet grass_lawn sand_court runway_gloss molten_lava sidewalk`; short names such as
+`grass wood tile carpet sand street lava pavement 草地 木地板 地砖 地毯 沙滩 马路 人行道` work too), `wall=colour[,colour2]`
+(two colours = stripes) or `none`, `grade=`, `world=` (below). A scene whose set name is defined
+this way renders it.
+
+### A world around the set / 场景外的世界
+
+A set is a small stage: everything past about four units used to be sky gradient, which is why
+open scenes read as empty. `world=` surrounds the stage with a whole place, drawn in depth behind
+(and around) the actors. Ideas taken from how Roblox Studio towns are built (see the
+[roblox-in-this-town](https://github.com/29Sandesh/roblox-in-this-town) skill, MIT): a street with
+depth, rows of buildings, lamps and trees at several distances, people and cars in the background,
+interiors with ceilings and their lights, clouds and air that softens the distance.
+
+```text
+SET corner: world=street floor=pavers                    # town street, daylight
+SET night_walk: world=street:night                       # lit shop windows, glowing lamps
+SET block_party: world=suburb:golden                     # gabled houses, lawns, fences, sunset
+SET school: world=hallway                                # lockers, classroom doors, ceiling lights
+SET class: world=room:classroom   SET den: world=room:home   SET work: world=room:office
+```
+
+| world | what is around the actors |
+|---|---|
+| `street` | near curb right behind the stage, a two-lane road (yellow centre line, crosswalk), far sidewalk, a row of brick and shop buildings (window grids, shopfronts, striped awnings, signs), street lamps and trees in depth, a bench and a hydrant at the frame edges, cars driving both ways, townspeople walking or standing, clouds |
+| `suburb` | the same road, then lawns, white picket fences and gabled houses with garages, trees, walkers, cars, clouds |
+| `hallway` | a school corridor 5 wide running back 18: lockers on both walls, a stripe, posters, classroom doors, a ceiling tile grid with light panels that shine on the floor, double doors and an exit sign at the end |
+| `room` | `classroom` (chalkboard, bookshelves, a wall of windows), `home` (curtained windows, bookshelf, lamp, plant, wood floor) or `office` (window row, filing cabinets, plant, carpet); ceiling with lights |
+
+Options after the name, separated by `:`: `day | golden | night`, `seed=3` (another street
+layout), `cars=0..6`, `walkers=0..14`, `lamps=false`, `trees=false`, `near=false` (no lamps,
+trees, bench or hydrant beside the stage), `clouds=false`, `haze=0.05` (thicker air),
+`buildings=brick | shops | stucco`. In JSON, `"world": "street:night"` or
+`"world": { "kind": "street", "time": "night", "cars": 3 }` on the set.
+
+- The world brings its own sky and floor (`street` and `suburb`: concrete `sidewalk` slabs;
+  `hallway`: blue and white tiles; rooms: tiles, wood or carpet). A set's own `sky=` / `floor=`
+  still wins, so `world=street floor=pavers` keeps a white plaza under the actors.
+- Outdoors the road starts at z = -1.6: keep set parts in front of it (z > -1.5) or let the world
+  replace them. The director warns about parts that would stand in the road.
+- Traffic and walkers run on episode time, so they carry on across cuts instead of restarting.
+- The world is drawn with simple ray-traced shapes beside the ray-marched stage, so a full street
+  costs about as much as one more prop. Prompts for external engines describe the world.
+- The experimental GPU backend (`gpu_scene.mjs`) does not draw worlds yet.
 
 `PLACE asset [@x,y,z | mark] [id=] [turn=deg] [scale=] [spin=deg/s] [bob=] [rot=x,y,z] [seat=] [set=]`:
 with `set=` the piece belongs to that set in every scene, inside a scene it is a scene prop,
