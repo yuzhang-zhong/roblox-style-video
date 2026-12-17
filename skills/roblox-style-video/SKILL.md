@@ -41,7 +41,7 @@ Select the mode that matches the user's current stage, or chain them end-to-end 
 
 1. **Avatar · 捏人设定**: build an authentic Roblox Character DNA card (`BrickColor` codes, `2×2×1` / `1×2×1` stud lock, 3D UGC hair/gear) and a 3-view turnaround image prompt (`scripts/avatar_spec.mjs`).
 2. **Storyboard · 黄金分镜**: break a 15s, 30s, or 45s vertical 9:16 idea into a 0 to 3s hook, escalation shots, overhead Roblox chat bubble lines, and a payoff or seamless loop (`references/short-video-beats-and-audio.md`).
-3. **Prompt-Compile · 提示词编译**: compile each shot into positive prompts, negative anti-drift tokens, and camera commands for Kling, Seedance/Jimeng, Hailuo, Wan, Sora, or Runway (`scripts/shot_compiler.mjs`).
+3. **Prompt-Compile · 提示词编译**: compile each shot into positive prompts, negative anti-drift tokens, and camera commands for Kling, Seedance/Jimeng, Hailuo, Wan, or Runway (`scripts/shot_compiler.mjs`; the `sora` profile is only for recompiling old packs).
 4. **Rescue · 翻车救场**: lint a failing prompt or diagnose rendered video defects such as human fingers, Lego C-claws/studs, separated non-Roblox legs, face morphing, foot sliding, or outfit drift (`scripts/drift_check.mjs` and `references/rescue-and-anti-drift.md`).
 5. **Remix · 爆款拆解与二创**: adapt one of six viral short-video formats from Douyin, Xiaohongshu, and TikTok (`references/viral-archetypes-catalog.md`).
 6. **Render & Package · 3D预览渲染与归档**: render 3D Roblox turnaround sheets, 9:16 storyboard contact sheets, and animated `.gif` / `.mp4` animatics (`scripts/render_preview.mjs`), and write a reproducible episode folder (`examples/`).
@@ -58,7 +58,7 @@ Key inputs:
   - `classic-noob`: iconic yellow cylindrical head, blue torso, green legs, rigid R6 blocky charm.
   - `ugc-streetwear`: R15 blocky body with puffy jacket, headphones, beanie, or layered Y2K accessories.
   - `corporate-worker` / `cozy-chef` / `obby-runner`: role-specific outfits on a blocky base.
-- **Target video model / 目标生成工具**: Kling (可灵), Seedance/Jimeng (即梦), Hailuo MiniMax (海螺), Wan (通义万相), Sora, or Runway.
+- **Target video model / 目标生成工具**: Kling (可灵), Seedance/Jimeng (即梦), Hailuo MiniMax (海螺), Wan (通义万相), or Runway. Sora was discontinued in 2026, so use the `sora` profile only to recompile old prompt packs. For PixVerse V7, follow the PixVerse section of the model prompt playbook.
 - **Workflow mode / 生成路径**: First-Frame Image-to-Video (`I2V`, default for multi-shot consistency) or direct Text-to-Video (`T2V`).
 - **Duration and aspect ratio / 时长与画幅**: default `15s` (4 shots) or `30s` (8 shots) in `9:16` vertical format (`1080x1920`).
 
@@ -197,7 +197,7 @@ node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./m
 
 `--style clear` (the default for stills and 4-shot packages; director episodes default to `cinematic`) keeps crisp promotional frames; `--style fuzzy` keeps the same characters/props/camera with the slight softness of in-game footage (resampled from ~55% of delivery size, a faint glow, no sharpening; never a heavy blur). `shot_compiler.mjs` defaults to `--prompt-profile compact` (algorithmic dedupe/front-loading for weaker models); pass `--prompt-profile full` for the verbose form.
 
-> **I2V First-Frame Anchor Best Practice (Local 3D vs. External Video Models)**: When feeding first-frame turnarounds or shot keyframes into external I2V engines (Kling, Seedance/Jimeng, Hailuo, Wan, Sora, Runway), prefer `--backend blender` true polygon-mesh turnarounds, native Roblox Studio captures, or high-fidelity T2I Roblox turnarounds (`avatar_spec.mjs`) rather than low-res placeholder frames so external video diffusion models inherit authentic Roblox proportions, crisp micro-bevels, and official face geometry.
+> **I2V First-Frame Anchor Best Practice (Local 3D vs. External Video Models)**: When feeding first-frame turnarounds or shot keyframes into external I2V engines (Kling, Seedance/Jimeng, Hailuo, Wan, Runway), prefer `--backend blender` true polygon-mesh turnarounds, native Roblox Studio captures, or high-fidelity T2I Roblox turnarounds (`avatar_spec.mjs`) rather than low-res placeholder frames so external video diffusion models inherit authentic Roblox proportions, crisp micro-bevels, and official face geometry.
 
 ## Quality and Honesty Boundaries / 质量与边界说明
 
@@ -209,7 +209,7 @@ node scripts/export_roblox_studio.mjs --spec ./my-episode/episode.json --out ./m
 ## Reference Navigation / 参考文档索引
 
 - [`references/avatar-geometry-and-materials.md`](references/avatar-geometry-and-materials.md): Canonical `2×2×1` / `1×2×1` stud proportions, BrickColor palettes, solid blocky hands vs. Lego claws, and Roblox UI/world props.
-- [`references/model-prompt-playbook.md`](references/model-prompt-playbook.md): prompt structures, camera syntax, and motion settings for Kling, Seedance/Jimeng, Hailuo, Wan, Sora, and Runway.
+- [`references/model-prompt-playbook.md`](references/model-prompt-playbook.md): prompt structures, camera syntax, and motion settings for Kling, Seedance/Jimeng, Hailuo, Wan, and Runway, plus PixVerse V7 and the legacy Sora profile.
 - [`references/rescue-and-anti-drift.md`](references/rescue-and-anti-drift.md): diagnostic matrix and prompt patches for the 8 most common Roblox AI video generation failures.
 - [`references/short-video-beats-and-audio.md`](references/short-video-beats-and-audio.md): 0 to 3s hook patterns, shot pacing, camera transitions, SFX cues, and caption placement for 9:16 vertical shorts.
 - [`references/music-and-sound.md`](references/music-and-sound.md): the 20 score moods and when each fits, picking music per scene or automatically, the 74 sound-effect cues by use, and the voice-first mix settings.

@@ -243,7 +243,7 @@ No. The local renderer only needs Node.js 18+ and ffmpeg, with zero npm dependen
 Video models drift toward human hands, Lego C-claws, floor studs or voxel skin, especially when one clip holds too many actions. Run `drift_check.mjs` before you spend credits: it flags those words, adds negative prompts, keeps the `SmoothPlastic` material and checks that faces and props still read at `64x64`. The [drift fixes guide](references/rescue-and-anti-drift.md) lists each symptom and its fix.
 
 **Which video models does it write prompts for?**
-Kling, Seedance, Jimeng, Hailuo, Wan and Runway, with clip lengths matched to each engine. OpenAI discontinued Sora in 2026, so new projects should pick another engine. PixVerse V7 (Dec 2026) can render a whole 15-second beat sheet in one generation; the playbook shows how to turn the shot timecodes into V7's `[0.0s]` markers by hand, since there is no dedicated `pixverse` profile yet. See the [model prompt playbook](references/model-prompt-playbook.md).
+Kling, Seedance, Jimeng, Hailuo, Wan and Runway, with clip lengths matched to each engine. OpenAI discontinued Sora in 2026, so new projects should pick another engine. PixVerse V7 (Dec 2026) can render a whole 15-second beat sheet in one generation; the playbook shows how to turn the shot timecodes into time markers in a V7 prompt by hand, since there is no dedicated `pixverse` profile yet. See the [model prompt playbook](references/model-prompt-playbook.md).
 
 **Can it make longer stories, not just 15-second loops?**
 Yes. The director mode turns a plain-text screenplay into a 1 to 2 minute short with coverage, camera moves, music, sound effects and a story arc check. [The Last Subway Seat](examples/director-subway-seat-war/) runs 80 seconds over 33 shots.
@@ -264,7 +264,7 @@ No. It is an independent MIT-licensed project and is not endorsed by Roblox Corp
 生成前跑一遍 `drift_check.mjs`。它会查出提示词里容易跑偏的写法，补上负面词，保持光滑方块材质。一个镜头只放一个动作，也能大幅减少串味。
 
 **支持哪些视频模型？**
-可灵（Kling）、Seedance、即梦、海螺（Hailuo）、通义万相（Wan）和 Runway。Sora 已在 2026 年停止服务。PixVerse V7（2026 年 12 月）能一次生成整段 15 秒分镜，手册里写了怎样把分镜时间码改成 V7 的 `[0.0s]` 时间标记（目前还没有专门的 pixverse 配置）。
+可灵（Kling）、Seedance、即梦、海螺（Hailuo）、通义万相（Wan）和 Runway。Sora 已在 2026 年停止服务。PixVerse V7（2026 年 12 月）能一次生成整段 15 秒分镜，手册里写了怎样把分镜时间码改成写在 V7 提示词里的时间标记（目前还没有专门的 pixverse 配置）。
 
 完整中文文档见 [README.zh-CN.md](README.zh-CN.md)。
 
