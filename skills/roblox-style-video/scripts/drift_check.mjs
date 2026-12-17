@@ -44,7 +44,7 @@ import zlib from "node:zlib";
 import { SHOT_SIZE_ORDER, isCinematicCamera } from "./cinema_rig.mjs";
 import { readingSeconds, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 import { analyzeStoryArc } from "./story_arc.mjs";
-import { COMPILER_ENGINE_IDS, DEFAULT_ENGINE, LEGACY_ENGINES, engineHelpList } from "./engines.mjs";
+import { COMPILER_ENGINE_IDS, DEFAULT_ENGINE, engineHelpList, engineTag, lookupEngine } from "./engines.mjs";
 import { CAST_THEMES, FACE_EXPRESSIONS, canonicalFace, castThemeOf, measureOpeningMotion } from "./render_preview.mjs";
 
 const VALID_ENGINES = new Set(COMPILER_ENGINE_IDS);
@@ -186,7 +186,7 @@ export function parseArgs(argv) {
     pack: "",
     assetsDir: "",
     requireActing: false,
-    engine: DEFAULT_ENGINE,
+    engine: "", // unset: a pack's own engine wins, then DEFAULT_ENGINE
     rig: "",
     mode: "i2v",
     issue: "",
@@ -204,7 +204,7 @@ export function parseArgs(argv) {
     else if (arg === "--prompt" && argv[i + 1]) opts.prompt = argv[++i];
     else if ((arg === "--pack" || arg === "--spec") && argv[i + 1]) opts.pack = argv[++i];
     else if (arg === "--assets-dir" && argv[i + 1]) opts.assetsDir = argv[++i];
-    else if (arg === "--engine" && argv[i + 1]) opts.engine = argv[++i].toLowerCase();
+    else if (arg === "--engine" && argv[i + 1]) opts.engine = argv[++i];
     else if (arg === "--rig" && argv[i + 1]) opts.rig = argv[++i].toLowerCase();
     else if (arg === "--mode" && argv[i + 1]) opts.mode = argv[++i].toLowerCase();
     else if (arg === "--issue" && argv[i + 1]) opts.issue = argv[++i].toLowerCase();
@@ -351,9 +351,8 @@ export function inspectPrompt(rawOpts = {}) {
   const posLower = positiveOnly.toLowerCase();
 
   const mode = rawOpts.mode === "t2v" ? "t2v" : rawOpts.mode === "local3d" ? "local3d" : "i2v";
-  const rawEngine = (rawOpts.engine || DEFAULT_ENGINE).toLowerCase();
-  const isKnownEngine = VALID_ENGINES.has(rawEngine);
-  const engine = rawEngine;
+  const { id: engine, engine: engineEntry } = lookupEngine(rawOpts.engine || DEFAULT_ENGINE);
+  const isKnownEngine = Boolean(engineEntry);
   const issue = rawOpts.issue && ISSUE_PATCHES[rawOpts.issue] ? rawOpts.issue : "";
 
   const detectedRig =
@@ -655,16 +654,14 @@ export function inspectPrompt(rawOpts = {}) {
       lower
     ) || /(?:密集小字|多行段落文字|倒计时数字跳动|满屏文字弹窗)/.test(prompt);
 
-  const legacyEngine = LEGACY_ENGINES.find((e) => e.id === engine);
-  if (legacyEngine) {
+  if (engineEntry && engineEntry.status === "legacy") {
     checks.push({
       gate: "UI & Engine Guard / 浮空UI防乱码与引擎校验",
       status: "WARN",
-      reasonEn: legacyEngine.note,
-      reasonZh: `${legacyEngine.nameZh} 已停止服务，该配置只用于重新编译旧提示词包。`
+      reasonEn: engineEntry.note,
+      reasonZh: `${engineEntry.nameZh} 已停止服务，该配置只用于重新编译旧提示词包。`
     });
-  }
-  if (!isKnownEngine) {
+  } else if (!isKnownEngine) {
     checks.push({
       gate: "UI & Engine Guard / 浮空UI防乱码与引擎校验",
       status: "WARN",
@@ -945,11 +942,11 @@ export function inspectPrompt(rawOpts = {}) {
   } else if (engine === "runway") {
     rescuedPromptEn = `Camera (9:16): Medium tracking framing. Subject (${detectedRig}): ${rigDescEn}, smooth 1:1 barrel head, flat 2D decal face. Action: ${actionForEn}. Physics: rigid Motor6D hinges, smooth flat floor, solid block hands, plain-colour clothing.`;
   } else {
-    const tag = isKnownEngine ? engine.toUpperCase() : "SAFE-BLOCKY";
+    const tag = isKnownEngine ? engineTag(engine, { upper: true }) : "SAFE-BLOCKY";
     rescuedPromptEn = `[${tag} I2V · 9:16] ${rigDescEn}, smooth 1:1 barrel-beveled cylindrical head, flat 2D screen-printed face decal. Single action: ${actionForEn}. Smooth flat Roblox SmoothPlastic / WoodPlanks environment with multi-part props, solid block hands, glossy plastic with crisp bevels, simple triangle emblem wherever a logo would go.`;
   }
 
-  const tagZh = isKnownEngine ? engine.toUpperCase() : "通用防串味";
+  const tagZh = isKnownEngine ? engineTag(engine, { upper: true }) : "通用防串味";
   const rescuedPromptZh = `【${tagZh} 首帧I2V · 9:16竖屏】${rigDescZh}，头顶光滑的1:1桶状圆角圆柱头与纯平2D印刷五官贴图。单一核心动作：${actionForZh}。手持道具与方手底面刚性贴合，平整光滑地面与多部件精致道具，光面塑料锐利倒角，需要标志处用简洁三角徽标。`;
 
   const negativePrompt =
@@ -1292,7 +1289,7 @@ export function inspectPackageFile(filePath, opts = {}) {
     throw new Error(`No shots[] array found in ${abs}`);
   }
 
-  const engine = (opts.engine || raw.engine || "local3d").toLowerCase();
+  const engine = lookupEngine(opts.engine || raw.engine || "local3d").id;
   const rig = opts.rig || raw.rig || "r6";
   const packMode = engine === "local3d" || opts.mode === "local3d" ? "local3d" : opts.mode || "i2v";
   const isCustomEpisode = Boolean(raw.template === "custom-spec" || Array.isArray(raw.cast) || raw.backdrop || opts.requireActing);
@@ -1484,7 +1481,7 @@ export function formatDriftCheckMarkdown(report, rawLang = "en") {
   lines.push(
     `- **Domain Verdicts**: Geometry Gates (1–8): \`${report.geometryStatus}\` · Acting & Readability Gates (9–10): \`${report.actingStatus}\``
   );
-  lines.push(`- **Engine, Rig & Mode**: \`${report.engine}\` · \`${report.rig || "r6"}\` · \`${report.mode.toUpperCase()}\``);
+  lines.push(`- **Engine, Rig & Mode**: \`${engineTag(report.engine)}\` · \`${report.rig || "r6"}\` · \`${report.mode.toUpperCase()}\``);
   if (report.issue) {
     lines.push(`- **Targeted Issue**: \`${report.issue}\` (${ISSUE_PATCHES[report.issue].titleZh})`);
   }

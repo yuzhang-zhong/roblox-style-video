@@ -57,7 +57,7 @@
   <text x="626" y="49" fill="#1D4ED8" font-family="Microsoft YaHei UI, PingFang SC, sans-serif" font-size="11.5" font-weight="700">04</text>
   <text x="604" y="78" fill="#0F172A" font-family="Microsoft YaHei UI, PingFang SC, sans-serif" font-size="15" font-weight="700">多模型提示词</text>
   <text x="604" y="100" fill="#475569" font-family="Microsoft YaHei UI, PingFang SC, sans-serif" font-size="12">可灵 · 即梦 · 海螺 · 万相</text>
-  <text x="604" y="120" fill="#64748B" font-family="Microsoft YaHei UI, PingFang SC, sans-serif" font-size="11.5">Sora · Runway 语法适配</text>
+  <text x="604" y="120" fill="#64748B" font-family="Microsoft YaHei UI, PingFang SC, sans-serif" font-size="11.5">Runway · 本地3D 语法适配</text>
   <rect x="604" y="138" width="140" height="24" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
   <text x="612" y="154" fill="#0F172A" font-family="Consolas, monospace" font-size="11">prompts.json</text>
 

@@ -285,30 +285,25 @@ for (const relativePath of BUNDLE_FILES) {
 }
 
 // Model list drift: every model the docs name has to match scripts/engines.mjs.
-// A doc line that names a retired model must also say it is legacy, and package
-// keywords must not advertise a retired model.
+// Any text doc (Markdown, text, SVG, HTML) that names a retired model, under any
+// of its names, must mark that model legacy, and package keywords must not
+// advertise one. The matching lives in engines.mjs so tests cover it.
 {
-  const { LEGACY_ENGINES, LEGACY_MARKERS } = await import("./engines.mjs");
-  const tracked = (dir) =>
-    fs.existsSync(path.join(ROOT, dir))
-      ? fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((p) => path.join(dir, String(p)))
-      : [];
-  const engineDocs = [
-    ...fs.readdirSync(ROOT).filter((f) => /\.(md|txt)$/i.test(f) && f !== "CHANGELOG.md"),
-    ...tracked("docs"),
-    ...tracked("references"),
-    ...tracked("templates"),
-    "skills/roblox-style-video/SKILL.md"
-  ].filter((rel) => /\.(md|txt)$/i.test(rel) && fs.statSync(path.join(ROOT, rel)).isFile());
+  const { unmarkedLegacyMentions, legacyKeywords } = await import("./engines.mjs");
+  const SKIP_DIRS = new Set([".git", "node_modules", "tests"]);
+  const walk = (dir) =>
+    fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) => {
+      const rel = dir ? path.join(dir, d.name) : d.name;
+      if (d.isDirectory()) return SKIP_DIRS.has(d.name) ? [] : walk(rel);
+      return /\.(md|txt|svg|html?)$/i.test(d.name) && d.name !== "CHANGELOG.md" ? [rel] : [];
+    });
   const problems = [];
-  for (const rel of engineDocs) {
+  for (const rel of walk("")) {
     readUtf8(rel)
       .split(/\r?\n/)
       .forEach((line, i) => {
-        for (const e of LEGACY_ENGINES) {
-          if (new RegExp(`\\b${e.id}\\b`, "i").test(line) && !LEGACY_MARKERS.test(line)) {
-            problems.push(`${rel}:${i + 1} names ${e.name} without marking it legacy`);
-          }
+        for (const name of unmarkedLegacyMentions(line)) {
+          problems.push(`${rel}:${i + 1} names ${name} without marking it legacy`);
         }
       });
   }
@@ -318,10 +313,8 @@ for (const relativePath of BUNDLE_FILES) {
     [".cursor-plugin/plugin.json", cursorPlugin],
     ["plugin.json", JSON.parse(readUtf8("plugin.json"))]
   ]) {
-    for (const e of LEGACY_ENGINES) {
-      if ((json.keywords || []).some((k) => String(k).toLowerCase() === e.id)) {
-        problems.push(`${rel} keywords still advertise ${e.name}`);
-      }
+    for (const k of legacyKeywords(json.keywords || [])) {
+      problems.push(`${rel} keywords still advertise the retired model "${k}"`);
     }
   }
   if (problems.length) {

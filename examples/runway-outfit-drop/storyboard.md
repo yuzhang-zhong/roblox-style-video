@@ -1,7 +1,7 @@
 # 9:16 Storyboard & Prompt Pack: T台卡点潮玩变装秀 / Runway Beat-Drop UGC Outfit Transition (`lang: en`)
 
 - **Template**: `outfit-drop`
-- **Target Engine**: `sora` (First-Frame I2V (首帧图生视频))
+- **Target Engine**: `sora (legacy)` (First-Frame I2V (首帧图生视频))
 - **Rig & Material**: `r15` · `glossy-vinyl`
 - **Format & Duration**: `9:16` · `15s` (`4` shots, 1 primary action per clip)
 
@@ -22,7 +22,7 @@
   ```text
   9:16 vertical keyframe still. High-angle medium shot slowly pushing down toward the podium. an R15 Roblox-style blocky fashion avatar with a smooth cylindrical head, flat 2D decal face, and fingerless and clawless solid 1x2x1 rectangular block hands on a glowing runway podium positioned at the start of the action (stands shyly in a plain matte-gray blocky base outfit under a single flickering white spotlight, looking down at its blocky feet), displaying shy sweat-drop decal with small oval ink eyes. Canonical Roblox 2x2x1 torso and flush 1x2x1 solid rectangular limbs, fingerless and clawless flat beveled block hands (no human fingers, no Lego C-claws), 1:1 barrel-beveled cylindrical head, smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs or brick pegs), detailed multi-part Roblox Studio props, Motor6D rigid hinge joints.
   ```
-- **Video Motion Prompt (SORA · EN)**:
+- **Video Motion Prompt (SORA (legacy) · EN)**:
   ```text
   Camera (9:16): High-angle medium shot slowly pushing down toward the podium. Subject (r15): an R15 Roblox-style blocky fashion avatar with a smooth cylindrical head, flat 2D decal face, and fingerless and clawless solid 1x2x1 rectangular block hands on a glowing runway podium. Action: The figure stands shyly in a plain matte-gray blocky base outfit under a single flickering white spotlight, looking down at its blocky feet while maintaining shy sweat-drop decal with small oval ink eyes. Physics: Canonical Roblox 2x2x1 torso and flush 1x2x1 solid rectangular limbs, fingerless and clawless flat beveled block hands (no human fingers, no Lego C-claws), 1:1 barrel-beveled cylindrical head, smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs or brick pegs), detailed multi-part Roblox Studio props, Motor6D rigid hinge joints.
   ```
@@ -33,7 +33,7 @@
   ```text
   9:16 vertical keyframe still. Rapid upward tilt following the jump into the light ring. an R15 Roblox-style blocky fashion avatar with a smooth cylindrical head, flat 2D decal face, and fingerless and clawless solid 1x2x1 rectangular block hands on a glowing runway podium positioned at the start of the action (leaps straight upward with rigid blocky legs as a glowing ring of neon star blocks swirls around its torso), displaying eyes closed in concentration before the beat drop. Canonical Roblox 2x2x1 torso and flush 1x2x1 solid rectangular limbs, fingerless and clawless flat beveled block hands (no human fingers, no Lego C-claws), 1:1 barrel-beveled cylindrical head, smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs or brick pegs), detailed multi-part Roblox Studio props, Motor6D rigid hinge joints.
   ```
-- **Video Motion Prompt (SORA · EN)**:
+- **Video Motion Prompt (SORA (legacy) · EN)**:
   ```text
   Camera (9:16): Rapid upward tilt following the jump into the light ring. Subject (r15): an R15 Roblox-style blocky fashion avatar with a smooth cylindrical head, flat 2D decal face, and fingerless and clawless solid 1x2x1 rectangular block hands on a glowing runway podium. Action: The figure leaps straight upward with rigid blocky legs as a glowing ring of neon star blocks swirls around its torso while maintaining eyes closed in concentration before the beat drop. Physics: Canonical Roblox 2x2x1 torso and flush 1x2x1 solid rectangular limbs, fingerless and clawless flat beveled block hands (no human fingers, no Lego C-claws), 1:1 barrel-beveled cylindrical head, smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs or brick pegs), detailed multi-part Roblox Studio props, Motor6D rigid hinge joints.
   ```
@@ -44,7 +44,7 @@
   ```text
   9:16 vertical keyframe still. Low-angle hero shot with impact camera shake and neon rim light burst. an R15 Roblox-style blocky fashion avatar with a smooth cylindrical head, flat 2D decal face, and fingerless and clawless solid 1x2x1 rectangular block hands on a glowing runway podium positioned at the start of the action (lands firmly on the neon podium now dressed in a glossy cyber-pink puffer jacket, oversized cream headphones, and fluffy leg warmers), displaying confident star-eyed wink and glossy smirk decal. Canonical Roblox 2x2x1 torso and flush 1x2x1 solid rectangular limbs, fingerless and clawless flat beveled block hands (no human fingers, no Lego C-claws), 1:1 barrel-beveled cylindrical head, smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs or brick pegs), detailed multi-part Roblox Studio props, Motor6D rigid hinge joints.
   ```
-- **Video Motion Prompt (SORA · EN)**:
+- **Video Motion Prompt (SORA (legacy) · EN)**:
   ```text
   Camera (9:16): Low-angle hero shot with impact camera shake and neon rim light burst. Subject (r15): an R15 Roblox-style blocky fashion avatar with a smooth cylindrical head, flat 2D decal face, and fingerless and clawless solid 1x2x1 rectangular block hands on a glowing runway podium. Action: The figure lands firmly on the neon podium now dressed in a glossy cyber-pink puffer jacket, oversized cream headphones, and fluffy leg warmers while maintaining confident star-eyed wink and glossy smirk decal. Physics: Canonical Roblox 2x2x1 torso and flush 1x2x1 solid rectangular limbs, fingerless and clawless flat beveled block hands (no human fingers, no Lego C-claws), 1:1 barrel-beveled cylindrical head, smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs or brick pegs), detailed multi-part Roblox Studio props, Motor6D rigid hinge joints.
   ```
@@ -55,7 +55,7 @@
   ```text
   9:16 vertical keyframe still. Smooth 30-degree orbit around the glossy blocky figure. an R15 Roblox-style blocky fashion avatar with a smooth cylindrical head, flat 2D decal face, and fingerless and clawless solid 1x2x1 rectangular block hands on a glowing runway podium positioned at the start of the action (raises its right fingerless solid 1x2x1 rectangular block hand to tilt its star-framed sunglasses on its forehead while camera flashes pop in the background), displaying cool unbothered idol smile decal. Canonical Roblox 2x2x1 torso and flush 1x2x1 solid rectangular limbs, fingerless and clawless flat beveled block hands (no human fingers, no Lego C-claws), 1:1 barrel-beveled cylindrical head, smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs or brick pegs), detailed multi-part Roblox Studio props, Motor6D rigid hinge joints.
   ```
-- **Video Motion Prompt (SORA · EN)**:
+- **Video Motion Prompt (SORA (legacy) · EN)**:
   ```text
   Camera (9:16): Smooth 30-degree orbit around the glossy blocky figure. Subject (r15): an R15 Roblox-style blocky fashion avatar with a smooth cylindrical head, flat 2D decal face, and fingerless and clawless solid 1x2x1 rectangular block hands on a glowing runway podium. Action: The figure raises its right fingerless solid 1x2x1 rectangular block hand to tilt its star-framed sunglasses on its forehead while camera flashes pop in the background while maintaining cool unbothered idol smile decal. Physics: Canonical Roblox 2x2x1 torso and flush 1x2x1 solid rectangular limbs, fingerless and clawless flat beveled block hands (no human fingers, no Lego C-claws), 1:1 barrel-beveled cylindrical head, smooth Roblox SmoothPlastic / WoodPlanks / Concrete surfaces (zero raised circular Lego floor studs or brick pegs), detailed multi-part Roblox Studio props, Motor6D rigid hinge joints.
   ```
