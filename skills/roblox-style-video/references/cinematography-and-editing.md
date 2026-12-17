@@ -174,10 +174,10 @@ witness in the same full shot. / 走位自动避让：角色之间保持肩宽�
 
 ## 6. External engines / 外部模型
 
-`shot_compiler.mjs --spec episode.json --engine kling|seedance|hailuo|wan|sora|runway` now:
+`shot_compiler.mjs --spec episode.json --engine <id>` (ids listed in `scripts/engines.mjs`; `sora` is legacy) now:
 
 - writes each engine's camera vocabulary from the shot's camera object (Hailuo bracket tags,
-  Chinese 运镜 terms for Kling/Seedance, lens + move sentences for Sora/Runway);
+  Chinese 运镜 terms for Kling/Seedance, lens + move sentences for Runway and legacy Sora packs);
 - focuses close coverage on the framed performer and derives face-decal wording from the
   actors' expressions (including on-camera expression changes);
 - plans clips per shot: generation length from the engine's supported durations, **including

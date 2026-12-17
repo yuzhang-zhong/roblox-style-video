@@ -47,7 +47,7 @@ AI コーディングエージェントから呼び出すと、アイデアを 1
 | 02 · Sky Obby (`Hailuo` · Speed Coil & Killbrick) | 08 · Brookhaven Police Chase (`Hailuo` · ストリート追跡) |
 | :---: | :---: |
 | <a href="../../examples/obby-sky-run/"><img src="../../examples/obby-sky-run/assets/obby_storyboard_sheet.en.png" width="410" alt="Sky Obby 4-shot storyboard sheet" /></a> | <a href="../../examples/brookhaven-police-chase/"><img src="../../examples/brookhaven-police-chase/assets/chase_storyboard_sheet.en.png" width="410" alt="Brookhaven Police Chase 4-shot storyboard sheet" /></a> |
-| **07 · Natural Disaster Tower (`Kling` · 竜巻サバイバル)** | **09 · Doors Hotel Hallway (`Sora` · 懐中電灯と点滅廊下)** |
+| **07 · Natural Disaster Tower (`Kling` · 竜巻サバイバル)** | **09 · Doors Hotel Hallway (`Sora`, legacy · 懐中電灯と点滅廊下)** |
 | <a href="../../examples/disaster-tower-tornado/"><img src="../../examples/disaster-tower-tornado/assets/tornado_storyboard_sheet.en.png" width="410" alt="Natural Disaster Tornado Tower 4-shot storyboard sheet" /></a> | <a href="../../examples/doors-flashlight-hallway/"><img src="../../examples/doors-flashlight-hallway/assets/doors_storyboard_sheet.en.png" width="410" alt="Doors Hotel Hallway 4-shot storyboard sheet" /></a> |
 | **10 · Crossroads Sword Duel (`Seedance` · 溶岩石橋の剣対決)** | **12 · Red Light Freeze (`Runway` · だるまさんがころんだ)** |
 | <a href="../../examples/crossroads-sword-duel/"><img src="../../examples/crossroads-sword-duel/assets/sword_storyboard_sheet.en.png" width="410" alt="Crossroads Sword Duel 4-shot storyboard sheet" /></a> | <a href="../../examples/red-light-freeze/"><img src="../../examples/red-light-freeze/assets/redlight_storyboard_sheet.en.png" width="410" alt="Red Light Freeze 4-shot storyboard sheet" /></a> |
@@ -71,7 +71,7 @@ gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.14.1
 ```text
 $roblox-style-video を使って、薄暗いホテル廊下（doors-horror）を舞台にした 15 秒・9:16 のショート動画を設計して：
 青いパーカーの R6 アバターが懐中電灯で 050 号室のドアを照らした瞬間に照明が点滅し、背後に白い目が現れてクローゼットに隠れる構成。
-キャラクター形状ロック、4 カットの絵コンテ、Sora / Kling 用の I2V プロンプトを出して。
+キャラクター形状ロック、4 カットの絵コンテ、Kling 用の I2V プロンプトを出して。
 ```
 
 ### 同梱 CLI ツールを直接実行する
@@ -104,7 +104,7 @@ node scripts/render_preview.mjs --only tornado,chase,doors
 | Skill コンポーネント | 出力内容 |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Agent Skill のエントリ定義。6 つの制作モード（`Avatar` / `Storyboard` / `Prompt-Compile` / `Rescue` / `Remix` / `Render`）と 8 つの形状ルールを規定。 |
-| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | 12 種類のストーリーテンプレートから、Kling・Seedance・Hailuo・Wan・Sora・Runway 向けの 9:16 絵コンテと I2V/T2V プロンプトを生成。 |
+| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | 12 種類のストーリーテンプレートから、Kling・Seedance・Hailuo・Wan・Runway 向けの 9:16 絵コンテと I2V/T2V プロンプトを生成。 |
 | [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | `BrickColor` コード・定番フェイスプリセット（`smile`/`chill`/`man_face`/`smirk`/`grin` など）・比率ロック付きのキャラクター DNA カードと、[三面図シート](../../assets/showcase/momo_turnaround_sheet.en.png)用プロンプトを生成。 |
 | [`drift_check.mjs`](../../scripts/drift_check.mjs) | 5 本指、レゴ風パーツ、カプセル髪、極小フェイス、ブランドロゴ混入、1 カット内の動作過多を診断し、修正済みプロンプトを出力。 |
 | [`render_preview.mjs`](../../scripts/render_preview.mjs) | 3D 絵コンテシート、比較ボード、GIF、MP4 アニマティクスをオフライン描画（`--backend sdf|blender|auto` 対応；Windows 合成は PowerShell `System.Drawing` と `ffmpeg` を使用）。 |

@@ -4,7 +4,7 @@
 
 - **Time Window / 时间段**: `<0.0s–3.5s>`
 - **Beat Role / 叙事功能**: `<Hook / Escalation / Payoff>`
-- **Target Engine / 目标模型**: `<Kling / Seedance / Hailuo / Wan / Sora / Runway>`
+- **Target Engine / 目标模型**: `<Kling / Seedance / Hailuo / Wan / Runway>`
 - **Motion Intensity / 运动幅度建议**: `<Low (3/10) / Medium (5/10) / High-Slapstick (7/10)>`
 
 ## 1. First-Frame Image Prompt / 首帧静态图提示词 (I2V Anchor)

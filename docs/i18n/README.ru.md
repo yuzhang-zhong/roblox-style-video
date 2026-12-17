@@ -47,7 +47,7 @@
 | 02 · Sky Obby (`Hailuo` · Speed Coil и Killbrick) | 08 · Brookhaven Police Chase (`Hailuo` · Уличная погоня) |
 | :---: | :---: |
 | <a href="../../examples/obby-sky-run/"><img src="../../examples/obby-sky-run/assets/obby_storyboard_sheet.en.png" width="410" alt="Sky Obby 4-shot storyboard sheet" /></a> | <a href="../../examples/brookhaven-police-chase/"><img src="../../examples/brookhaven-police-chase/assets/chase_storyboard_sheet.en.png" width="410" alt="Brookhaven Police Chase 4-shot storyboard sheet" /></a> |
-| **07 · Natural Disaster Tower (`Kling` · Выживание в торнадо)** | **09 · Doors Hotel Hallway (`Sora` · Фонарик и мерцание)** |
+| **07 · Natural Disaster Tower (`Kling` · Выживание в торнадо)** | **09 · Doors Hotel Hallway (`Sora`, legacy · Фонарик и мерцание)** |
 | <a href="../../examples/disaster-tower-tornado/"><img src="../../examples/disaster-tower-tornado/assets/tornado_storyboard_sheet.en.png" width="410" alt="Natural Disaster Tornado Tower 4-shot storyboard sheet" /></a> | <a href="../../examples/doors-flashlight-hallway/"><img src="../../examples/doors-flashlight-hallway/assets/doors_storyboard_sheet.en.png" width="410" alt="Doors Hotel Hallway 4-shot storyboard sheet" /></a> |
 | **10 · Crossroads Sword Duel (`Seedance` · Дуэль на мечах 1v1)** | **12 · Red Light Freeze (`Runway` · Тише едешь — дальше будешь)** |
 | <a href="../../examples/crossroads-sword-duel/"><img src="../../examples/crossroads-sword-duel/assets/sword_storyboard_sheet.en.png" width="410" alt="Crossroads Sword Duel 4-shot storyboard sheet" /></a> | <a href="../../examples/red-light-freeze/"><img src="../../examples/red-light-freeze/assets/redlight_storyboard_sheet.en.png" width="410" alt="Red Light Freeze 4-shot storyboard sheet" /></a> |
@@ -71,7 +71,7 @@ gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.14.1
 ```text
 Используй $roblox-style-video, чтобы спланировать 15-секундный вертикальный ролик 9:16 в тёмном коридоре отеля (doors-horror):
 R6-аватар в синем худи светит фонариком на дверь 050, свет начинает мигать, позади появляются светящиеся глаза, и он прячется в шкаф.
-Подготовь фиксацию геометрии персонажа, раскадровку на 4 плана и I2V-промпты для Sora / Kling.
+Подготовь фиксацию геометрии персонажа, раскадровку на 4 плана и I2V-промпты для Kling.
 ```
 
 ### Прямой запуск CLI-инструментов Skill
@@ -104,7 +104,7 @@ node scripts/render_preview.mjs --only tornado,chase,doors
 | Компонент Skill | Результат |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Главная точка входа Agent Skill: описывает 6 режимов работы (`Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`) и 8 геометрических инвариантов. |
-| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | Раскадровка `9:16` и I2V/T2V-промпты по 12 шаблонам историй для Kling, Seedance, Hailuo, Wan, Sora и Runway. |
+| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | Раскадровка `9:16` и I2V/T2V-промпты по 12 шаблонам историй для Kling, Seedance, Hailuo, Wan и Runway. |
 | [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | Карта ДНК персонажа с кодами `BrickColor`, классическими лицами (`smile`/`chill`/`man_face`/`smirk`/`grin` и др.), фиксацией пропорций и промптом для [листа разворота в трёх ракурсах](../../assets/showcase/momo_turnaround_sheet.en.png). |
 | [`drift_check.mjs`](../../scripts/drift_check.mjs) | Диагностический отчёт и исправленный промпт при риске появления пальцев, деталей Lego, капсульных волос, мелких лиц, логотипов брендов или перегрузки действиями. |
 | [`render_preview.mjs`](../../scripts/render_preview.mjs) | Офлайн 3D-рендер листов раскадровки, сравнительных таблиц, GIF и MP4 (`--backend sdf|blender|auto`; сборка на Windows использует PowerShell `System.Drawing` и `ffmpeg`). |

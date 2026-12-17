@@ -47,7 +47,7 @@ Hojas de contacto de cuatro planos en seis géneros clásicos, combinando cambio
 | 02 · Sky Obby (`Hailuo` · Speed Coil y Killbrick) | 08 · Brookhaven Police Chase (`Hailuo` · Persecución urbana) |
 | :---: | :---: |
 | <a href="../../examples/obby-sky-run/"><img src="../../examples/obby-sky-run/assets/obby_storyboard_sheet.en.png" width="410" alt="Sky Obby 4-shot storyboard sheet" /></a> | <a href="../../examples/brookhaven-police-chase/"><img src="../../examples/brookhaven-police-chase/assets/chase_storyboard_sheet.en.png" width="410" alt="Brookhaven Police Chase 4-shot storyboard sheet" /></a> |
-| **07 · Natural Disaster Tower (`Kling` · Supervivencia al tornado)** | **09 · Doors Hotel Hallway (`Sora` · Linterna y parpadeo)** |
+| **07 · Natural Disaster Tower (`Kling` · Supervivencia al tornado)** | **09 · Doors Hotel Hallway (`Sora`, legacy · Linterna y parpadeo)** |
 | <a href="../../examples/disaster-tower-tornado/"><img src="../../examples/disaster-tower-tornado/assets/tornado_storyboard_sheet.en.png" width="410" alt="Natural Disaster Tornado Tower 4-shot storyboard sheet" /></a> | <a href="../../examples/doors-flashlight-hallway/"><img src="../../examples/doors-flashlight-hallway/assets/doors_storyboard_sheet.en.png" width="410" alt="Doors Hotel Hallway 4-shot storyboard sheet" /></a> |
 | **10 · Crossroads Sword Duel (`Seedance` · Duelo de espadas 1v1)** | **12 · Red Light Freeze (`Runway` · Luz roja, luz verde)** |
 | <a href="../../examples/crossroads-sword-duel/"><img src="../../examples/crossroads-sword-duel/assets/sword_storyboard_sheet.en.png" width="410" alt="Crossroads Sword Duel 4-shot storyboard sheet" /></a> | <a href="../../examples/red-light-freeze/"><img src="../../examples/red-light-freeze/assets/redlight_storyboard_sheet.en.png" width="410" alt="Red Light Freeze 4-shot storyboard sheet" /></a> |
@@ -71,7 +71,7 @@ Invoca el skill `roblox-style-video` en el chat de tu agente:
 ```text
 Usa $roblox-style-video para planificar un corto vertical 9:16 de 15 segundos en un pasillo oscuro de hotel (doors-horror):
 un avatar R6 con sudadera azul alumbra la puerta 050 con una linterna cuando las luces parpadean y se esconde en el armario.
-Dame el bloqueo geométrico del personaje, un storyboard de 4 planos y prompts I2V para Sora / Kling.
+Dame el bloqueo geométrico del personaje, un storyboard de 4 planos y prompts I2V para Kling.
 ```
 
 ### Ejecutar directamente las herramientas CLI del Skill
@@ -104,7 +104,7 @@ Los prompts genéricos suelen producir dedos humanos, pinzas en C o botones circ
 | Componente del Skill | Salida |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Punto de entrada del Agent Skill con los 6 modos de producción (`Avatar`, `Storyboard`, `Prompt-Compile`, `Rescue`, `Remix`, `Render`) y las 8 invariantes geométricas. |
-| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | Escaleta `9:16` y prompts I2V/T2V en 12 plantillas para Kling, Seedance, Hailuo, Wan, Sora y Runway. |
+| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | Escaleta `9:16` y prompts I2V/T2V en 12 plantillas para Kling, Seedance, Hailuo, Wan y Runway. |
 | [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | Ficha ADN del personaje con códigos `BrickColor`, caras clásicas (`smile`/`chill`/`man_face`/`smirk`/`grin`, etc.), proporciones bloqueadas y prompt de [hoja turnaround de tres vistas](../../assets/showcase/momo_turnaround_sheet.en.png). |
 | [`drift_check.mjs`](../../scripts/drift_check.mjs) | Informe diagnóstico y prompt corregido ante dedos humanos, piezas Lego, cabello en cápsula, caras diminutas, logotipos de marca o exceso de verbos por plano. |
 | [`render_preview.mjs`](../../scripts/render_preview.mjs) | Renderizador 3D offline de hojas de contacto, comparativas, GIF y MP4 (`--backend sdf|blender|auto`; la composición en Windows utiliza PowerShell `System.Drawing` y `ffmpeg`). |

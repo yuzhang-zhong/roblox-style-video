@@ -44,9 +44,10 @@ import zlib from "node:zlib";
 import { SHOT_SIZE_ORDER, isCinematicCamera } from "./cinema_rig.mjs";
 import { readingSeconds, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 import { analyzeStoryArc } from "./story_arc.mjs";
+import { COMPILER_ENGINE_IDS, DEFAULT_ENGINE, LEGACY_ENGINES, engineHelpList } from "./engines.mjs";
 import { CAST_THEMES, FACE_EXPRESSIONS, canonicalFace, castThemeOf, measureOpeningMotion } from "./render_preview.mjs";
 
-const VALID_ENGINES = new Set(["local3d", "kling", "seedance", "hailuo", "wan", "sora", "runway"]);
+const VALID_ENGINES = new Set(COMPILER_ENGINE_IDS);
 const VALID_INTERACTION_INTENTS = new Set(["hold", "present", "tap", "slam", "point", "drop", "receive"]);
 const BUILTIN_STAGE_TARGETS = {
   subway_car: {
@@ -160,7 +161,7 @@ Options:
   --pack <file>      Inspect all shots inside a compiled prompts.json or custom episode spec JSON
   --assets-dir <dir> Optional rendered assets folder to verify 64x64 thumbnail/avatar contrast
   --require-acting   Require explicit gaze target, reaction cause, and audienceRead on single prompts
-  --engine <id>      Target engine: local3d | kling | seedance | hailuo | wan | sora | runway (default: local3d)
+  --engine <id>      Target engine: ${engineHelpList()} (default: ${DEFAULT_ENGINE})
   --rig <id>         Optional rig hint: r6 | r15 | chibi-blocky
   --mode <id>        Workflow mode: i2v | t2v | local3d (default: i2v)
   --issue <code>     Optional observed failure code: ${Object.keys(ISSUE_PATCHES).join(" | ")}
@@ -185,7 +186,7 @@ export function parseArgs(argv) {
     pack: "",
     assetsDir: "",
     requireActing: false,
-    engine: "kling",
+    engine: DEFAULT_ENGINE,
     rig: "",
     mode: "i2v",
     issue: "",
@@ -350,7 +351,7 @@ export function inspectPrompt(rawOpts = {}) {
   const posLower = positiveOnly.toLowerCase();
 
   const mode = rawOpts.mode === "t2v" ? "t2v" : rawOpts.mode === "local3d" ? "local3d" : "i2v";
-  const rawEngine = (rawOpts.engine || "kling").toLowerCase();
+  const rawEngine = (rawOpts.engine || DEFAULT_ENGINE).toLowerCase();
   const isKnownEngine = VALID_ENGINES.has(rawEngine);
   const engine = rawEngine;
   const issue = rawOpts.issue && ISSUE_PATCHES[rawOpts.issue] ? rawOpts.issue : "";
@@ -654,6 +655,15 @@ export function inspectPrompt(rawOpts = {}) {
       lower
     ) || /(?:密集小字|多行段落文字|倒计时数字跳动|满屏文字弹窗)/.test(prompt);
 
+  const legacyEngine = LEGACY_ENGINES.find((e) => e.id === engine);
+  if (legacyEngine) {
+    checks.push({
+      gate: "UI & Engine Guard / 浮空UI防乱码与引擎校验",
+      status: "WARN",
+      reasonEn: legacyEngine.note,
+      reasonZh: `${legacyEngine.nameZh} 已停止服务，该配置只用于重新编译旧提示词包。`
+    });
+  }
   if (!isKnownEngine) {
     checks.push({
       gate: "UI & Engine Guard / 浮空UI防乱码与引擎校验",

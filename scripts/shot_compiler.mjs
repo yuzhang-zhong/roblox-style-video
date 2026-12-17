@@ -3,7 +3,7 @@
  * shot_compiler.mjs
  * Zero-dependency CLI storyboard planner and spec compiler for 9:16 Roblox-style
  * blocky short videos — supporting both direct local 3D video rendering (`local3d`)
- * and optional external I2V engines (`kling`, `seedance`, `hailuo`, `wan`, `sora`, `runway`).
+ * and optional external I2V engines (the list lives in `engines.mjs`).
  */
 
 import fs from "node:fs";
@@ -13,6 +13,7 @@ import { CAMERA_MOVES, TRANSITIONS, describeCamera, isCinematicCamera } from "./
 import { buildEditTimeline, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 import { describeAsset, describeOutfit, describeSet, hasCustomOutfitColours, isAssetPlacement } from "./scene_kit.mjs";
 import { EXTRA_FACE_IDS, FACE_LIBRARY } from "./face_library.mjs";
+import { DEFAULT_ENGINE, engineHelpList, engineProfile as profileFor, resolveEngine } from "./engines.mjs";
 
 export const ACTING_ANCHORS = {
   "punchy-celebration": {
@@ -43,16 +44,6 @@ export const ACTING_ANCHORS = {
 
 export const VALID_INTERACTION_INTENTS = new Set(["hold", "present", "tap", "slam", "point", "drop", "receive"]);
 
-const ENGINE_PROFILES = {
-  local3d: { nativeClipSeconds: 4.0, durations: [600], label: "Local 3D Direct Video Engine (render_preview.mjs)" },
-  kling: { nativeClipSeconds: 5.0, durations: [5, 10], label: "Kling I2V (5s native -> trim to beat)" },
-  seedance: { nativeClipSeconds: 5.0, durations: [5, 10], label: "Seedance / Jimeng First+Last Frame I2V" },
-  hailuo: { nativeClipSeconds: 6.0, durations: [6, 10], label: "Hailuo Director I2V (6s native -> trim to beat)" },
-  wan: { nativeClipSeconds: 5.0, durations: [5], label: "Wan 2.6 I2V (5s native -> trim to beat)" },
-  sora: { nativeClipSeconds: 5.0, durations: [5, 10, 15, 20], label: "Sora Rigid-Physics I2V (5s native -> trim to beat)" },
-  runway: { nativeClipSeconds: 5.0, durations: [5, 10], label: "Runway Gen-4 I2V (5s native -> trim to beat)" }
-};
-
 export const PROMPT_PROFILES = {
   compact: { label: "Compact (weak-model friendly, algorithmic dedupe)" },
   full: { label: "Full (verbose)" }
@@ -82,8 +73,8 @@ function compactWorldTailZh(rig, envZh) {
  * handles) on an engine, and how to split it when it exceeds the engine's longest clip.
  * Splits chain last frame -> next first frame so the shot plays as one continuous take.
  */
-export function planEngineClips(needSec, engine = "kling", fileBase = "shot_01") {
-  const prof = ENGINE_PROFILES[engine] || ENGINE_PROFILES.kling;
+export function planEngineClips(needSec, engine = DEFAULT_ENGINE, fileBase = "shot_01") {
+  const prof = profileFor(engine);
   const options = prof.durations || [prof.nativeClipSeconds];
   const max = Math.max(...options);
   // Keep ~0.4s of slack: engines ease in/out at the clip boundaries.
@@ -864,7 +855,7 @@ Options:
   --spec <file>      Custom episode JSON file (supports custom cast[], props, and arbitrary shot counts!)
   --template <id>    Built-in template: ${Object.keys(TEMPLATES).join(" | ")} (default: daily-meltdown)
   --duration <sec>   Target duration: 15 | 30 | 45 (default: 15; 30s/45s expand into 8/12 UNIQUE beats)
-  --engine <id>      Target engine: local3d | kling | seedance | hailuo | wan | sora | runway (default: local3d)
+  --engine <id>      Target engine: ${engineHelpList()} (default: ${DEFAULT_ENGINE})
   --prompt-profile   compact | full (default: compact). Compact = shorter/deduped prompts for weaker models (algorithmic, no extra guard text).
   --rig <id>         Override rig: chibi-blocky | r6 | r15
   --loop             Emit explicit last-frame prompts and loop Shot N back to Shot 1 Start-Frame
@@ -892,7 +883,7 @@ export function parseArgs(argv) {
     templateExplicit: false,
     duration: 15,
     durationExplicit: false,
-    engine: "kling",
+    engine: DEFAULT_ENGINE,
     rig: "",
     loop: false,
     strict: false,
@@ -1336,12 +1327,8 @@ function buildCastLocksFromSpec(castArray = [], defaultRig = "r6", defaultMateri
 }
 
 export function compileStoryboard(rawOpts = {}) {
-  const engineRaw = (rawOpts.engine || "kling").toLowerCase();
-  if (rawOpts.strict && !ENGINE_PROFILES[engineRaw]) {
-    throw new Error(`Unsupported --engine "${rawOpts.engine}". Valid engines: ${Object.keys(ENGINE_PROFILES).join(", ")}`);
-  }
-  const engine = ENGINE_PROFILES[engineRaw] ? engineRaw : "kling";
-  const engineProfile = ENGINE_PROFILES[engine];
+  const { engine: engineProfile } = resolveEngine(rawOpts.engine);
+  const engine = engineProfile.id;
   const aspect = rawOpts.aspect || "9:16";
 
   // Branch A: Custom JSON Spec (--spec <file.json> or inline specObject)
@@ -1755,6 +1742,8 @@ if (isMain) {
   }
   try {
     opts.strict = true;
+    const { warning } = resolveEngine(opts.engine);
+    if (warning) console.error(warning);
     const plan = compileStoryboard(opts);
     const outText = opts.json ? JSON.stringify(plan, null, 2) : formatStoryboardMarkdown(plan, opts.lang);
     emitOutput(outText, opts.out);

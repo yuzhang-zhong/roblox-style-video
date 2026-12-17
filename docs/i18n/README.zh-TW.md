@@ -47,7 +47,7 @@
 | 02 · 天空跑酷闖關 (`Hailuo` · 加速彈簧與紅磚急停) | 08 · 小鎮警匪追逐 (`Hailuo` · 警車追擊與消防栓絆倒) |
 | :---: | :---: |
 | <a href="../../examples/obby-sky-run/"><img src="../../examples/obby-sky-run/assets/obby_storyboard_sheet.en.png" width="410" alt="Sky Obby 4-shot storyboard sheet" /></a> | <a href="../../examples/brookhaven-police-chase/"><img src="../../examples/brookhaven-police-chase/assets/chase_storyboard_sheet.en.png" width="410" alt="Brookhaven Police Chase 4-shot storyboard sheet" /></a> |
-| **07 · 自然災害高塔龍捲風 (`Kling` · 護欄掀飛與孤柱存活)** | **09 · 驚悚飯店閃燈走廊 (`Sora` · 手電筒掃光與躲櫃)** |
+| **07 · 自然災害高塔龍捲風 (`Kling` · 護欄掀飛與孤柱存活)** | **09 · 驚悚飯店閃燈走廊 (`Sora`, 舊版 · 手電筒掃光與躲櫃)** |
 | <a href="../../examples/disaster-tower-tornado/"><img src="../../examples/disaster-tower-tornado/assets/tornado_storyboard_sheet.en.png" width="410" alt="Natural Disaster Tornado Tower 4-shot storyboard sheet" /></a> | <a href="../../examples/doors-flashlight-hallway/"><img src="../../examples/doors-flashlight-hallway/assets/doors_storyboard_sheet.en.png" width="410" alt="Doors Hotel Hallway 4-shot storyboard sheet" /></a> |
 | **10 · 十字路口長劍對決 (`Seedance` · 熔岩石橋拼刀與汽水言和)** | **12 · 木頭人極限急停 (`Runway` · 紅綠燈單腿定格)** |
 | <a href="../../examples/crossroads-sword-duel/"><img src="../../examples/crossroads-sword-duel/assets/sword_storyboard_sheet.en.png" width="410" alt="Crossroads Sword Duel 4-shot storyboard sheet" /></a> | <a href="../../examples/red-light-freeze/"><img src="../../examples/red-light-freeze/assets/redlight_storyboard_sheet.en.png" width="410" alt="Red Light Freeze 4-shot storyboard sheet" /></a> |
@@ -71,7 +71,7 @@ gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.14.1
 ```text
 使用 $roblox-style-video 規劃一支 15 秒 9:16 直式短片，場景使用驚悚飯店走廊（doors-horror）：
 穿藍連帽衫的 R6 小人舉著手電筒走過 050 號木門時壁燈突然閃爍，身後出現發光白眼，最後躲進百葉木衣櫃。
-請提供角色比例鎖定表、4 鏡頭分鏡表，以及 Sora / Kling 圖生影片提示詞。
+請提供角色比例鎖定表、4 鏡頭分鏡表，以及 Kling 圖生影片提示詞。
 ```
 
 ### 直接執行 Skill 內建命令列腳本
@@ -104,7 +104,7 @@ node scripts/render_preview.mjs --only tornado,chase,doors
 | Skill 組件 | 輸出內容 |
 | --- | --- |
 | [`SKILL.md`](../../skills/roblox-style-video/SKILL.md) | Agent Skill 主入口定義，涵蓋 6 種工作模式（角色設定、分鏡、提示詞編譯、翻車修復、二創、3D 預演）與 8 項幾何不變量。 |
-| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | 內建 12 套短片模板，編譯適配 Kling、Seedance、Hailuo、Wan、Sora 與 Runway 的 9:16 分鏡與 I2V/T2V 提示詞。 |
+| [`shot_compiler.mjs`](../../scripts/shot_compiler.mjs) | 內建 12 套短片模板，編譯適配 Kling、Seedance、Hailuo、Wan 與 Runway 的 9:16 分鏡與 I2V/T2V 提示詞。 |
 | [`avatar_spec.mjs`](../../scripts/avatar_spec.mjs) | 角色 DNA 設定卡、`BrickColor` 色號、經典表情預設（`smile`/`chill`/`man_face`/`smirk`/`grin` 等）、方塊比例鎖與首幀[三視圖參考卡](../../assets/showcase/momo_turnaround_sheet.en.png)提示詞。 |
 | [`drift_check.mjs`](../../scripts/drift_check.mjs) | 檢查真人手指、樂高圓粒/夾爪、香腸髮、迷你塗鴉臉、品牌浮水印與單鏡多動作超載，並輸出修補後的提示詞。 |
 | [`render_preview.mjs`](../../scripts/render_preview.mjs) | 離線渲染 3D 分鏡聯繫表、對比圖、GIF 與 MP4 預覽（支援 `--backend sdf|blender|auto`；Windows 合成使用 PowerShell `System.Drawing` 與 `ffmpeg`）。 |

@@ -2,7 +2,7 @@
 name: roblox-style-video
 description: |
   Roblox video generation for R6/R15 blocky avatars: generate 9:16 shorts, storyboards, offline MP4/GIF animatics, I2V/T2V prompts, and anti-drift checks.
-  Use when the user wants a Roblox R6/R15 9:16 animatic, blocky 3D character shorts, machinima, Obby / Brookhaven / DOORS templates, Blender & Roblox Studio .luau export, character turnaround sheets, Douyin/Xiaohongshu/TikTok or YouTube Shorts, or prompts to prevent five human fingers / Lego C-claws in Kling (可灵), Seedance/Jimeng (即梦), Hailuo MiniMax (海螺), Wan (通义万相), Sora, or Runway, or to fix inconsistent Roblox characters, Lego studs, Minecraft voxels, realistic faces, or R15 joint loss.
+  Use when the user wants a Roblox R6/R15 9:16 animatic, blocky 3D character shorts, machinima, Obby / Brookhaven / DOORS templates, Blender & Roblox Studio .luau export, character turnaround sheets, Douyin/Xiaohongshu/TikTok or YouTube Shorts, or prompts to prevent five human fingers / Lego C-claws in Kling (可灵), Seedance/Jimeng (即梦), Hailuo MiniMax (海螺), Wan (通义万相), or Runway, or to fix inconsistent Roblox characters, Lego studs, Minecraft voxels, realistic faces, or R15 joint loss.
   中文触发词包括 Roblox 视频生成、罗布乐思 R6 动画与竖屏分镜本地渲染、方块人竖屏短视频分镜、Obby 跑酷/Brookhaven/DOORS 与 Bacon Hair 小剧场、Luau 导出 Studio、眼神表演控制、防五指（防长五根人类手指）、防乐高积木凸点 C 型爪与 AI 视频防串味提示词。
 license: MIT
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 ## Core Objective / 核心目标
 
-An Agent Skill (`SKILL.md` + references + zero-dependency Node.js 3D video engine & CLI scripts) that **directly generates complete 9:16 Roblox-style blocky avatar short videos (`.mp4` + `.gif` + 3-view turnaround `.png` + multi-shot storyboard `.png`) offline on the local machine**, with zero external platforms, no Kling/Seedance/Sora accounts, and no API keys required, while also compiling optional I2V/T2V prompt packs when requested.
+An Agent Skill (`SKILL.md` + references + zero-dependency Node.js 3D video engine & CLI scripts) that **directly generates complete 9:16 Roblox-style blocky avatar short videos (`.mp4` + `.gif` + 3-view turnaround `.png` + multi-shot storyboard `.png`) offline on the local machine**, with zero external platforms, no Kling/Seedance/Runway accounts, and no API keys required, while also compiling optional I2V/T2V prompt packs when requested.
 
 Respond in the user's language (`en`, `zh`, `zh-tw`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `ru`). When the user requests bilingual output or uses domestic Chinese video engines (Kling 可灵, Seedance/Jimeng 即梦, Hailuo 海螺, Wan 通义万相), provide localized explanations alongside English generation prompts and Chinese prompt equivalents.
 
@@ -41,7 +41,7 @@ Select the mode that matches the user's current stage, or chain them end-to-end 
 
 1. **Avatar · 捏人设定**: build an authentic Roblox Character DNA card (`BrickColor` codes, `2×2×1` / `1×2×1` stud lock, 3D UGC hair/gear) and a 3-view turnaround image prompt (`scripts/avatar_spec.mjs`).
 2. **Storyboard · 黄金分镜**: break a 15s, 30s, or 45s vertical 9:16 idea into a 0 to 3s hook, escalation shots, overhead Roblox chat bubble lines, and a payoff or seamless loop (`references/short-video-beats-and-audio.md`).
-3. **Prompt-Compile · 提示词编译**: compile each shot into positive prompts, negative anti-drift tokens, and camera commands for Kling, Seedance/Jimeng, Hailuo, Wan, or Runway (`scripts/shot_compiler.mjs`; the `sora` profile is only for recompiling old packs).
+3. **Prompt-Compile · 提示词编译**: compile each shot into positive prompts, negative anti-drift tokens, and camera commands for Kling, Seedance/Jimeng, Hailuo, Wan, or Runway (`scripts/shot_compiler.mjs`; the legacy `sora` profile only recompiles old packs).
 4. **Rescue · 翻车救场**: lint a failing prompt or diagnose rendered video defects such as human fingers, Lego C-claws/studs, separated non-Roblox legs, face morphing, foot sliding, or outfit drift (`scripts/drift_check.mjs` and `references/rescue-and-anti-drift.md`).
 5. **Remix · 爆款拆解与二创**: adapt one of six viral short-video formats from Douyin, Xiaohongshu, and TikTok (`references/viral-archetypes-catalog.md`).
 6. **Render & Package · 3D预览渲染与归档**: render 3D Roblox turnaround sheets, 9:16 storyboard contact sheets, and animated `.gif` / `.mp4` animatics (`scripts/render_preview.mjs`), and write a reproducible episode folder (`examples/`).

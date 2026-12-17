@@ -4,7 +4,7 @@
 
 - **Aspect Ratio / 画幅**: `9:16` (`1080x1920`)
 - **Total Duration / 总时长**: `<15s / 30s / 45s>` (`<N>` shots)
-- **Target Engine / 目标视频模型**: `<Kling / Seedance / Hailuo / Wan / Sora / Runway>`
+- **Target Engine / 目标视频模型**: `<Kling / Seedance / Hailuo / Wan / Runway>`
 - **Generation Mode / 生成路径**: `First-Frame I2V (首帧图生视频)`
 - **Character Anchor / 绑定角色卡**: `character_card.md`
 - **Loop Strategy / 循环设计**: `<Final frame matches Shot 1 pose / Freeze-frame punchline>`
