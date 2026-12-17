@@ -2,9 +2,14 @@
 // actors, their sky and ground, traffic on episode time, and the director's world= on SET lines.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { WORLD_KINDS, compileWorld, resolveWorldOptions, traceWorld, worldEnvDefaults, worldGround, worldSky } from "../scripts/world_kit.mjs";
+import { WORLD_KINDS, compileWorld, resolveWorldOptions, shellExit, traceWorld, worldEnvDefaults, worldFloorGloss, worldFloorShade, worldGround, worldSeed, worldSky } from "../scripts/world_kit.mjs";
 import { customBackdropEnv, floorStyleName, resolveCustomBackdrop } from "../scripts/scene_kit.mjs";
-import { buildDeclarativeEpisodeBuilder, render3DViewport } from "../scripts/render_preview.mjs";
+import { buildDeclarativeEpisodeBuilder, plateRendererVersion, render3DViewport, shotEpisodeStart } from "../scripts/render_preview.mjs";
+import fs from "node:fs";
+import { execFileSync } from "node:child_process";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { directStory, parseScreenplay } from "../scripts/director.mjs";
 
 const RO = { x: 0, y: 0.36, z: 3.18 };
@@ -135,4 +140,94 @@ mo: 今天街上好热闹！ / The street is busy today! (excited)`;
   assert.ok(bad.warnings.some((w) => /unknown world "moon"/.test(w)), bad.warnings.join("; "));
   const road = directStory(parseScreenplay(script("world=street") + "\nPLACE crate @0,0,-3 set=corner"));
   assert.ok(road.warnings.some((w) => /stand in the road/.test(w)), road.warnings.join("; "));
+});
+
+test("any seed builds every world: negative and fractional seeds become one whole seed", () => {
+  assert.equal(worldSeed(-1), 4294967295);
+  assert.equal(worldSeed(1.5), 1);
+  assert.equal(worldSeed(undefined), 7);
+  assert.equal(worldSeed("x"), 7);
+  assert.equal(resolveWorldOptions("hallway:seed=-1").seed, worldSeed(-1));
+  for (const kind of WORLD_KINDS) {
+    for (const seed of [-1, 1.5, -3.7]) {
+      const W = compileWorld(resolveWorldOptions({ kind, seed }));
+      for (let i = 0; i < 20; i++) traceWorld(W, RO, dir(Math.sin(-0.6 + i * 0.06), 0.05, -1), HAZE);
+    }
+  }
+  // 1.5 and 1 are the same world, so a written seed never changes the set by its fraction.
+  const a = compileWorld(resolveWorldOptions({ kind: "hallway", seed: 1.5 }));
+  const b = compileWorld(resolveWorldOptions({ kind: "hallway", seed: 1 }));
+  assert.deepEqual(traceWorld(a, RO, dir(0.3, 0.05, -1), HAZE), traceWorld(b, RO, dir(0.3, 0.05, -1), HAZE));
+});
+
+test("a shiny corridor floor reflects its ceiling lights for rays looking down at it", () => {
+  const W = compileWorld(resolveWorldOptions("hallway"));
+  let lit = 0;
+  for (let z = -1; z > -12; z -= 0.05) {
+    const fp = { x: 0, y: -0.86, z };
+    const rd = dir(0, fp.y - RO.y, fp.z - RO.z); // the camera's own ray, heading down to the floor
+    if (worldFloorGloss(W, fp, rd) > 0) lit++;
+    assert.equal(worldFloorGloss(W, fp, { x: rd.x, y: -rd.y, z: rd.z }), 0, "a ray going up never meets the floor");
+  }
+  assert.ok(lit > 20, `light strips show along the corridor (${lit} of 220 samples)`);
+  // The renderer shades its floor through worldFloorShade with the camera ray as it hit.
+  const tile = [120, 120, 120];
+  let brighter = 0;
+  for (let z = -1; z > -12; z -= 0.05) {
+    const fp = { x: 0, y: -0.86, z };
+    if (worldFloorShade(W, fp, dir(0, fp.y - RO.y, fp.z - RO.z), tile)[0] > tile[0]) brighter++;
+  }
+  assert.equal(brighter, lit, "every lit sample brightens the floor colour");
+});
+
+test("the set's walls are hit only inside the set, and only from inside it", () => {
+  const s = compileWorld(resolveWorldOptions("hallway")).L.shell;
+  assert.ok(s, "the corridor has a shell");
+  const inside = shellExit(s, 0, 0.36, 3.18, 0, 0, -1);
+  assert.ok(inside && inside.face === 3, "looking down the corridor meets the back wall");
+  // From beside the corridor, a ray running parallel to the back wall never reaches it.
+  const xOut = s.x1 + 1;
+  assert.equal(shellExit(s, xOut, 0.5, 0, 0, 0, -1), null);
+  const fromSide = shellExit(s, xOut, 0.5, 0, -1, 0, 0);
+  assert.ok(fromSide && fromSide.face === 0, "through the open side, out at the far wall");
+  assert.equal(shellExit(s, 0, 0.36, 0, 0, -1, 0), null, "the floor is the floor, not a wall");
+});
+
+test("a set's own floor style takes the set's floor colours, never the world's", () => {
+  const own = customBackdropEnv({ world: "hallway", floor: "wood" });
+  assert.equal(own.floorStyle, "wood_planks");
+  assert.equal(own.floorColor1, undefined);
+  assert.equal(own.floorColor2, undefined);
+  assert.ok(customBackdropEnv({ world: "hallway" }).floorColor1, "with no floor of its own the world's floor comes whole");
+});
+
+test("world shots key their cached plate on the episode clock, and plates on the renderer's own source", () => {
+  const spec = {
+    backdrops: { hall: { world: "hallway" } },
+    shots: [{ id: "s1" }, { id: "s2", backdrop: "hall" }, { id: "s3", backdrop: "hall", camera: { world: "street" } }]
+  };
+  assert.equal(shotEpisodeStart(spec, 0, [2, 3, 1]), null, "a plain set has no clock");
+  assert.equal(shotEpisodeStart(spec, 1, [2, 3, 1]), 2);
+  assert.equal(shotEpisodeStart(spec, 1, [2.5, 3, 1]), 2.5, "a longer first shot moves the world shot's clock");
+  assert.equal(shotEpisodeStart(spec, 2, [2, 3, 1]), null, "a camera with its own world keeps its own time");
+  const { buildShotScene } = buildDeclarativeEpisodeBuilder({ ...spec, slug: "clock_t", cast: [{ id: "a", name: "A", theme3d: "noob" }], shots: spec.shots.map((s) => ({ ...s, durationSec: 2, actors: [{ castId: "a", pos: [0, 0, 0] }] })) });
+  assert.ok(Math.abs(buildShotScene(1, 0.5, 1).cam.tSec - 3) < 1e-9, "the frame runs on the same clock");
+
+  assert.match(plateRendererVersion(), /^src-[0-9a-f]{16}$/);
+  // Any change to the renderer or a module it draws with makes kept plates stale.
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "plate-v-"));
+  try {
+    fs.cpSync(path.join(here, "..", "scripts"), path.join(tmp, "scripts"), { recursive: true });
+    fs.appendFileSync(path.join(tmp, "scripts", "world_kit.mjs"), "\n// changed\n");
+    // A fresh process imports the copy, so this one keeps its cached version.
+    const childVersion = (dir) => {
+      const url = pathToFileURL(path.join(dir, "scripts", "render_preview.mjs")).href;
+      const code = `const m = await import(${JSON.stringify(url)}); console.log(m.plateRendererVersion());`;
+      return execFileSync(process.execPath, ["--input-type=module", "-e", code], { encoding: "utf8" }).trim();
+    };
+    assert.notEqual(childVersion(tmp), plateRendererVersion());
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

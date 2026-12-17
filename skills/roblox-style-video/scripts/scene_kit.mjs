@@ -573,12 +573,17 @@ export function resolveCustomBackdrop(name, spec = {}) {
   return def;
 }
 
+const FLOOR_ENV_KEYS = ["floorStyle", "floorColor1", "floorColor2"];
+
 /** Camera environment overrides (sky gradient, floor) for a custom set. */
 export function customBackdropEnv(def) {
   // A world (street, suburb, hallway, room) brings its own sky and ground; the set's own sky and
-  // floor still win.
+  // floor still win. A floor is one choice (style and colours together): when the set names a
+  // floor, none of the world's floor comes along, so a style-only floor ("floor=wood") takes
+  // its colours from the base set, exactly as it does without a world.
   const worldOpts = def.world !== undefined ? resolveWorldOptions(def.world) : null;
   const env = worldOpts ? { ...worldEnvDefaults(worldOpts), world: worldOpts } : {};
+  if (def.floor !== undefined) for (const k of FLOOR_ENV_KEYS) delete env[k];
   if (def.sky !== undefined) {
     const sky = Array.isArray(def.sky) && (typeof def.sky[0] === "string" || Array.isArray(def.sky[0])) ? def.sky : [def.sky, def.sky];
     env.bgTop = parseColor(sky[0], [147, 197, 253]);

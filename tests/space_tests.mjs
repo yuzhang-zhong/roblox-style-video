@@ -120,3 +120,78 @@ test("overlap: true, a shot's or an episode's personalSpace: false, and a seated
   assert.ok(moved > 0.2);
   assert.deepEqual([mots[0].pos.x, mots[0].pos.z], [0, 0], "the seated one keeps the seat");
 });
+
+test("a lean decided by the acting counts: a performer bowing toward a neighbour does not bow into them", () => {
+  const lean = (personalSpace) => ({
+    slug: "space_lean",
+    cast: CAST,
+    shots: [
+      {
+        id: "s1",
+        durationSec: 1,
+        camera: { size: "ws" },
+        personalSpace,
+        performance: { bodyAttitude: "lean-forward 35deg" },
+        actors: [
+          { castId: "a", pos: [0, 0, 0] },
+          { castId: "b", pos: [0, 0, 0.55] }
+        ]
+      }
+    ]
+  });
+  assert.ok(overlapCells(lean(false)).n > 500, "upright marks this close only meet once the lean is drawn");
+  assert.ok(overlapCells(lean(undefined)).n < 40, "with the lean measured, they stand apart");
+});
+
+test("people on different levels are never pushed apart", () => {
+  for (const y of [2.2, -2.2]) {
+    const mots = [
+      { pos: { x: 0, y, z: 0 }, yaw: 0 },
+      { pos: { x: 0.2, y: 0, z: 0 }, yaw: 0 }
+    ];
+    assert.equal(resolvePersonalSpace([{ castId: "a" }, { castId: "b" }], mots, {}), 0, `one ${y} above the other`);
+  }
+  const level = [
+    { pos: { x: 0, y: 0, z: 0 }, yaw: 0 },
+    { pos: { x: 0.2, y: 0, z: 0 }, yaw: 0 }
+  ];
+  assert.ok(resolvePersonalSpace([{ castId: "a" }, { castId: "b" }], level, {}) > 0.2, "on the same floor they still part");
+});
+
+test("someone who steps aside for a passer goes back to their mark, and the passer keeps walking", () => {
+  const spec = {
+    slug: "space_pass",
+    cast: CAST,
+    shots: [
+      {
+        id: "s1",
+        durationSec: 4,
+        camera: { size: "ws" },
+        actors: [
+          { castId: "a", pos: [0, 0, 0] },
+          { castId: "b", fromPos: [-2.5, 0, 0.05], pos: [5, 0, 0.05] }
+        ]
+      }
+    ]
+  };
+  const { buildShotScene } = buildDeclarativeEpisodeBuilder(spec);
+  const mid = buildShotScene(0, 0.45, 1.8).actorWorld;
+  assert.ok(Math.hypot(mid[0].pos.x, mid[0].pos.z) > 0.3, "the stander makes room while the passer goes by");
+  const end = buildShotScene(0, 1, 4).actorWorld;
+  assert.ok(Math.hypot(end[0].pos.x, end[0].pos.z) < 0.1, `back on the mark (${end[0].pos.x.toFixed(2)}, ${end[0].pos.z.toFixed(2)})`);
+  assert.ok(end[1].pos.x > 4.5, `the passer reaches the far side (${end[1].pos.x.toFixed(2)})`);
+});
+
+test("shoulder to shoulder, a gesture that moves away from the neighbour is kept whole", () => {
+  const pair = (pitch, roll) => {
+    const mots = [
+      { pos: { x: 0, y: 0, z: 0 }, yaw: 0, armRPitch: pitch, armRRoll: roll, armLPitch: 0, armLRoll: 0 },
+      { pos: { x: 1.39, y: 0, z: 0 }, yaw: 0, armLPitch: 0, armRPitch: 0, armLRoll: 0, armRRoll: 0 }
+    ];
+    yieldArms([{ castId: "a" }, { castId: "b" }], mots, {});
+    return mots[0];
+  };
+  assert.equal(pair(2.4, 0).armRPitch, 2.4, "a hand raised in front stays raised");
+  assert.equal(pair(-1.2, 0).armRPitch, -1.2, "a point forward stays a point");
+  assert.ok(pair(0, 1.4).armRRoll < 0.3, "an arm swung out sideways into the neighbour still comes in");
+});
