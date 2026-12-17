@@ -6,7 +6,9 @@
 - The world is drawn as simple ray-traced shapes beside the ray-marched stage, so a full street costs about as much as one more prop. Traffic runs on episode time and carries on across cuts. The director accepts `world=`, warns about unknown worlds and about set parts that would stand in the road; prompts for external engines describe the world.
 - Ideas, not code or assets, from [roblox-in-this-town](https://github.com/29Sandesh/roblox-in-this-town) (MIT) by 29Sandesh, a skill that builds towns in Roblox Studio: streets with depth, rows of buildings, lamps and trees at several distances, extras and cars, interiors with ceilings and lights, clouds and haze.
 - What changes for existing scripts: nothing unless a set has `world=`. The GPU backend does not draw worlds yet.
-- Tests: `tests/world_tests.mjs`.
+- **Personal space**: performers no longer pass through each other. Before the camera is placed, each body is taken as its torso and legs plus each arm out to the furthest it swings in that shot (R6 bodies are about 1.36 wide with arms, the stage marks 0.62 apart), and overlapping people are moved apart along the line between them by the least distance that clears, so a waving neighbour does not make anyone jitter. Seated and strap-hanging people and `"anchor": true` stay put; `"overlap": true` on an actor or `"personalSpace": false` on a shot or episode keeps positions as written (hugs, pile-ups).
+- What changes for existing scripts: crowded marks spread or stagger a little and framing follows. In a 58-shot sample episode the solid overlap between bodies went from up to about 2,300 sample cells in a shot to none.
+- Tests: `tests/world_tests.mjs`, `tests/space_tests.mjs`.
 
 ## 1.14.1
 

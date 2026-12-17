@@ -293,6 +293,25 @@ trees, bench or hydrant beside the stage), `clouds=false`, `haze=0.05` (thicker 
   costs about as much as one more prop. Prompts for external engines describe the world.
 - The experimental GPU backend (`gpu_scene.mjs`) does not draw worlds yet.
 
+### Personal space / 人物间距
+
+R6 bodies are wide: shoulders and arms take about 1.36 units across, while marks such as `left`
+and `center` are only 0.62 apart. Without help, a crowded shot puts arms and torsos through each
+other. The renderer now parts performers before the camera is placed: each body is three boxes
+(torso and legs, and each arm out to the furthest it swings in that shot), and anyone whose boxes
+overlap is moved apart along the line between them, by the least distance that clears. Because
+arm reach is taken over the whole shot, neighbours keep still while someone waves.
+人物带手臂约 1.36 宽，而站位标记之间只有 0.62，人一多就互相穿过去。现在渲染时会先按真实身体大小
+（含整段镜头里手臂摆到的最远处）把重叠的人沿两人连线推开，再摆镜头。
+
+- Seated (`sit`) and strap-hanging (`hang_strap`) people, and any actor with `"anchor": true`,
+  stay where they are; the others make room.
+- Contact is still possible on purpose: `"overlap": true` on an actor (a hug, a pile-up) or
+  `"personalSpace": false` on a shot or on the whole episode leaves positions as written.
+- Falls and rides (`faceplant`, `plank_fall`, `fall_rigid`, `ride_cart`) are left alone.
+- What changes for existing scripts: crowded marks spread or stagger a little; framing follows
+  where people end up. The GPU backend does not do this yet.
+
 `PLACE asset [@x,y,z | mark] [id=] [turn=deg] [scale=] [spin=deg/s] [bob=] [rot=x,y,z] [seat=] [set=]`:
 with `set=` the piece belongs to that set in every scene, inside a scene it is a scene prop,
 before any scene it is dressing for the whole episode.
