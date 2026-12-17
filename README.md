@@ -251,25 +251,6 @@ Yes. The director mode turns a plain-text screenplay into a 1 to 2 minute short 
 **Is it affiliated with Roblox?**
 No. It is an independent MIT-licensed project and is not endorsed by Roblox Corporation.
 
-<details>
-<summary>常见问题（中文）</summary>
-
-**这是什么？**
-一个开源 Agent Skill：把剧本变成罗布乐思（Roblox）风格的 9:16 竖屏短视频。它负责分镜、锁定 R6/R15 方块人外形，并在本机免费渲染 MP4 或 GIF，适合发抖音、小红书和 YouTube Shorts。
-
-**不装 Roblox Studio、不买视频模型额度能用吗？**
-能。本地渲染只要 Node.js 18+ 和 ffmpeg。想接着在 Studio 里调灯光和镜头，可以用 `export_roblox_studio.mjs` 导出 `.luau` 脚本。
-
-**可灵、即梦生成的方块人长出五根人类手指，或者手变成乐高爪子，怎么办？**
-生成前跑一遍 `drift_check.mjs`。它会查出提示词里容易跑偏的写法，补上负面词，保持光滑方块材质。一个镜头只放一个动作，也能大幅减少串味。
-
-**支持哪些视频模型？**
-可灵（Kling）、Seedance、即梦、海螺（Hailuo）、通义万相（Wan）和 Runway。Sora 已在 2026 年停止服务。PixVerse V7（2026 年 12 月）能一次生成整段 15 秒分镜，手册里写了怎样把分镜时间码改成写在 V7 提示词里的时间标记（目前还没有专门的 pixverse 配置）。
-
-完整中文文档见 [README.zh-CN.md](README.zh-CN.md)。
-
-</details>
-
 ## Star history
 
 <a href="https://www.star-history.com/#yuzhang-zhong/roblox-style-video&Date">
