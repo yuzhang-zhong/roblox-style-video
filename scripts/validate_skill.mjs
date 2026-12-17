@@ -285,6 +285,34 @@ for (const relativePath of BUNDLE_FILES) {
   }
 }
 
+// README.md is the English page; every other language has its own file behind
+// the language switcher. Prose in README.md must not carry Chinese, Japanese or
+// Korean text. Code (fenced or inline) and link text such as the switcher's
+// "简体中文" are allowed, since they are examples or names, not prose.
+{
+  const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\uff01-\uff60]/;
+  const problems = [];
+  let fenced = false;
+  readUtf8("README.md")
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) {
+        fenced = !fenced;
+        return;
+      }
+      if (fenced) return;
+      const prose = line
+        .replace(/`[^`]*`/g, "")
+        .replace(/!?\[[^\]]*\]\([^)]*\)/g, "")
+        .replace(/<a\b[^>]*>[^<]*<\/a>/gi, "")
+        .replace(/<[^>]+>/g, "");
+      if (CJK.test(prose)) problems.push(`README.md:${i + 1}: ${prose.trim().slice(0, 60)}`);
+    });
+  if (problems.length) {
+    fail(`README.md is the English page; move other-language text to its own README file:\n  ${problems.join("\n  ")}`);
+  }
+}
+
 // Model list drift: every model the docs name has to match scripts/engines.mjs.
 // Any text doc (Markdown, text, SVG, HTML) that names a retired model, under any
 // of its names, must mark that model legacy, and package keywords must not
