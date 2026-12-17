@@ -21,7 +21,7 @@ For multi-shot Roblox shorts, **First-Frame Image-to-Video (首帧图生视频 I
 | **Hailuo MiniMax (海螺 I2V-01-Director)** | I2V-01-Director | 6s | Bracketed English commands: `[Push in]`, `[Pull out]`, `[Pan left]`, `[Tilt up]`, `[Shake]`, `[Static shot]` | Place `[Camera Command]` at the exact timestamp or opening of the prompt |
 | **Wan 2.1 / Wan 2.6 (通义万相)** | I2V / T2V (14B) | 5s | Explicit lens + lighting + motion sentence (`Medium shot, slow dolly in, 3D blocky toy style`) | CFG `5.0–6.0`, strong negative prompt block required to block human hands |
 | **Sora** (discontinued 2026; legacy packs only) | I2V / Storyboard | 5s–10s | Cinematic physical description (`Wide-angle 35mm macro lens, low-angle tracking shot`) | Specify rigid hinge physics so Sora does not apply soft-body deformation to limbs |
-| **PixVerse V7** (Dec 2026) | I2V / multi-shot T2V | up to 60s (beta), 2K | Inline timestamps `[0.0s]`, `[3.5s]` in 0.1s steps; up to 40 shots per generation | Native audio in the same pass; up to 50 reference images, 5 video and 5 audio references |
+| **PixVerse V7** (Dec 2026) | I2V / multi-shot T2V | 3–60s, 2K | Time markers written into the prompt, one per beat (for example `[0.0s]`, `[3.5s]`) | Native audio in the same pass; up to 30 reference images, 5 video and 5 audio clips (30s total each) per the official V7 guide |
 | **Runway Gen-3 / Gen-4** | I2V | 5s | `[Camera Moto]: Subject motion` structure (`Low angle static camera: The blocky character...`) | Structure prompt as `Camera: ... Subject: ... Scene: ...` |
 
 ## 3. Prompt Assembly Formula by Engine / 各模型提示词拼装公式
@@ -62,7 +62,7 @@ For multi-shot Roblox shorts, **First-Frame Image-to-Video (首帧图生视频 I
 
 PixVerse V7 (released Dec 15, 2026) can render a whole 15s beat sheet in one pass instead of four separate clips. `shot_compiler.mjs` has no dedicated `pixverse` profile yet, so build the prompt by hand from the compiled shots:
 
-1. Keep the beat timecodes from `references/short-video-beats-and-audio.md` and write each as an inline marker: `0.0s–3.5s` becomes `[0.0s]`, `3.5s–7.5s` becomes `[3.5s]`, `7.5s–11.5s` becomes `[7.5s]`, `11.5s–15.0s` becomes `[11.5s]`. V7 reads markers in 0.1s steps, so a 3.5s beat stays exact.
+1. Keep the beat timecodes from `references/short-video-beats-and-audio.md` and write each as an inline marker: `0.0s–3.5s` becomes `[0.0s]`, `3.5s–7.5s` becomes `[3.5s]`, `7.5s–11.5s` becomes `[7.5s]`, `11.5s–15.0s` becomes `[11.5s]`. The official guide asks for timestamps in the prompt but does not fix one syntax, so keep one format and use it for every beat.
 2. Put the geometry lock once at the top, then one motion clause per marker, so the rig rules are not repeated four times.
 3. Attach the 3-View Turnaround Sheet and the per-shot first-frame keyframes as reference images. This keeps the same avatar across every cut.
 4. Put the sound cue for each beat (whoosh, record scratch, bass drop) in the same marker line, because V7 generates audio in the same pass.
