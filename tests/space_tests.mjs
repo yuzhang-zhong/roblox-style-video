@@ -468,7 +468,7 @@ test("after the arms give way, no arm meets any part of anyone deeper than it do
     }));
     yieldArms(mots.map((_, i) => ({ castId: `p${i}`, anchor: true })), mots, {});
     const arm = (m, side) => (side > 0 ? armBoxes(m, 1, m.armRPitch, m.armRRoll, m.elbowRPitch) : armBoxes(m, -1, m.armLPitch, m.armLRoll, m.elbowLPitch));
-    const noDeeper = (posed, rest, other) => posed.every((p, i) => other.every((o) => boxClearance(p, o) >= Math.min(0, boxClearance(rest[i], o)) - 1e-6));
+    const noDeeper = (posed, rest, other) => posed.every((p, i) => other.every((o) => boxClearance(p, o) >= Math.min(0, boxClearance(rest[i], o)) - 1e-9));
     for (let i = 0; i < n; i += 1)
       for (let j = 0; j < n; j += 1) {
         if (i === j) continue;
@@ -481,7 +481,7 @@ test("after the arms give way, no arm meets any part of anyone deeper than it do
           for (const s2 of [-1, 1]) {
             const other = arm(mots[j], s2);
             const otherRest = armBoxes(mots[j], s2, 0, 0, 0);
-            const ok = posed.every((p, a) => other.every((o, b) => boxClearance(p, o) >= Math.min(0, boxClearance(rest[a], otherRest[b])) - 1e-6));
+            const ok = posed.every((p, a) => other.every((o, b) => boxClearance(p, o) >= Math.min(0, boxClearance(rest[a], otherRest[b])) - 1e-9));
             assert.ok(ok, `crowd ${t}: arm ${i}/${side} into arm ${j}/${s2}`);
           }
         }
@@ -497,10 +497,65 @@ test("a crowd costs in proportion to the people within arm's reach of each other
     for (let k = 0; k < pairs; k += 1)
       for (const dx of [0, 0.9])
         mots.push({ pos: { x: (k % 5) * 3 + dx, y: 0, z: Math.floor(k / 5) * 3 }, yaw: 0, armRPitch: 1.3, armLPitch: -0.8, armRRoll: 0.6, armLRoll: 0.3 });
-    return yieldArms(mots.map((_, i) => ({ castId: `p${i}` })), mots, {}).boxTests;
+    return yieldArms(mots.map((_, i) => ({ castId: `p${i}` })), mots, {});
   };
   const small = crowd(5);
   const large = crowd(20);
-  assert.ok(small > 0, "the pairs within reach are measured");
-  assert.ok(large <= small * 4.5, `${small} box tests for 10 people, ${large} for 40`);
+  // Both the boxes measured and the candidates looked at to find who is within reach.
+  for (const work of ["boxTests", "gridLooks"]) {
+    assert.ok(small[work] > 0, `${work}: the pairs within reach are found`);
+    assert.ok(large[work] <= small[work] * 4.5, `${work}: ${small[work]} for 10 people, ${large[work]} for 40`);
+  }
+});
+
+test("an arm that only grazes a neighbour still gives way, however little", () => {
+  // The neighbour stands where the raised arm's far end meets their torso a tenth of a
+  // millimetre deep, so the arm need only come down a hair: that hair is still written.
+  const { armBoxes, bodyBoxes, boxClearance } = collisionModel;
+  const pitch = 1.0;
+  const a = { pos: { x: 0, y: 0, z: 0 }, yaw: 0, armRPitch: pitch };
+  const deepest = (m, b) => Math.min(...armBoxes(m, 1, m.armRPitch, 0, 0).flatMap((p) => bodyBoxes(b).map((o) => boxClearance(p, o))));
+  const at = (z) => ({ pos: { x: 0.51, y: 0, z }, yaw: 0 });
+  let lo = 0.3;
+  let hi = 2;
+  for (let n = 0; n < 60; n += 1) {
+    const mid = (lo + hi) / 2;
+    if (deepest(a, at(mid)) < -1e-4) lo = mid;
+    else hi = mid;
+  }
+  const b = at(lo);
+  assert.ok(Math.abs(deepest(a, b) + 1e-4) < 1e-7, "the raised arm grazes the neighbour");
+  assert.ok(deepest({ ...a, armRPitch: 0 }, b) > 0, "hanging, the arm is clear");
+  const mots = [{ ...a }, { ...b }];
+  yieldArms([{ castId: "a", anchor: true }, { castId: "b", anchor: true }], mots, {});
+  assert.ok(mots[0].armRPitch < pitch, `the arm comes down (pitch ${mots[0].armRPitch})`);
+  assert.ok(deepest(mots[0], mots[1]) >= -1e-9, `the arm is clear of the neighbour (${deepest(mots[0], mots[1])})`);
+});
+
+test("room is kept for a look at someone: the head can turn toward a neighbour standing higher", () => {
+  // b stands on a step, so b's legs are at a's head height; a looks up at b. People are placed
+  // before anyone looks, so the place a gets must leave room for the whole turn of a's head.
+  const { bodyBoxes, boxClearance } = collisionModel;
+  const rnd = lcg(5);
+  let looked = 0;
+  for (let t = 0; t < 24; t += 1) {
+    const bx = 0.25 + rnd() * 0.35;
+    const by = 1.25 + rnd() * 0.3;
+    const bz = (rnd() - 0.5) * 0.6;
+    const spec = {
+      slug: "gaze_t",
+      cast: CAST.slice(0, 2),
+      shots: [{ id: "s", durationSec: 1, camera: { size: "ws" }, actors: [
+        { castId: "a", pos: [0, 0, 0], yaw: (rnd() - 0.5) * 1.2, gaze: "b" },
+        { castId: "b", pos: [bx, by, bz], anchor: true }
+      ] }]
+    };
+    const { buildShotScene } = buildDeclarativeEpisodeBuilder(spec);
+    const [ca, cb] = buildShotScene(0, 0.5, 0.5).scene.actorCfgs;
+    if (Math.abs(ca.headYaw) > 0.1 || Math.abs(ca.headPitch) > 0.05) looked += 1;
+    const head = bodyBoxes(ca).find((_, i, all) => i === (all.length === 4 ? 1 : 2));
+    const deepest = Math.min(...bodyBoxes(cb).map((o) => boxClearance(head, o)));
+    assert.ok(deepest >= -1e-9, `case ${t}: a's turned head meets b (${deepest.toFixed(4)})`);
+  }
+  assert.ok(looked > 12, `a really turns to look (${looked} of 24)`);
 });

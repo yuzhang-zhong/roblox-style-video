@@ -4533,7 +4533,7 @@ function bodySolids(m) {
         { joints: up, c: [0, -0.065, 0], h: [0.336, 0.092, 0.168] }
       ]
     : [{ joints: up, c: [0, 0.18, 0], h: [0.34, 0.34, 0.17] }];
-  parts.push({ joints: headJoints(m), c: [0, AVATAR_HEAD_Y, 0], h: [0.24, 0.24, 0.24] });
+  parts.push({ joints: headJoints(m), c: [0, AVATAR_HEAD_Y, 0], h: [0.24, 0.24, 0.24], head: true });
   for (const side of [-1, 1]) {
     const hip = ["x", [0, R6_WAIST_Y, 0], -(Number(side < 0 ? m.legLPitch : m.legRPitch) || 0)];
     if (!isR15(m)) {
@@ -4575,13 +4575,20 @@ function armSolids(m, side, pitch = 0, roll = 0, elbow = 0) {
  * part's posed corners. Each part keeps its own width and height, so a head is as wide as a
  * head (tilted, if it tilts) and never borrows the width of the arms beside it.
  */
-function spacePoseExtent(m) {
+function spacePoseExtent(m, turn = null) {
   const at0 = { ...m, pos: v3(0, 0, 0) };
   const yaw = Number(m.yaw) || 0;
-  return [...bodySolids(at0), ...armSolids(at0, -1), ...armSolids(at0, 1)].map(({ joints, c, h }) => {
-    const F = partFrame(at0, joints);
+  // The head anywhere in the range a look may still turn it (gazeHeadTurn), not just as posed.
+  const headPoses = [at0];
+  if (turn && (turn.yaw || turn.pitch)) {
+    for (const ty of [-turn.yaw, 0, turn.yaw]) for (const tp of [-turn.pitch, 0, turn.pitch]) {
+      if (ty || tp) headPoses.push({ ...at0, headYaw: (Number(m.headYaw) || 0) + ty, headPitch: (Number(m.headPitch) || 0) + tp });
+    }
+  }
+  return [...bodySolids(at0), ...armSolids(at0, -1), ...armSolids(at0, 1)].map(({ joints, c, h, head }) => {
+    const frames = head ? headPoses.map((hm) => partFrame(hm, headJoints(hm))) : [partFrame(at0, joints)];
     const g = { box: [Infinity, -Infinity, Infinity, -Infinity], y: [Infinity, -Infinity] };
-    for (let n = 0; n < 8; n += 1) {
+    for (const F of frames) for (let n = 0; n < 8; n += 1) {
       const w = framePoint(F, c[0] + (n & 1 ? h[0] : -h[0]), c[1] + (n & 2 ? h[1] : -h[1]), c[2] + (n & 4 ? h[2] : -h[2]));
       const q = rotY(w, -yaw);
       g.box[0] = Math.min(g.box[0], q.x);
@@ -4626,8 +4633,10 @@ function spaceCache(shotCtx) {
  * is always added on top, without changing the shot's envelope, so whatever happens between
  * samples is still covered. Without the shot, the pose of the moment.
  */
-function spaceExtent(actor, idx, shotCtx, mot) {
-  const now = spacePoseExtent(mot);
+function spaceExtent(actor, idx, shotCtx, mot, shot = shotCtx && shotCtx.shot) {
+  // Actor 0 is the shot's lead, as in the frame builder (applyActingAndInteractionToMotion).
+  const turn = gazeHeadTurn(actor, idx === 0, shot || {});
+  const now = spacePoseExtent(mot, turn);
   if (!shotCtx || !shotCtx.shot) return now;
   const perShot = spaceCache(shotCtx).extents;
   const key = `${idx}:${actor && (actor.castId || actor.id)}:${mot.rig || "r6"}`;
@@ -4637,7 +4646,7 @@ function spaceExtent(actor, idx, shotCtx, mot) {
     const steps = Math.max(12, Math.ceil(dur / SPACE_STEP));
     for (let i = 0; i <= steps; i += 1) {
       const t = (dur * i) / steps;
-      const e = spacePoseExtent(resolveActorMotionStyled(actor, t / dur, t, shotCtx, idx));
+      const e = spacePoseExtent(resolveActorMotionStyled(actor, t / dur, t, shotCtx, idx), turn);
       env = env ? spaceMergeExtent(env, e) : e;
     }
     perShot.set(key, env);
@@ -4712,14 +4721,14 @@ function spaceOverlap(A, B) {
   }
   return best;
 }
-function spaceBodies(actors, mots, shotCtx) {
+function spaceBodies(actors, mots, shotCtx, shot = shotCtx && shotCtx.shot) {
   const bodies = [];
   actors.forEach((ac, i) => {
     const m = mots[i];
     if (!m || !ac || spaceSkips(ac) || !m.pos || !Number.isFinite(m.pos.x) || !Number.isFinite(m.pos.z)) return;
     const fixed = ac.anchor === true || ac.pose === "sit" || ac.pose === "hang_strap";
     const s = actorStartMark(ac);
-    bodies.push({ i, ac, ext: spaceExtent(ac, i, shotCtx, m), fixed, mark: [s.x, s.y, s.z], dx: 0, dz: 0 });
+    bodies.push({ i, ac, ext: spaceExtent(ac, i, shotCtx, m, shot), fixed, mark: [s.x, s.y, s.z], dx: 0, dz: 0 });
   });
   return bodies;
 }
@@ -4851,7 +4860,7 @@ function spaceOffsetsAt(actors, shotCtx, t) {
  */
 export function resolvePersonalSpace(actors = [], mots = [], shot = {}, shotCtx = null, t = null) {
   if (!shot || shot.personalSpace === false) return 0;
-  const bodies = spaceBodies(actors, mots, shotCtx);
+  const bodies = spaceBodies(actors, mots, shotCtx, shot);
   if (bodies.length < 2) return 0;
   if (shotCtx && shotCtx.shot && Number.isFinite(t)) {
     const offs = spaceOffsetsAt(actors, shotCtx, t);
@@ -4940,6 +4949,43 @@ function armBoxes(m, side, pitch, roll, elbow = 0) {
   return armSolids(m, side, pitch, roll, elbow).map((s) => solidBox(m, s));
 }
 
+// Candidates looked up in the floor grid (a work count, like boxTests).
+let gridLooks = 0;
+
+/**
+ * A grid over the floor (x, z) in cells of a given size, for finding what is near a point
+ * without looking at everything: add(item, x, z, r) files an item covering a disc of radius r,
+ * near(x, z, r) returns each item whose disc may come within r of the point, once.
+ */
+function floorGrid(cell) {
+  const cells = new Map();
+  const span = (v, r) => [Math.floor((v - r) / cell), Math.floor((v + r) / cell)];
+  return {
+    add(item, x, z, r) {
+      const [i0, i1] = span(x, r);
+      const [j0, j1] = span(z, r);
+      for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) {
+        const key = `${i},${j}`;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(item);
+      }
+    },
+    near(x, z, r) {
+      const seen = new Set();
+      const [i0, i1] = span(x, r);
+      const [j0, j1] = span(z, r);
+      for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) {
+        for (const item of cells.get(`${i},${j}`) || []) {
+          if (seen.has(item)) continue;
+          seen.add(item);
+          gridLooks += 1;
+        }
+      }
+      return [...seen];
+    }
+  };
+}
+
 /** The largest k in [0, 1] at which ok(k) holds (callers make sure ok(0) does). */
 function largestOk(ok) {
   if (ok(1)) return 1;
@@ -4974,11 +5020,14 @@ function largestOk(ok) {
  * together until no pair of arms meets: a pair is checked again whenever either arm moves, so
  * the angles written always hold for every pair. Only parts within reach are ever compared,
  * so a crowd costs in proportion to how many people stand within arm's reach of each other.
- * mots[i] belongs to actors[i], changed in place. Returns { boxTests }, the box pairs measured.
+ * Who is within reach is found on a floor grid, so finding them costs the same.
+ * mots[i] belongs to actors[i], changed in place. Returns { boxTests, gridLooks }: the box
+ * pairs measured and the candidates looked up.
  */
 export function yieldArms(actors = [], mots = [], shot = {}) {
   const tests0 = boxTests;
-  const done = () => ({ boxTests: boxTests - tests0 });
+  const looks0 = gridLooks;
+  const done = () => ({ boxTests: boxTests - tests0, gridLooks: gridLooks - looks0 });
   if (!shot || shot.personalSpace === false) return done();
   const people = [];
   actors.forEach((ac, i) => {
@@ -4986,6 +5035,9 @@ export function yieldArms(actors = [], mots = [], shot = {}) {
     if (m && !spaceSkips(ac) && m.pos && Number.isFinite(m.pos.x)) people.push({ i, ac, m, body: bodyBoxes(m) });
   });
   if (people.length < 2) return done();
+  // Every body part filed on the floor by where it can be met: its box's bounding disc.
+  const parts = floorGrid(2 * ARM_REACH);
+  for (const p of people) for (const b of p.body) parts.add({ p, b }, b.c.x, b.c.z, b.r);
   const arms = [];
   for (const p of people) {
     for (const side of [-1, 1]) {
@@ -4999,9 +5051,11 @@ export function yieldArms(actors = [], mots = [], shot = {}) {
       const shoulder = framePoint(partFrame(p.m, upperJoints(p.m)), S[0], S[1], S[2]);
       const hang = armBoxes(p.m, side, 0, 0, 0);
       // Only bodies with a part inside the arm's reach can ever be touched, in any pose.
-      const near = people
-        .filter((q) => q !== p && q.body.some((b) => len3(sub3(b.c, shoulder)) < ARM_REACH + b.r))
-        .map((q) => ({ body: q.body, floors: contactFloors(hang, q.body) }));
+      const reached = new Set();
+      for (const { p: q, b } of parts.near(shoulder.x, shoulder.z, ARM_REACH)) {
+        if (q !== p && len3(sub3(b.c, shoulder)) < ARM_REACH + b.r) reached.add(q);
+      }
+      const near = [...reached].map((q) => ({ body: q.body, floors: contactFloors(hang, q.body) }));
       const arm = { p, side, pk, rk, ek, pitch, roll, elbow, shoulder, hang, k: 1, origin: 0 };
       arm.at = (k) => armBoxes(p.m, side, arm.origin + k * (pitch - arm.origin), k * roll, k * elbow);
       arm.clearOfBodies = (boxes) => near.every((q) => withinFloors(boxes, q.body, q.floors));
@@ -5017,15 +5071,17 @@ export function yieldArms(actors = [], mots = [], shot = {}) {
   }
   // Arm against arm, for arms of different people within reach of each other. The floor is
   // the two arms hanging at rest, box against box.
+  const shoulders = floorGrid(2 * ARM_REACH);
+  arms.forEach((A, a) => shoulders.add(a, A.shoulder.x, A.shoulder.z, 0));
   const pairs = [];
-  for (let a = 0; a < arms.length; a += 1) {
-    for (let b = a + 1; b < arms.length; b += 1) {
-      const A = arms[a];
+  arms.forEach((A, a) => {
+    // In index order, so the pairs settle in the same order whatever the grid holds.
+    for (const b of shoulders.near(A.shoulder.x, A.shoulder.z, 2 * ARM_REACH).sort((x, y) => x - y)) {
       const B = arms[b];
-      if (A.p === B.p || len3(sub3(A.shoulder, B.shoulder)) >= 2 * ARM_REACH) continue;
+      if (b <= a || A.p === B.p || len3(sub3(A.shoulder, B.shoulder)) >= 2 * ARM_REACH) continue;
       pairs.push({ A, B, floors: contactFloors(A.hang, B.hang) });
     }
-  }
+  });
   if (!pairs.length) return writeArms(arms, done);
   // The paths first: two arms folded toward straight up can still cross there, and then both
   // fold toward hanging instead (which every pair allows). Each arm changes path at most once.
@@ -5079,7 +5135,7 @@ export const collisionModel = Object.freeze({ bodyBoxes, armBoxes, boxClearance 
 /** Write each arm's settled angles back into its motion. */
 function writeArms(arms, done) {
   for (const arm of arms) {
-    if (arm.k >= 0.999) continue;
+    if (arm.k === 1) continue;
     arm.p.m[arm.pk] = arm.origin + arm.k * (arm.pitch - arm.origin);
     arm.p.m[arm.rk] = arm.k * arm.roll;
     if (arm.elbow) arm.p.m[arm.ek] = arm.k * arm.elbow;
@@ -5351,32 +5407,63 @@ function resolveStageTargetMap(shot = {}, specData = {}, actorMotById = new Map(
   return map;
 }
 
+/** A shot's performance notes, which only its lead actor plays. */
+function leadPerformance(isLeadActor, shot) {
+  return isLeadActor && shot && shot.performance && typeof shot.performance === "object" ? shot.performance : null;
+}
+
+/**
+ * Who an actor looks at, by cast id, when the look is aimed at someone (not a fixed eye
+ * direction): their own gaze, or the lead's gazeTarget from the shot's performance. null
+ * when they look at no one.
+ */
+function gazeTargetId(ac = {}, isLeadActor = false, shot = {}) {
+  const gazeObj = ac.gaze && typeof ac.gaze === "object" ? ac.gaze : null;
+  if (gazeObj && (gazeObj.horizontal !== undefined || gazeObj.vertical !== undefined)) return null;
+  const id = gazeObj?.targetId || (typeof ac.gaze === "string" ? ac.gaze : "") || (leadPerformance(isLeadActor, shot)?.gazeTarget || "");
+  return id && id !== ac.castId ? id : null;
+}
+
+// The most a look at someone turns the head on top of the pose: a small turn and nod toward
+// them, so the 2D face stays readable to the camera.
+const GAZE_HEAD_TURN = { yaw: 0.28, pitch: 0.18 };
+
+/**
+ * How far a look at someone may turn this actor's head ({ yaw, pitch }, either way): none for
+ * an angle the spec sets itself, or a pose that owns the head. Personal space makes room for
+ * this whole range, since it settles where people stand before anyone looks.
+ */
+function gazeHeadTurn(ac = {}, isLeadActor = false, shot = {}) {
+  if (!gazeTargetId(ac, isLeadActor, shot)) return { yaw: 0, pitch: 0 };
+  return {
+    yaw: ac.pose !== "head_turn" && ac.headYaw === undefined ? GAZE_HEAD_TURN.yaw : 0,
+    pitch: ac.headPitch === undefined && ac.pose !== "faceplant" ? GAZE_HEAD_TURN.pitch : 0
+  };
+}
+
 function applyActingAndInteractionToMotion(ac = {}, isLeadActor = false, baseMot = {}, shot = {}, targetMap = new Map(), phase = 0.5) {
   const mot = { ...baseMot, gazeX: 0, gazeY: 0, brows: ac.brows || "" };
-  const perf = isLeadActor && shot.performance && typeof shot.performance === "object" ? shot.performance : null;
+  const perf = leadPerformance(isLeadActor, shot);
 
   if (!mot.brows && perf?.eyebrows) {
     mot.brows = perf.eyebrows;
   }
   // 1. Pupil Gaze + Subtle Head Micro-Turn (cheated to camera so 2D face stays readable!)
   const gazeObj = ac.gaze && typeof ac.gaze === "object" ? ac.gaze : null;
-  const targetId = gazeObj?.targetId || (typeof ac.gaze === "string" ? ac.gaze : "") || (perf?.gazeTarget || "");
+  const targetId = gazeTargetId(ac, isLeadActor, shot);
   if (gazeObj && (gazeObj.horizontal !== undefined || gazeObj.vertical !== undefined)) {
     mot.gazeX = clamp(Number(gazeObj.horizontal) || 0, -1, 1);
     mot.gazeY = clamp(Number(gazeObj.vertical) || 0, -1, 1);
-  } else if (targetId && targetId !== ac.castId && targetMap.has(targetId)) {
+  } else if (targetId && targetMap.has(targetId)) {
     const tgt = targetMap.get(targetId);
     const headWorld = v3(mot.pos.x, mot.pos.y + AVATAR_HEAD_Y, mot.pos.z);
     const relLocal = rotY(sub3(tgt, headWorld), -mot.yaw);
     const forwardRef = Math.max(0.65, Math.abs(relLocal.z));
     mot.gazeX = clamp(relLocal.x / hyp2(relLocal.x, forwardRef), -0.95, 0.95);
     mot.gazeY = clamp(relLocal.y / 1.15, -0.85, 0.85);
-    if (ac.pose !== "head_turn" && ac.headYaw === undefined) {
-      mot.headYaw += clamp(mot.gazeX * 0.24, -0.28, 0.28);
-    }
-    if (ac.headPitch === undefined && ac.pose !== "faceplant") {
-      mot.headPitch += clamp(-mot.gazeY * 0.14, -0.18, 0.18);
-    }
+    const turn = gazeHeadTurn(ac, isLeadActor, shot);
+    if (turn.yaw) mot.headYaw += clamp(mot.gazeX * 0.24, -turn.yaw, turn.yaw);
+    if (turn.pitch) mot.headPitch += clamp(-mot.gazeY * 0.14, -turn.pitch, turn.pitch);
   }
 
   // 2. Executable Hand-Prop Interaction Semantics (hold | present | tap | slam | point | drop | receive)
