@@ -8,13 +8,12 @@ import { buildDeclarativeEpisodeBuilder, evalAvatarSDF, resolvePersonalSpace, yi
 const CAST = ["a", "b", "c", "d", "e"].map((id, i) => ({ id, name: id.toUpperCase(), theme3d: ["noob", "commuter", "builder", "office", "student"][i] }));
 
 /** Grid cells (2.5 cm) that lie inside two bodies at once, summed over every pair. */
-function overlapCells(spec, shotIdx = 0, phase = 0.5) {
+function overlapCells(spec, shotIdx = 0, phase = 0.5, st = 0.04) {
   const { buildShotScene } = buildDeclarativeEpisodeBuilder(spec);
   const sc = buildShotScene(shotIdx, phase, phase * (spec.shots[shotIdx].durationSec || 1));
   const cfgs = sc.scene.actorCfgs;
   const W = sc.actorWorld;
   let n = 0;
-  const st = 0.04;
   for (let a = 0; a < cfgs.length; a++) for (let b = a + 1; b < cfgs.length; b++) {
     const pa = W[a].pos;
     const pb = W[b].pos;
@@ -195,3 +194,82 @@ test("shoulder to shoulder, a gesture that moves away from the neighbour is kept
   assert.equal(pair(-1.2, 0).armRPitch, -1.2, "a point forward stays a point");
   assert.ok(pair(0, 1.4).armRRoll < 0.3, "an arm swung out sideways into the neighbour still comes in");
 });
+
+const pairShot = (slug, actors, { rig = "r6", dur = 1, ...shotExtra } = {}) => ({
+  slug,
+  cast: CAST.map((c) => ({ ...c, rig })),
+  shots: [{ id: "s1", durationSec: dur, camera: { size: "ws" }, ...shotExtra, actors }]
+});
+
+test("an R15 knee bent toward a neighbour counts: the shin never ends up inside them", () => {
+  const spec = (personalSpace) =>
+    pairShot("space_knee", [
+      { castId: "a", pos: [0, 0, 0], kneeLPitch: 1.1 },
+      { castId: "b", pos: [0, 0, 0.48] }
+    ], { rig: "r15", personalSpace });
+  assert.ok(overlapCells(spec(false), 0, 0.5, 0.02).n > 0, "the bent shin reaches the neighbour on these marks");
+  assert.equal(overlapCells(spec(undefined), 0, 0.5, 0.02).n, 0, "the solver measures the shin where the renderer draws it");
+});
+
+test("a dance never clips a neighbour between the moments the solver looked at", () => {
+  // A six-second dance rolls the body once a second: sampled every half second, every look
+  // lands on the roll at zero, so the bodies used to meet mid-roll.
+  const spec = pairShot("space_dance", [
+    { castId: "a", pos: [0, 0, 0], pose: "dance" },
+    { castId: "b", pos: [0.72, 0, 0], pose: "dance" }
+  ], { dur: 6 });
+  for (const phase of [0.25, 0.3333, 0.375, 0.5, 0.625]) {
+    assert.equal(overlapCells(spec, 0, phase, 0.02).n, 0, `no overlap at phase ${phase}`);
+  }
+});
+
+test("parts at different heights never collide: legs on a step beside a head are not pushed apart", () => {
+  const mots = [
+    { pos: { x: 0, y: 0, z: 0 }, yaw: 0 },
+    { pos: { x: 1.1, y: 1.3, z: 0 }, yaw: 0 }
+  ];
+  assert.equal(resolvePersonalSpace([{ castId: "a" }, { castId: "b" }], mots, {}), 0, "no solid part of one meets the other");
+  assert.deepEqual(mots.map((m) => [m.pos.x, m.pos.y, m.pos.z]), [[0, 0, 0], [1.1, 1.3, 0]]);
+});
+
+test("touching one neighbour at the shoulder never lets an arm into someone else", () => {
+  const person = (x, z, extra = {}) => ({ pos: { x, y: 0, z }, yaw: 0, armLPitch: 0, armRPitch: 0, armLRoll: 0, armRRoll: 0, ...extra });
+  const reach = (withShoulderNeighbour) => {
+    const mots = [person(0, 0, { armRPitch: 1.4 }), person(0.51, 0.55)];
+    if (withShoulderNeighbour) mots.push(person(0.6, 0));
+    yieldArms(mots.map((_, i) => ({ castId: `p${i}`, anchor: true })), mots, {});
+    return mots[0].armRPitch;
+  };
+  const alone = reach(false);
+  assert.ok(alone < 1, `the arm raised forward yields to the person in front (${alone.toFixed(2)})`);
+  assert.equal(reach(true), alone, "a third person pressed against the shoulder changes nothing");
+});
+
+test("an R15 forearm bent into a neighbour folds back like the rest of the gesture", () => {
+  const spec = (personalSpace) =>
+    pairShot("space_elbow", [
+      { castId: "a", pos: [0, 0, 0], elbowRPitch: 1.5, armRPitch: 0, anchor: true },
+      { castId: "b", pos: [0.51, 0, 0.45], anchor: true }
+    ], { rig: "r15", personalSpace });
+  assert.ok(overlapCells(spec(false), 0, 0.5, 0.02).n > 0, "the bent forearm reaches the neighbour");
+  assert.equal(overlapCells(spec(undefined), 0, 0.5, 0.02).n, 0, "with the elbow measured, it stays out");
+});
+
+test("a hand's corner does not poke into the back of the person in front", () => {
+  // The arm is a square box: its corners stand further from its middle than its faces do.
+  const mots = [
+    { pos: { x: 0, y: 0, z: 0.33 }, yaw: 0, armLPitch: 0, armRPitch: 0, armLRoll: 0, armRRoll: 0 },
+    { pos: { x: 0.72, y: 0, z: -0.33 }, yaw: 0, armLPitch: 1.27, armLRoll: 0.45, armRPitch: 0, armRRoll: 0 }
+  ];
+  yieldArms([{ castId: "a" }, { castId: "b" }], mots, {});
+  const cfg = (m) => ({ ...m, rig: "r6", theme: "noob" });
+  let inside = 0;
+  for (let x = -0.4; x <= 0.4; x += 0.02)
+    for (let z = 0; z <= 0.4; z += 0.02)
+      for (let y = -0.2; y <= 0.6; y += 0.02) {
+        const p = { x, y, z };
+        if (evalAvatarSDF(p, cfg(mots[0])).d < 0 && evalAvatarSDF(p, cfg(mots[1])).d < 0) inside += 1;
+      }
+  assert.equal(inside, 0, `the reaching hand stops at the back (${inside} cells inside, arm pitch ${mots[1].armLPitch.toFixed(2)})`);
+});
+
