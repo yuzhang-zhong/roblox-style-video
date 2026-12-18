@@ -85,6 +85,13 @@ Or install from the default branch with the cross-agent Skills CLI (Claude Code,
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
+In Claude Code you can also add this repository as a plugin marketplace and install the plugin, which tracks the default branch:
+
+```text
+/plugin marketplace add yuzhang-zhong/roblox-style-video
+/plugin install roblox-style-video@roblox-style-video
+```
+
 If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
 
 Once installed, try prompting your agent:
