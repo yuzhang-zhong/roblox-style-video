@@ -85,6 +85,13 @@ gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
 npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
 ```
 
+在 Claude Code 里，也可以把本仓库添加为插件市场，再安装插件（跟随默认分支更新）：
+
+```text
+/plugin marketplace add yuzhang-zhong/roblox-style-video
+/plugin install roblox-style-video@roblox-style-video
+```
+
 如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
 
 装好后，可以直接这样向 Agent 提需求：
