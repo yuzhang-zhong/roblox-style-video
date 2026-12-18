@@ -4358,6 +4358,28 @@ function bounceTrackFor(actor, actorIdx, shotCtx) {
 }
 
 /**
+ * The rig a performer is drawn with. One rule, shared by the frame builder, the public pose
+ * sampler and everything that measures bodies: the actor's own rig, else its cast entry's
+ * (visualDNA.rig, then rig), else the episode's, else R6. An actor whose castId is not in the
+ * cast is drawn as the first cast entry, so it takes that entry's rig.
+ */
+export function resolveActorRig(specData = {}, actor = {}) {
+  if (actor && actor.rig) return String(actor.rig).toLowerCase();
+  const cast = Array.isArray(specData.cast) ? specData.cast : [];
+  const entry = cast.find((c, idx) => c && (c.id || `cast_${idx}`) === (actor && actor.castId)) || cast[0] || {};
+  const vis = entry.visualDNA && typeof entry.visualDNA === "object" ? entry.visualDNA : {};
+  return String(vis.rig || entry.rig || specData.rig || "r6").toLowerCase();
+}
+
+/**
+ * Everything about a shot that poses its bodies, built the same way wherever a shot is posed:
+ * duration, speech, motion style and each actor's rig.
+ */
+function shotPoseContext(specData, shot, actors, dur, motion) {
+  return { dur, speech: speakingWindows(shot, dur), motion, shot, rigs: actors.map((ac) => resolveActorRig(specData, ac || {})) };
+}
+
+/**
  * resolveActorMotion in the episode's motion style, with the shot's own body attitude
  * (performance.bodyAttitude: the lead performer leans forward or recoils). Everything that
  * poses the body is settled here, before the crowd is spaced, so spacing measures the body
@@ -4472,7 +4494,7 @@ function upperJoints(m) {
 
 /**
  * The solid parts of a posed body other than its arms, exactly as evalAvatarFast draws them for
- * the body's rig, as { group, joints, c, h } (centre and half size in the part's rest frame).
+ * the body's rig, as { joints, c, h } (centre and half size in the part's rest frame).
  * The torso is 2 x 2 x 1 studs (an R15 one splits into UpperTorso and LowerTorso), the head
  * 1.25 studs with a little hair, each leg 1 x 2 x 1 from its hip; an R15 leg is a thigh and a
  * shin hinged at the knee, so a bent knee carries the shin wherever the renderer puts it.
@@ -4481,20 +4503,20 @@ function bodySolids(m) {
   const up = upperJoints(m);
   const parts = isR15(m)
     ? [
-        { group: "upper", joints: up, c: [0, 0.275, 0], h: [0.34, 0.242, 0.17] },
-        { group: "upper", joints: up, c: [0, -0.065, 0], h: [0.336, 0.092, 0.168] }
+        { joints: up, c: [0, 0.275, 0], h: [0.34, 0.242, 0.17] },
+        { joints: up, c: [0, -0.065, 0], h: [0.336, 0.092, 0.168] }
       ]
-    : [{ group: "upper", joints: up, c: [0, 0.18, 0], h: [0.34, 0.34, 0.17] }];
-  parts.push({ group: "upper", joints: up, c: [0, AVATAR_HEAD_Y, 0], h: [0.24, 0.24, 0.24] });
+    : [{ joints: up, c: [0, 0.18, 0], h: [0.34, 0.34, 0.17] }];
+  parts.push({ joints: up, c: [0, AVATAR_HEAD_Y, 0], h: [0.24, 0.24, 0.24] });
   for (const side of [-1, 1]) {
     const hip = [R6_WAIST_Y, -(Number(side < 0 ? m.legLPitch : m.legRPitch) || 0)];
     if (!isR15(m)) {
-      parts.push({ group: "legs", joints: [hip], c: [side * 0.172, -0.5, 0], h: [0.167, 0.34, 0.167] });
+      parts.push({ joints: [hip], c: [side * 0.172, -0.5, 0], h: [0.167, 0.34, 0.167] });
       continue;
     }
     const knee = [R15_KNEE_Y, -(Number(side < 0 ? m.kneeLPitch : m.kneeRPitch) || 0)];
-    parts.push({ group: "legs", joints: [hip], c: [side * 0.172, -0.328, 0], h: [0.166, 0.166, 0.166] });
-    parts.push({ group: "legs", joints: [knee, hip], c: [side * 0.172, -0.672, 0], h: [0.165, 0.166, 0.165] });
+    parts.push({ joints: [hip], c: [side * 0.172, -0.328, 0], h: [0.166, 0.166, 0.166] });
+    parts.push({ joints: [knee, hip], c: [side * 0.172, -0.672, 0], h: [0.165, 0.166, 0.165] });
   }
   return parts;
 }
@@ -4502,21 +4524,21 @@ function bodySolids(m) {
 // Arms hanging at rest (gestures are kept out of neighbours by yieldArms instead).
 function hangingArms(m) {
   const up = upperJoints(m);
-  return [-1, 1].map((side) => ({ group: "upper", joints: up, c: [side * R6_SHOULDER_X, 0.18, 0], h: [0.166, 0.34, 0.166] }));
+  return [-1, 1].map((side) => ({ joints: up, c: [side * R6_SHOULDER_X, 0.18, 0], h: [0.166, 0.34, 0.166] }));
 }
 
 /**
- * The room one pose takes, in the body's own yaw frame relative to pos, per group of parts: the
- * upper body (torso, head and hanging arms) and the legs, each as a floor box [x0, x1, z0, z1]
- * and its own height range [y0, y1]. Measured on the corners of the posed parts.
+ * The room one pose takes, part by part: for every solid the renderer draws (torso, head,
+ * hanging arms, legs; on R15 thighs and shins too) a floor box [x0, x1, z0, z1] in the body's
+ * own yaw frame relative to pos and its own height range [y0, y1], measured on the part's
+ * posed corners. Each part keeps its own width and height, so a head is as wide as a head
+ * and never borrows the width of the arms beside it.
  */
 function spacePoseExtent(m) {
   const at0 = { ...m, pos: v3(0, 0, 0) };
   const yaw = Number(m.yaw) || 0;
-  const blank = () => ({ box: [Infinity, -Infinity, Infinity, -Infinity], y: [Infinity, -Infinity] });
-  const ext = { upper: blank(), legs: blank() };
-  for (const { group, joints, c, h } of [...bodySolids(at0), ...hangingArms(at0)]) {
-    const g = ext[group];
+  return [...bodySolids(at0), ...hangingArms(at0)].map(({ joints, c, h }) => {
+    const g = { box: [Infinity, -Infinity, Infinity, -Infinity], y: [Infinity, -Infinity] };
     for (let n = 0; n < 8; n += 1) {
       const w = bodyToWorld(at0, v3(c[0] + (n & 1 ? h[0] : -h[0]), c[1] + (n & 2 ? h[1] : -h[1]), c[2] + (n & 4 ? h[2] : -h[2])), joints);
       const q = rotY(w, -yaw);
@@ -4527,16 +4549,31 @@ function spacePoseExtent(m) {
       g.y[0] = Math.min(g.y[0], w.y);
       g.y[1] = Math.max(g.y[1], w.y);
     }
-  }
-  return ext;
+    return g;
+  });
 }
 
+/** Two extents of the same body merged part by part. */
 function spaceMergeExtent(a, b) {
-  const merge = (p, q) => ({
-    box: [Math.min(p.box[0], q.box[0]), Math.max(p.box[1], q.box[1]), Math.min(p.box[2], q.box[2]), Math.max(p.box[3], q.box[3])],
-    y: [Math.min(p.y[0], q.y[0]), Math.max(p.y[1], q.y[1])]
+  if (a.length !== b.length) return [...a, ...b];
+  return a.map((p, i) => {
+    const q = b[i];
+    return {
+      box: [Math.min(p.box[0], q.box[0]), Math.max(p.box[1], q.box[1]), Math.min(p.box[2], q.box[2]), Math.max(p.box[3], q.box[3])],
+      y: [Math.min(p.y[0], q.y[0]), Math.max(p.y[1], q.y[1])]
+    };
   });
-  return { upper: merge(a.upper, b.upper), legs: merge(a.legs, b.legs) };
+}
+
+/**
+ * What personal space has worked out for one shot, kept with the context the shot is posed in
+ * (the frame builder keeps one per shot, so it lasts across frames and belongs to that
+ * builder's cast and rigs): each body's room over the shot and where everyone stood at each
+ * step. A context without one gets its own.
+ */
+function spaceCache(shotCtx) {
+  if (!shotCtx.space) shotCtx.space = { extents: new Map(), timeline: [] };
+  return shotCtx.space;
 }
 
 /**
@@ -4547,13 +4584,11 @@ function spaceMergeExtent(a, b) {
  * is always added on top, without changing the shot's envelope, so whatever happens between
  * samples is still covered. Without the shot, the pose of the moment.
  */
-const SPACE_EXTENTS = new WeakMap();
 function spaceExtent(actor, idx, shotCtx, mot) {
   const now = spacePoseExtent(mot);
   if (!shotCtx || !shotCtx.shot) return now;
-  let perShot = SPACE_EXTENTS.get(shotCtx.shot);
-  if (!perShot) SPACE_EXTENTS.set(shotCtx.shot, (perShot = new Map()));
-  const key = `${idx}:${actor && (actor.castId || actor.id)}`;
+  const perShot = spaceCache(shotCtx).extents;
+  const key = `${idx}:${actor && (actor.castId || actor.id)}:${mot.rig || "r6"}`;
   let env = perShot.get(key);
   if (!env) {
     const dur = Number(shotCtx.dur) || 3;
@@ -4577,11 +4612,26 @@ function spaceBox(pos, yaw, x0, x1, z0, z1) {
   return { x: pos.x + ux[0] * lx + uz[0] * lz, z: pos.z + ux[1] * lx + uz[1] * lz, ux, uz, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
 }
 
-/** The space a body takes where it stands: a floor box with its own height range per group of parts. */
+/** Where a set of floor boxes can reach: x, z and height bounds, the gap included. */
+function spaceBound(boxes) {
+  const b = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
+  for (const bx of boxes) {
+    const rx = SPACE_GAP / 2 + bx.hx * Math.abs(bx.ux[0]) + bx.hz * Math.abs(bx.uz[0]);
+    const rz = SPACE_GAP / 2 + bx.hx * Math.abs(bx.ux[1]) + bx.hz * Math.abs(bx.uz[1]);
+    b[0] = Math.min(b[0], bx.x - rx);
+    b[1] = Math.max(b[1], bx.x + rx);
+    b[2] = Math.min(b[2], bx.z - rz);
+    b[3] = Math.max(b[3], bx.z + rz);
+    b[4] = Math.min(b[4], bx.y0);
+    b[5] = Math.max(b[5], bx.y1);
+  }
+  return b;
+}
+
+/** The space a body takes where it stands: one floor box with its own height range per part. */
 function spaceFootprint(pos, yaw, ext) {
-  return {
-    boxes: [ext.upper, ext.legs].map((g) => ({ ...spaceBox(pos, yaw, ...g.box), y0: pos.y + g.y[0], y1: pos.y + g.y[1] }))
-  };
+  const boxes = ext.map((g) => ({ ...spaceBox(pos, yaw, ...g.box), y0: pos.y + g.y[0], y1: pos.y + g.y[1] }));
+  return { boxes, bound: spaceBound(boxes) };
 }
 
 /** How far two boxes overlap and the axis to part them along (separating axis test). */
@@ -4609,6 +4659,9 @@ function spaceBoxOverlap(a, b) {
  * floor boxes cross (a step up, a stage, a balcony).
  */
 function spaceOverlap(A, B) {
+  const a0 = A.bound;
+  const b0 = B.bound;
+  if (a0[1] <= b0[0] || b0[1] <= a0[0] || a0[3] <= b0[2] || b0[3] <= a0[2] || a0[5] <= b0[4] || b0[5] <= a0[4]) return null;
   let best = null;
   for (const a of A.boxes) for (const b of B.boxes) {
     if (a.y1 <= b.y0 || b.y1 <= a.y0) continue;
@@ -4644,7 +4697,10 @@ function spaceRelax(bodies, mots) {
     if (Math.abs(ex) > 0.05) return ex > 0 ? 1 : -1;
     return 1;
   };
-  const shifted = (B, dx, dz) => ({ ...B, boxes: B.boxes.map((bx) => ({ ...bx, x: bx.x + dx, z: bx.z + dz })) });
+  const shifted = (B, dx, dz) => ({
+    boxes: B.boxes.map((bx) => ({ ...bx, x: bx.x + dx, z: bx.z + dz })),
+    bound: [B.bound[0] + dx, B.bound[1] + dx, B.bound[2] + dz, B.bound[3] + dz, B.bound[4], B.bound[5]]
+  });
   const clearAlong = (A, B, dx, dz) => {
     let lo = 0;
     let hi = 0.25;
@@ -4714,12 +4770,10 @@ function spaceRelax(bodies, mots) {
  * toward their own mark (SPACE_RETURN_TAU), so a step aside to let someone pass is undone
  * once they have passed. Returns [dx, dz] per actor index.
  */
-const SPACE_TIMELINES = new WeakMap();
 const SPACE_STEP = 1 / 30;
 const SPACE_RETURN = Math.exp(-SPACE_STEP / SPACE_RETURN_TAU);
 function spaceOffsetsAt(actors, shotCtx, t) {
-  let line = SPACE_TIMELINES.get(shotCtx.shot);
-  if (!line) SPACE_TIMELINES.set(shotCtx.shot, (line = []));
+  const line = spaceCache(shotCtx).timeline;
   const dur = Number(shotCtx.dur) || 3;
   const last = Math.ceil(clamp(t, 0, dur) / SPACE_STEP);
   for (let k = line.length; k <= last; k += 1) {
@@ -4773,19 +4827,10 @@ export function resolvePersonalSpace(actors = [], mots = [], shot = {}, shotCtx 
   return most;
 }
 
-function boxDistance(p, c, h) {
-  const qx = Math.abs(p.x - c[0]) - h[0];
-  const qy = Math.abs(p.y - c[1]) - h[1];
-  const qz = Math.abs(p.z - c[2]) - h[2];
-  const ox = Math.max(qx, 0);
-  const oy = Math.max(qy, 0);
-  const oz = Math.max(qz, 0);
-  return Math.hypot(ox, oy, oz) + Math.min(Math.max(qx, qy, qz), 0);
-}
-
 // ---- Posed parts as boxes in world space ----
 // Gestures are measured on the same boxes the renderer draws (the arm's own 1 x 2 x 1 stud
-// box, its corners included), not on a rounded stand-in that a corner could poke through.
+// box, its corners included): an exact test for whether two boxes meet, and the depth of the
+// deepest point for how far.
 
 function dot3v(a, b) {
   return a.x * b.x + a.y * b.y + a.z * b.z;
@@ -4798,45 +4843,71 @@ function orientedBox(toWorld, c, h) {
   return { c: C, u, h, r: Math.hypot(h[0], h[1], h[2]) };
 }
 
+/**
+ * Whether two boxes meet, exactly: the separating axis test on the 15 axes of two boxes (each
+ * box's three face normals and every pair of edges). Above 0, the widest gap found along any
+ * axis (they are at least that far apart); 0 or below, they meet.
+ */
+function boxSeparation(a, b) {
+  const d = sub3(b.c, a.c);
+  const gap = len3(d) - a.r - b.r;
+  if (gap > 0) return gap;
+  let best = -Infinity;
+  const along = (L) => {
+    const l = len3(L);
+    if (l < 1e-6) return;
+    const ra = a.h[0] * Math.abs(dot3v(a.u[0], L)) + a.h[1] * Math.abs(dot3v(a.u[1], L)) + a.h[2] * Math.abs(dot3v(a.u[2], L));
+    const rb = b.h[0] * Math.abs(dot3v(b.u[0], L)) + b.h[1] * Math.abs(dot3v(b.u[1], L)) + b.h[2] * Math.abs(dot3v(b.u[2], L));
+    best = Math.max(best, (Math.abs(dot3v(d, L)) - ra - rb) / l);
+  };
+  for (const u of a.u) along(u);
+  for (const u of b.u) along(u);
+  for (const ua of a.u) for (const ub of b.u) along(cross3(ua, ub));
+  return best;
+}
+
+function boxDistance(p, h) {
+  const qx = Math.abs(p.x) - h[0];
+  const qy = Math.abs(p.y) - h[1];
+  const qz = Math.abs(p.z) - h[2];
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
+}
+
 /** Signed distance from world point P to an oriented box (below 0: inside). */
 function boxSDF(b, P) {
   const d = sub3(P, b.c);
-  return boxDistance(v3(dot3v(d, b.u[0]), dot3v(d, b.u[1]), dot3v(d, b.u[2])), [0, 0, 0], b.h);
+  return boxDistance(v3(dot3v(d, b.u[0]), dot3v(d, b.u[1]), dot3v(d, b.u[2])), b.h);
 }
 
-// Where to probe a box: its corners, five points along each edge and its face centres, in
-// units of its half sizes. Two convex boxes can only meet at a corner or an edge of one.
-const BOX_PROBES = (() => {
-  const out = [];
-  const ts = [-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1];
-  for (const a of ts) for (const b of ts) for (const c of ts) {
-    const onEdges = [a, b, c].filter((v) => Math.abs(v) === 1).length;
-    const faceCentre = [a, b, c].filter((v) => v === 0).length === 2 && onEdges === 1;
-    if (onEdges >= 2 || faceCentre) out.push([a, b, c]);
-  }
-  return out;
-})();
+// Points through a whole box, its inside included (a 5 x 5 x 5 grid over its half sizes).
+const BOX_GRID = [-1, -0.5, 0, 0.5, 1];
 
-function boxProbes(b) {
-  if (!b.probes) {
-    b.probes = BOX_PROBES.map(([a, p, q]) => {
-      const x = a * b.h[0];
-      const y = p * b.h[1];
-      const z = q * b.h[2];
-      return v3(b.c.x + b.u[0].x * x + b.u[1].x * y + b.u[2].x * z, b.c.y + b.u[0].y * x + b.u[1].y * y + b.u[2].y * z, b.c.z + b.u[0].z * x + b.u[1].z * y + b.u[2].z * z);
-    });
+function boxPoints(b) {
+  if (!b.points) {
+    b.points = [];
+    for (const x of BOX_GRID) for (const y of BOX_GRID) for (const z of BOX_GRID) {
+      const px = x * b.h[0];
+      const py = y * b.h[1];
+      const pz = z * b.h[2];
+      b.points.push(v3(b.c.x + b.u[0].x * px + b.u[1].x * py + b.u[2].x * pz, b.c.y + b.u[0].y * px + b.u[1].y * py + b.u[2].y * pz, b.c.z + b.u[0].z * px + b.u[1].z * py + b.u[2].z * pz));
+    }
   }
-  return b.probes;
+  return b.points;
 }
 
-/** How far two boxes keep apart; below 0 they overlap (by about that much). */
+/**
+ * How far two boxes keep apart, signed. Whether they meet comes from the exact separating
+ * axis test, so no overlap is ever missed, however the boxes line up (two boxes in the same
+ * place meet). When they do meet, how deep: the deepest point of either box inside the other,
+ * the depth a viewer sees a part poke in by. Below 0 they overlap by about that much.
+ */
 function boxClearance(a, b) {
-  const gap = len3(sub3(a.c, b.c)) - a.r - b.r;
-  if (gap > 0) return gap;
-  let best = Infinity;
-  for (const P of boxProbes(a)) best = Math.min(best, boxSDF(b, P));
-  for (const P of boxProbes(b)) best = Math.min(best, boxSDF(a, P));
-  return best;
+  const sep = boxSeparation(a, b);
+  if (sep > 0) return sep;
+  let deepest = 0;
+  for (const P of boxPoints(a)) deepest = Math.min(deepest, boxSDF(b, P));
+  for (const P of boxPoints(b)) deepest = Math.min(deepest, boxSDF(a, P));
+  return Math.min(deepest, -1e-6);
 }
 
 function boxesClearance(A, B) {
@@ -4876,15 +4947,20 @@ function armBoxes(m, side, pitch, roll, elbow = 0) {
 
 /**
  * Keep gestures out of the neighbours: an arm whose swing would cross another performer's
- * torso, head or legs, or another performer's arm, makes the same move smaller. A raised arm
- * folds toward straight up, any other toward hanging down (an R15 elbow straightens with it),
- * so a wave stays a wave. Checked in 3D on the posed boxes as drawn for each rig (leans, bows
- * and bent knees included), after acting, on each frame's final arm angles, so a gesture is
- * only as small as it has to be. Only contact the gesture itself makes counts: whatever
- * contact the arm already has with one person when it hangs at rest (two people shoulder to
- * shoulder) is the floor for that person alone. A gesture may come as close to each person as
- * the resting arm already is, and no closer, so touching one person never lets the arm into
- * anyone else. mots[i] belongs to actors[i], changed in place.
+ * torso, head or legs, or another performer's arm, makes the same move smaller. Checked in
+ * 3D on the posed boxes as drawn for each rig (leans, bows and bent knees included), after
+ * acting, on each frame's final arm angles, so a gesture is only as small as it has to be.
+ *
+ * The contact allowed is the contact nobody can avoid: the arm hanging at rest, the pose the
+ * body's own footprint already makes room for. Whatever that resting arm already touches (two
+ * people shoulder to shoulder) is the floor for that person alone, and a gesture may come as
+ * close to each person as the resting arm is, and no closer. Never the gesture itself: a raised
+ * arm is not allowed into a head just because it starts there.
+ *
+ * Each arm gives way along one path that ends at a pose within every floor. A raised arm
+ * first folds toward straight up, so a wave stays a wave, when straight up is clear;
+ * otherwise, and for every other gesture, it folds toward hanging (an R15 elbow straightens
+ * with it). mots[i] belongs to actors[i], changed in place.
  */
 export function yieldArms(actors = [], mots = [], shot = {}) {
   if (!shot || shot.personalSpace === false) return;
@@ -4894,21 +4970,9 @@ export function yieldArms(actors = [], mots = [], shot = {}) {
     if (m && !spaceSkips(ac) && m.pos && Number.isFinite(m.pos.x)) people.push({ i, ac, m, body: bodyBoxes(m) });
   });
   if (people.length < 2) return;
-  const arms = [];
-  for (const p of people) {
-    for (const side of [-1, 1]) {
-      const pk = side > 0 ? "armRPitch" : "armLPitch";
-      const rk = side > 0 ? "armRRoll" : "armLRoll";
-      const ek = side > 0 ? "elbowRPitch" : "elbowLPitch";
-      const pitch = Number(p.m[pk]) || 0;
-      const roll = Number(p.m[rk]) || 0;
-      const elbow = Number(p.m[ek]) || 0;
-      const rest = Math.abs(pitch) > Math.PI / 2 ? Math.sign(pitch) * Math.PI : 0;
-      const at = (k) => armBoxes(p.m, side, rest + k * (pitch - rest), k * roll, k * elbow);
-      arms.push({ p, side, pk, rk, ek, pitch, roll, elbow, rest, at, k: 1 });
-    }
-  }
-  // The largest k in [0, 1] at which ok(k) holds (ok(0) always does: the arm at rest).
+  // A contact is allowed when it goes no deeper than the same contact at rest.
+  const within = (clear, restClear) => clear >= Math.min(0, restClear) - 1e-9;
+  // The largest k in [0, 1] at which ok(k) holds (callers make sure ok(0) does).
   const yieldTo = (ok) => {
     if (ok(1)) return 1;
     let lo = 0;
@@ -4920,34 +4984,59 @@ export function yieldArms(actors = [], mots = [], shot = {}) {
     }
     return lo;
   };
-  // A contact is allowed when it goes no deeper than the same contact at rest.
-  const within = (clear, restClear) => clear >= Math.min(0, restClear) - 1e-9;
-  // Against other people's bodies first (each person held to their own floor), then arm
-  // against arm (both give way equally).
-  for (const arm of arms) {
-    const atRest = arm.at(0);
-    const others = people.filter((q) => q !== arm.p).map((q) => ({ body: q.body, floor: boxesClearance(atRest, q.body) }));
-    arm.k = yieldTo((k) => {
-      const boxes = arm.at(k);
-      return others.every((q) => within(boxesClearance(boxes, q.body), q.floor));
-    });
+  const arms = [];
+  for (const p of people) {
+    for (const side of [-1, 1]) {
+      const pk = side > 0 ? "armRPitch" : "armLPitch";
+      const rk = side > 0 ? "armRRoll" : "armLRoll";
+      const ek = side > 0 ? "elbowRPitch" : "elbowLPitch";
+      const pitch = Number(p.m[pk]) || 0;
+      const roll = Number(p.m[rk]) || 0;
+      const elbow = Number(p.m[ek]) || 0;
+      const hang = armBoxes(p.m, side, 0, 0, 0);
+      const others = people.filter((q) => q !== p).map((q) => ({ body: q.body, floor: boxesClearance(hang, q.body) }));
+      const arm = { p, side, pk, rk, ek, pitch, roll, elbow, hang, k: 1, origin: 0 };
+      arm.at = (k) => armBoxes(p.m, side, arm.origin + k * (pitch - arm.origin), k * roll, k * elbow);
+      arm.clearOfBodies = (boxes) => others.every((q) => within(boxesClearance(boxes, q.body), q.floor));
+      // Fold along a path whose end (k = 0) is within every floor: straight up for a raised
+      // arm when that is clear, else hanging, which always is.
+      arm.settle = (preferUp) => {
+        const up = Math.sign(pitch) * Math.PI;
+        arm.origin = preferUp && Math.abs(pitch) > Math.PI / 2 && arm.clearOfBodies(armBoxes(p.m, side, up, 0, 0)) ? up : 0;
+        arm.k = yieldTo((k) => arm.clearOfBodies(arm.at(k)));
+      };
+      arm.settle(true);
+      arms.push(arm);
+    }
   }
+  // Arm against arm: both give way together, each staying clear of everyone's bodies. The
+  // floor is the two arms hanging at rest.
   for (let a = 0; a < arms.length; a += 1) {
     for (let b = a + 1; b < arms.length; b += 1) {
       const A = arms[a];
       const B = arms[b];
       if (A.p === B.p) continue;
-      const ka = A.k;
-      const kb = B.k;
-      const floor = boxesClearance(A.at(0), B.at(0));
-      const s = yieldTo((k) => within(boxesClearance(A.at(ka * k), B.at(kb * k)), floor));
+      const floor = boxesClearance(A.hang, B.hang);
+      const ka = () => A.k;
+      const kb = () => B.k;
+      const ok = (s) => {
+        const ba = A.at(ka() * s);
+        const bb = B.at(kb() * s);
+        return within(boxesClearance(ba, bb), floor) && A.clearOfBodies(ba) && B.clearOfBodies(bb);
+      };
+      // Two arms both folded up can still cross: then they fold toward hanging instead.
+      if (!ok(0)) {
+        if (A.origin) A.settle(false);
+        if (B.origin) B.settle(false);
+      }
+      const s = yieldTo(ok);
       A.k *= s;
       B.k *= s;
     }
   }
   for (const arm of arms) {
     if (arm.k >= 0.999) continue;
-    arm.p.m[arm.pk] = arm.rest + arm.k * (arm.pitch - arm.rest);
+    arm.p.m[arm.pk] = arm.origin + arm.k * (arm.pitch - arm.origin);
     arm.p.m[arm.rk] = arm.k * arm.roll;
     if (arm.elbow) arm.p.m[arm.ek] = arm.k * arm.elbow;
   }
@@ -4962,7 +5051,7 @@ export function sampleActorMotion(specData = {}, shotIdx = 0, actorIdx = 0, tSec
   const actor = (Array.isArray(shot.actors) ? shot.actors : [])[actorIdx];
   if (!actor) return null;
   const dur = Number(computeEpisodeTimingPlan(specData).shotDurations[shotIdx]) || 3;
-  const shotCtx = { dur, speech: speakingWindows(shot, dur), motion: resolveMotionStyle(specData, opts.motion), shot };
+  const shotCtx = shotPoseContext(specData, shot, shot.actors, dur, resolveMotionStyle(specData, opts.motion));
   return resolveActorMotionStyled(actor, clamp(Number(tSec) / dur, 0, 1), Number(tSec), shotCtx, actorIdx);
 }
 
@@ -4993,7 +5082,7 @@ export function measureOpeningMotion(specData = {}, opts = {}) {
     const shakeAt = Number(camSpec.shakeAt ?? 0) * dur;
     const camMove = camSpec.move && camSpec.move !== "static" ? String(camSpec.move) : Number(camSpec.shake) > 0 && shakeAt < span ? "shake" : null;
     if (camMove && !out.cameraMove) out.cameraMove = camMove;
-    const shotCtx = { dur, speech: speakingWindows(shot, dur), motion, shot };
+    const shotCtx = shotPoseContext(specData, shot, Array.isArray(shot.actors) ? shot.actors : [], dur, motion);
     const steps = Math.max(2, Math.round(span * 24));
     (Array.isArray(shot.actors) ? shot.actors : []).forEach((ac, idx) => {
       if (!ac || typeof ac !== "object") return;
@@ -5406,7 +5495,7 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
     return {
       id,
       name: c.name || id,
-      rig: vis.rig || c.rig || specData.rig || "r6",
+      rig: resolveActorRig({ ...specData, cast: [c] }, { castId: id }),
       theme,
       customPalette: pal,
       accessories,
@@ -5419,8 +5508,12 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
   });
   const castMap = new Map(castEntries.map((e) => [e.id, e]));
   const primaryCast = castEntries[0];
-  // The rig a performer is drawn with: their own, else their cast entry's.
-  const actorRig = (ac) => String(ac.rig || (castMap.get(ac.castId) || primaryCast || {}).rig || "r6").toLowerCase();
+  // The rig a performer is drawn with (the one rule the pose sampler shares).
+  const actorRig = (ac) => resolveActorRig({ ...specData, cast: castList }, ac);
+  // What personal space has worked out per shot (each body's room over the shot, where
+  // everyone stood at each step), kept with this builder: another builder of the same shots
+  // with another cast or rig works its own out.
+  const spaceCaches = new Map();
 
   const { shotDurations } = computeEpisodeTimingPlan(specData);
   const motionStyle = resolveMotionStyle(specData);
@@ -5516,7 +5609,9 @@ export function buildDeclarativeEpisodeBuilder(specData = {}) {
     const blocks = Array.isArray(shot.blocks) ? shot.blocks : [];
 
     // Precompute actor base motions & 3D stage targets so every actor's pupil gaze & interaction resolve deterministically
-    const shotCtx = { dur: shotDurations[sIdx] || 3, speech: speakingWindows(shot, shotDurations[sIdx] || 3), motion: motionStyle, shot, rigs: actors.map(actorRig) };
+    const shotCtx = shotPoseContext({ ...specData, cast: castList }, shot, actors, shotDurations[sIdx] || 3, motionStyle);
+    if (!spaceCaches.has(sIdx)) spaceCaches.set(sIdx, { extents: new Map(), timeline: [] });
+    shotCtx.space = spaceCaches.get(sIdx);
     const baseMotList = actors.map((ac, idx) => resolveActorMotionStyled(ac, phase, tLocal, shotCtx, idx));
     // Bodies never pass through each other: part any overlapping performers before the camera
     // is solved, so framing, gaze and focus all follow where people really stand.

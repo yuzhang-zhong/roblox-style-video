@@ -734,7 +734,9 @@ test("acting layer: speakers gesture and lip-sync, listeners nod, gestures move 
     ],
     shots: [
       { durationSec: 3, camera: { size: "mws", subject: ["mo", "noob"] }, actors: [actor("mo", -0.6, "idle", "grin"), actor("noob", 0.6, "idle", "smile")], dialogue: [{ speaker: "mo", zh: "最后一个空座是我的！", en: "That last seat is mine!", emotion: "excited" }] },
-      { durationSec: 2, chatEn: "Say what?", speaker: "noob", actors: [actor("mo", -0.6, "arms_crossed", "angry"), actor("noob", 0.6, "shrug", "dizzy")] },
+      // Far enough apart that the shrug never reaches the crossed arms: personal space would
+      // (rightly) shrink both gestures, and this test is about the acting layer.
+      { durationSec: 2, chatEn: "Say what?", speaker: "noob", actors: [actor("mo", -0.9, "arms_crossed", "angry"), actor("noob", 0.9, "shrug", "dizzy")] },
       { durationSec: 2, actors: [actor("mo", -0.6, "idle", "grin", { acting: false }), actor("noob", 0.6, "idle", "smile", { acting: false })], dialogue: [{ speaker: "mo", zh: "嗯。" }] }
     ]
   };

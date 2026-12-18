@@ -3,7 +3,14 @@
 // solver uses, so the test checks what a viewer would see.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildDeclarativeEpisodeBuilder, evalAvatarSDF, resolvePersonalSpace, yieldArms } from "../scripts/render_preview.mjs";
+import {
+  buildAvatarRig,
+  buildDeclarativeEpisodeBuilder,
+  evalAvatarSDF,
+  resolvePersonalSpace,
+  sampleActorMotion,
+  yieldArms
+} from "../scripts/render_preview.mjs";
 
 const CAST = ["a", "b", "c", "d", "e"].map((id, i) => ({ id, name: id.toUpperCase(), theme3d: ["noob", "commuter", "builder", "office", "student"][i] }));
 
@@ -195,6 +202,27 @@ test("shoulder to shoulder, a gesture that moves away from the neighbour is kept
   assert.ok(pair(0, 1.4).armRRoll < 0.3, "an arm swung out sideways into the neighbour still comes in");
 });
 
+/** A pose as the renderer draws it: with its rig built, so every joint angle counts. */
+const rigged = (m, rig = "r6") => {
+  const cfg = { ...m, rig, theme: "noob" };
+  cfg.__rig = buildAvatarRig(cfg);
+  return cfg;
+};
+
+/** Cells (2 cm) inside both rigged bodies, in the box around two people standing near the origin. */
+function riggedOverlap(m0, m1, rig = "r6", st = 0.02) {
+  const a = rigged(m0, rig);
+  const b = rigged(m1, rig);
+  let n = 0;
+  for (let x = -0.9; x <= 2.3; x += st)
+    for (let z = -0.8; z <= 1.0; z += st)
+      for (let y = -0.95; y <= 1.3; y += st) {
+        const p = { x, y, z };
+        if (evalAvatarSDF(p, b).d < 0 && evalAvatarSDF(p, a).d < 0) n++;
+      }
+  return n;
+}
+
 const pairShot = (slug, actors, { rig = "r6", dur = 1, ...shotExtra } = {}) => ({
   slug,
   cast: CAST.map((c) => ({ ...c, rig })),
@@ -262,7 +290,8 @@ test("a hand's corner does not poke into the back of the person in front", () =>
     { pos: { x: 0.72, y: 0, z: -0.33 }, yaw: 0, armLPitch: 1.27, armLRoll: 0.45, armRPitch: 0, armRRoll: 0 }
   ];
   yieldArms([{ castId: "a" }, { castId: "b" }], mots, {});
-  const cfg = (m) => ({ ...m, rig: "r6", theme: "noob" });
+  // The rigged body is what the renderer draws; the legacy SDF path ignores arm roll.
+  const cfg = (m) => rigged(m);
   let inside = 0;
   for (let x = -0.4; x <= 0.4; x += 0.02)
     for (let z = 0; z <= 0.4; z += 0.02)
@@ -273,3 +302,57 @@ test("a hand's corner does not poke into the back of the person in front", () =>
   assert.equal(inside, 0, `the reaching hand stops at the back (${inside} cells inside, arm pitch ${mots[1].armLPitch.toFixed(2)})`);
 });
 
+test("the solver sees the rig a performer is drawn with, from the cast or from the episode", () => {
+  const shots = [{ id: "s", durationSec: 2, actors: [{ castId: "a", pos: [0, 0, 0] }] }];
+  const fromCast = { cast: [{ id: "a", name: "A", theme3d: "noob", visualDNA: { rig: "r15" } }], shots };
+  const fromEpisode = { rig: "r15", cast: [{ id: "a", name: "A", theme3d: "noob" }], shots };
+  assert.equal(sampleActorMotion(fromCast, 0, 0, 1).rig, "r15", "a cast member's visualDNA rig");
+  assert.equal(sampleActorMotion(fromEpisode, 0, 0, 1).rig, "r15", "the episode's rig");
+});
+
+test("a head beside someone's raised shoulder line is not a reason to push them apart", () => {
+  // Someone standing on a ledge: their legs are beside the other person's head, nothing touches.
+  const mots = [
+    { pos: { x: 0, y: 0, z: 0 }, yaw: 0 },
+    { pos: { x: 0.9, y: 1.4, z: 0 }, yaw: 0 }
+  ];
+  assert.equal(resolvePersonalSpace([{ castId: "a" }, { castId: "b" }], mots, {}), 0);
+  assert.equal(mots[0].pos.x, 0);
+  assert.equal(mots[1].pos.x, 0.9);
+});
+
+test("two builders with different rigs never share what the solver worked out", () => {
+  const shot = { id: "s", durationSec: 1, camera: { size: "ws" }, actors: [
+    { castId: "a", pos: [0, 0, 0], kneeLPitch: 1.1 },
+    { castId: "b", pos: [0, 0, 0.48] }
+  ] };
+  const marks = (rig, s) => {
+    const { buildShotScene } = buildDeclarativeEpisodeBuilder({ slug: "space_cache", cast: CAST.map((c) => ({ ...c, rig })), shots: [s] });
+    return buildShotScene(0, 0.5, 0.5).actorWorld.map((w) => [+w.pos.x.toFixed(4), +w.pos.z.toFixed(4)]);
+  };
+  const fresh = marks("r6", structuredClone(shot));
+  marks("r15", shot);
+  assert.deepEqual(marks("r6", shot), fresh, "the R6 cast keeps its own result after an R15 build of the same shot");
+});
+
+test("two arms swung out toward each other at the same height both come in", () => {
+  // Side by side, each swings the near arm out level: the two hands would meet in the middle.
+  const mots = [
+    { pos: { x: 0, y: 0, z: 0 }, yaw: 0, armRRoll: Math.PI / 2 },
+    { pos: { x: 1.42, y: 0, z: 0 }, yaw: 0, armLRoll: Math.PI / 2 }
+  ];
+  assert.ok(riggedOverlap(mots[0], mots[1]) > 0, "the two hands meet at full swing");
+  yieldArms([{ castId: "a", anchor: true }, { castId: "b", anchor: true }], mots, {});
+  assert.equal(riggedOverlap(mots[0], mots[1]), 0, `rolls ${mots[0].armRRoll.toFixed(2)} and ${mots[1].armLRoll.toFixed(2)}`);
+});
+
+test("an arm raised over a neighbour's head comes down rather than through it", () => {
+  // The two bodies already touch at rest; the raised arm must add nothing to that.
+  const a = { pos: { x: 0, y: 0, z: 0 }, yaw: 0 };
+  const b = { pos: { x: 0.51, y: 0.1, z: 0.35 }, yaw: 0 };
+  const atRest = riggedOverlap({ ...a, armRPitch: 0 }, b);
+  const mots = [{ ...a, armRPitch: Math.PI }, { ...b }];
+  assert.ok(riggedOverlap(mots[0], mots[1]) > atRest, "straight up, the arm goes through the head");
+  yieldArms([{ castId: "a", anchor: true }, { castId: "b", anchor: true }], mots, {});
+  assert.ok(riggedOverlap(mots[0], mots[1]) <= atRest, `arm pitch ${mots[0].armRPitch.toFixed(2)}`);
+});
