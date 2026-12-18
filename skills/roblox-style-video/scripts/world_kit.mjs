@@ -90,6 +90,17 @@ export function worldKindName(name) {
   return KIND_ALIASES[low] || null;
 }
 
+/**
+ * A world's seed as the layout and every palette pick use it: an unsigned 32-bit integer.
+ * Any finite number is accepted ("seed=-1", "seed=1.5") and folded into that range once,
+ * here, so every `seed % n` index and the layout RNG downstream can rely on it.
+ */
+export function worldSeed(v) {
+  const n = Number(v);
+  if (v === undefined || v === null || v === "" || !Number.isFinite(n)) return 7;
+  return Math.floor(n) >>> 0;
+}
+
 /** "street:night:seed=3" or { kind: ... } -> normalized options (or null). */
 export function resolveWorldOptions(raw) {
   if (raw === undefined || raw === null || raw === false) return null;
@@ -118,7 +129,7 @@ export function resolveWorldOptions(raw) {
     variant,
     time,
     outdoor,
-    seed: Number.isFinite(Number(o.seed)) ? Number(o.seed) : 7,
+    seed: worldSeed(o.seed),
     cars: outdoor ? clamp(Math.round(Number(o.cars ?? 2)), 0, 6) : 0,
     walkers: outdoor ? clamp(Math.round(Number(o.walkers ?? 6)), 0, 14) : 0,
     lamps: bool(o.lamps, true),
@@ -642,20 +653,8 @@ export function traceWorld(W, ro, rd, hazeColor) {
   }
   let shellHit = null;
   if (W.L.shell) {
-    const s = W.L.shell;
-    // exit distance of the interior box
-    let te = 1e9;
-    let face = -1;
-    const cand = [
-      [dx < 0 ? (s.x0 - ox) / dx : dx > 0 ? (s.x1 - ox) / dx : 1e9, dx < 0 ? 0 : 1],
-      [dy > 0 ? (s.y1 - oy) / dy : 1e9, 2],
-      [dz < 0 ? (s.z0 - oz) / dz : dz > 0 ? (s.z1 - oz) / dz : 1e9, dz < 0 ? 3 : 4]
-    ];
-    for (const [tt, f] of cand) if (tt > 0 && tt < te) {
-      te = tt;
-      face = f;
-    }
-    if (face >= 0 && te < best) shellHit = { t: te, face };
+    const h = shellExit(W.L.shell, ox, oy, oz, dx, dy, dz);
+    if (h && h.t < best) shellHit = h;
   }
   if (bi < 0 && !shellHit) return null;
   let col;
@@ -684,6 +683,43 @@ export function traceWorld(W, ro, rd, hazeColor) {
     col = lightInterior(col, n, W);
   }
   return { t, color: haze(col, t, W, hazeColor), id, emissive };
+}
+
+/**
+ * Where a ray leaves an interior shell (the walls and ceiling of a hallway or room), as
+ * { t, face } or null. The shell is drawn like a film set: only its inner faces exist, so a
+ * camera outside it looks in through the wall nearest to it (cut away) and sees the far
+ * walls; a camera inside sees the walls around it. The hit is clipped to the shell box on
+ * every axis (a slab test), so it never lands on a wall's plane outside the walls' bounds.
+ * Faces: 0 the -x wall, 1 the +x wall, 2 the ceiling, 3 the back wall (-z), 4 the front (+z).
+ * Leaving through the floor is no shell hit: the stage floor draws that.
+ */
+export function shellExit(s, ox, oy, oz, dx, dy, dz) {
+  let tNear = -Infinity;
+  let tFar = Infinity;
+  let face = -1;
+  const axes = [
+    [ox, dx, s.x0, s.x1, 0, 1],
+    [oy, dy, s.y0, s.y1, -1, 2],
+    [oz, dz, s.z0, s.z1, 3, 4]
+  ];
+  for (const [o, d, lo, hi, faceLo, faceHi] of axes) {
+    if (Math.abs(d) < 1e-12) {
+      if (o < lo || o > hi) return null;
+      continue;
+    }
+    const tLo = (lo - o) / d;
+    const tHi = (hi - o) / d;
+    const t0 = Math.min(tLo, tHi);
+    const t1 = Math.max(tLo, tHi);
+    if (t0 > tNear) tNear = t0;
+    if (t1 < tFar) {
+      tFar = t1;
+      face = d > 0 ? faceHi : faceLo;
+    }
+  }
+  if (!(tFar > 0) || tFar < tNear || face < 0) return null;
+  return { t: tFar, face };
 }
 
 function light(c, n, W, rough, rd, ao) {
@@ -1075,11 +1111,16 @@ function smooth(a, b, x) {
   return t * t * (3 - 2 * t);
 }
 
-/** Fake glossy floor: a reflected ray that meets a ceiling light panel adds its glow. */
+/**
+ * Fake glossy floor: the view ray that hit the floor at fp, mirrored in the floor, meets a
+ * ceiling light panel and adds its glow. rd is the incident view ray (pointing down at the
+ * floor); the mirror is done here, so callers pass the ray exactly as it hit the floor.
+ */
 export function worldFloorGloss(W, fp, rd) {
   if (!W || !W.L.shell) return 0;
   const s = W.L.shell;
   if (rd.y >= 0) return 0;
+  // Mirrored in the floor the ray climbs at -rd.y; x and z carry on unchanged.
   const ry = -rd.y;
   const t = (s.y1 - fp.y) / ry;
   const x = fp.x + rd.x * t;
@@ -1088,4 +1129,18 @@ export function worldFloorGloss(W, fp, rd) {
   if (W.opts.kind === "hallway") lit = Math.abs(x) < 0.32 && fract(z / 2.4) < 0.42;
   else lit = Math.abs(fract(x / 2.2 + 0.25) - 0.5) < 0.16 && fract(z / 1.8) < 0.5;
   return lit ? 0.32 * Math.exp(-0.04 * t) : 0;
+}
+
+/**
+ * The world's own look on a floor colour where a view ray met the floor: indoors a glossy
+ * floor picks up the ceiling lights (worldFloorGloss), outdoors at night the ground darkens.
+ * rd is the view ray as it hit the floor; col is the floor's tile colour there.
+ */
+export function worldFloorShade(W, fp, rd, col) {
+  if (!W) return col;
+  let c = col;
+  const gloss = worldFloorGloss(W, fp, rd);
+  if (gloss > 0) c = [mix(c[0], 255, gloss), mix(c[1], 255, gloss), mix(c[2], 250, gloss)];
+  if (W.night && !W.L.shell) c = [c[0] * 0.55, c[1] * 0.6, c[2] * 0.72];
+  return c;
 }

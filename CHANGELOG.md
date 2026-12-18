@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Fixes from the 1.15.0 review (Copilot and Codex on #14). Each one changes the shared rule the problem came from, and each has a test.
+
+- **Worlds**: a world's `seed` is normalised once (`worldSeed`): negative and fractional seeds no longer crash the hallway, and `seed=1.5` is the same place as `seed=1`. The hallway floor shows its ceiling lights again (the renderer passed an already mirrored ray, so the reflection never hit); the floor's world look now lives in one helper, `worldFloorShade`. Walls of an indoor set are found with one slab test (`shellExit`), so a ray from outside the set never hits a wall beyond its ends; looking in through the open front is still the set's cutaway. A set that names its own `floor` style uses the set's floor colours instead of the world's.
+- **Kept plates**: a shot in a world is keyed on the episode clock it starts at (`shotEpisodeStart`, shared by the frame builder and the cache), so a longer earlier shot re-renders the traffic behind it. The plate version is a hash of the renderer and every module it imports (`plateRendererVersion`), so any renderer change makes old plates stale without a manual bump.
+- **Personal space**: the footprint is measured on the posed body over the whole shot (lean, bow, seated knee, stride) and includes its height, so bodies on different levels are left alone; the acting lean (`bodyAttitude`) is part of the motion before spacing. A moving performer keeps the mark they start from. People who step aside drift back to their marks once there is room. Arms: the shoulder's own contact is the floor, so people standing shoulder to shoulder keep gestures that move away from each other.
+- Tests: ten new cases in `tests/world_tests.mjs` and `tests/space_tests.mjs`.
+
 ## 1.15.0
 
 - **Worlds around the set** (`scripts/world_kit.mjs`, new): `world=` on a `SET` line (or `"world"` on a set in `episode.json`) surrounds the stage with a whole place instead of a sky gradient: `street` (curb, two-lane road with centre line and crosswalk, far sidewalk, a row of brick and shop buildings with window grids, shopfronts, striped awnings and signs, lamps and trees in depth, a bench and a hydrant beside the stage, cars driving both ways, townspeople walking or standing), `suburb` (lawns, picket fences, gabled houses with garages), `hallway` (lockers, posters, classroom doors, ceiling lights reflected in the floor, exit doors at the end) and `room` (`classroom`, `home`, `office`, with ceiling and windows). `:golden` and `:night` change the light (lit windows and glowing lamps at night); `seed=`, `cars=`, `walkers=`, `buildings=` and more vary the place. Procedural clouds, and haze that fades distance into the sky instead of the floor ending five units out. New floor style `sidewalk`.
