@@ -162,14 +162,36 @@ test("any seed builds every world: negative and fractional seeds become one whol
 
 test("a shiny corridor floor reflects its ceiling lights for rays looking down at it", () => {
   const W = compileWorld(resolveWorldOptions("hallway"));
+  const s = W.L.shell;
   let lit = 0;
+  let panels = 0;
   for (let z = -1; z > -12; z -= 0.05) {
     const fp = { x: 0, y: -0.86, z };
     const rd = dir(0, fp.y - RO.y, fp.z - RO.z); // the camera's own ray, heading down to the floor
-    if (worldFloorGloss(W, fp, rd) > 0) lit++;
+    const gloss = worldFloorGloss(W, fp, rd);
+    if (gloss > 0) lit++;
     assert.equal(worldFloorGloss(W, fp, { x: rd.x, y: -rd.y, z: rd.z }), 0, "a ray going up never meets the floor");
+    // Where the mirrored ray really goes: out through the ceiling into a light panel, or into
+    // a wall first. Only what it meets can show in the floor.
+    const out = shellExit(s, fp.x, fp.y, fp.z, rd.x, -rd.y, rd.z);
+    const P = { x: fp.x + rd.x * out.t, z: fp.z + rd.z * out.t };
+    const panel = out.face === 2 && Math.abs(P.x) < 0.32 && ((P.z / 2.4) % 1 + 1) % 1 < 0.42;
+    if (panel) {
+      panels++;
+      assert.ok(gloss > 0, `the ceiling light the mirror sees shows at z ${z.toFixed(2)}`);
+    }
+    if (out.face !== 2) {
+      const seen = traceWorld(W, { x: fp.x, y: fp.y + 1e-4, z: fp.z }, { x: rd.x, y: -rd.y, z: rd.z }, HAZE);
+      if (!seen.emissive) assert.equal(gloss, 0, `a wall in the way hides the lights at z ${z.toFixed(2)}`);
+    }
   }
-  assert.ok(lit > 20, `light strips show along the corridor (${lit} of 220 samples)`);
+  assert.ok(panels > 10 && lit >= panels, `light strips show along the corridor (${lit} lit, ${panels} panels in view)`);
+  // Far down the corridor the mirrored ray meets the back wall before it could reach the
+  // ceiling: no light shines through that wall onto the floor.
+  const far = { x: 0, y: -0.86, z: -5.4 };
+  const farRay = dir(0, far.y - RO.y, far.z - RO.z);
+  assert.ok(shellExit(s, far.x, far.y, far.z, farRay.x, -farRay.y, farRay.z).face !== 2, "the wall comes first");
+  assert.equal(worldFloorGloss(W, far, farRay), 0, "no glow through the wall");
   // The renderer shades its floor through worldFloorShade with the camera ray as it hit.
   const tile = [120, 120, 120];
   let brighter = 0;

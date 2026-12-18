@@ -1112,23 +1112,27 @@ function smooth(a, b, x) {
 }
 
 /**
- * Fake glossy floor: the view ray that hit the floor at fp, mirrored in the floor, meets a
- * ceiling light panel and adds its glow. rd is the incident view ray (pointing down at the
- * floor); the mirror is done here, so callers pass the ray exactly as it hit the floor.
+ * Glossy floor: the view ray that hit the floor at fp, mirrored in the floor, is traced
+ * through the set like any other ray, and whatever lit surface it meets first (a ceiling light
+ * panel, a door window, an exit sign) shows in the floor as a soft glow of that light's own
+ * colour. Walls, lockers and props block it like they block a view, so no light ever shows
+ * through a wall. rd is the incident view ray (pointing down at the floor); the mirror is done
+ * here, so callers pass the ray exactly as it hit the floor. Returns { k, color } (k = 0: no
+ * reflection).
  */
+export function worldFloorReflection(W, fp, rd) {
+  if (!W || !W.L.shell || rd.y >= 0) return NO_REFLECTION;
+  // Mirrored in the floor the ray climbs at -rd.y; x and z carry on unchanged. It starts a
+  // hair above the floor so it never meets the floor it leaves.
+  const hit = traceWorld(W, { x: fp.x, y: fp.y + 1e-4, z: fp.z }, { x: rd.x, y: -rd.y, z: rd.z }, W.L.wall || [0, 0, 0]);
+  if (!hit || !hit.emissive) return NO_REFLECTION;
+  return { k: 0.32 * Math.exp(-0.04 * hit.t), color: hit.color };
+}
+const NO_REFLECTION = Object.freeze({ k: 0, color: null });
+
+/** How strongly the floor at fp reflects a light for the view ray rd (see worldFloorReflection). */
 export function worldFloorGloss(W, fp, rd) {
-  if (!W || !W.L.shell) return 0;
-  const s = W.L.shell;
-  if (rd.y >= 0) return 0;
-  // Mirrored in the floor the ray climbs at -rd.y; x and z carry on unchanged.
-  const ry = -rd.y;
-  const t = (s.y1 - fp.y) / ry;
-  const x = fp.x + rd.x * t;
-  const z = fp.z + rd.z * t;
-  let lit = false;
-  if (W.opts.kind === "hallway") lit = Math.abs(x) < 0.32 && fract(z / 2.4) < 0.42;
-  else lit = Math.abs(fract(x / 2.2 + 0.25) - 0.5) < 0.16 && fract(z / 1.8) < 0.5;
-  return lit ? 0.32 * Math.exp(-0.04 * t) : 0;
+  return worldFloorReflection(W, fp, rd).k;
 }
 
 /**
@@ -1139,8 +1143,8 @@ export function worldFloorGloss(W, fp, rd) {
 export function worldFloorShade(W, fp, rd, col) {
   if (!W) return col;
   let c = col;
-  const gloss = worldFloorGloss(W, fp, rd);
-  if (gloss > 0) c = [mix(c[0], 255, gloss), mix(c[1], 255, gloss), mix(c[2], 250, gloss)];
+  const glow = worldFloorReflection(W, fp, rd);
+  if (glow.k > 0) c = [mix(c[0], glow.color[0], glow.k), mix(c[1], glow.color[1], glow.k), mix(c[2], glow.color[2], glow.k)];
   if (W.night && !W.L.shell) c = [c[0] * 0.55, c[1] * 0.6, c[2] * 0.72];
   return c;
 }
