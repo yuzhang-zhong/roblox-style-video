@@ -29,6 +29,8 @@
  *   title / titles the title, or up to three options
  *   description    one or two sentences under the title
  *   hashtags       ["roblox", ...]  (your own tags come first)
+ *   baseTags       false = use only your own hashtags. By default the kit adds Roblox and
+ *                  tone tags after them; turn that off for videos that only borrow the look
  *   commentPrompt  the question viewers are asked to answer; pinnedComment for the first comment
  *   part           episode number of a series (drawn as a badge on the cover)
  *   cover          { shot: 12, at: 0.6, title: "Who *took* it?", sub: "", position: "top" | "bottom" }
@@ -780,6 +782,8 @@ export function buildPublishCopy(spec = {}, opts = {}) {
     };
     // Your own tags first; a tag in Chinese is not offered for the English post.
     for (const t of Array.isArray(p.hashtags) ? p.hashtags : typeof p.hashtags === "string" ? p.hashtags.split(/[\s,，]+/) : []) if (lg === "zh" || !hasCjk(t)) push(t);
+    // The added tags say "Roblox"; a video that only borrows the blocky look turns them off.
+    if (p.baseTags === false) return out.slice(0, 8);
     const toneKey = Object.keys(TONE_TAGS).find((k) => tone.includes(k));
     const [first, ...rest] = BASE_TAGS[lg];
     push(first);

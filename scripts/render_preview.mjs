@@ -6184,7 +6184,7 @@ function syncPlateManifest(tmpRoot, prefix, specData, timeline, profile, extraDi
   return cleared;
 }
 
-function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, outDir = "", overrides = {}) {
+function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, outDir = "", overrides = {}, shotsOnly = false) {
   const specData = readSpecFile(specPath);
   const { primaryCast, castEntries, buildShotScene, castAvatarConfig } = buildDeclarativeEpisodeBuilder(specData);
   const { shotDurations } = computeEpisodeTimingPlan(specData);
@@ -6265,6 +6265,8 @@ function renderCustomSpecShard(specPath, rawDir, force, shardIdx, shardCount, ou
   }
 
   // 4. Animation plates on the edit timeline grid (handles included for transitions).
+  //    --shots-only stops at the keyframes above: no plates, no edit.
+  if (shotsOnly) return;
   const total = timeline.shots.reduce((acc, e) => acc + e.plateCount, 0);
   const t0 = Date.now();
   for (const e of timeline.shots) {
@@ -6409,6 +6411,8 @@ Episode options:
   --lang <zh|en>     language of publish.md (default: the language of the captions)
   --workers <n>      parallel render processes (default: CPU cores - 1, max 8)
   --music <file>     mix an external music bed (looped, ducked by loudness normalization)
+  --shots-only       render one keyframe still per shot (shot_XX.png) and the character
+                     sheets, then stop: no plates, no MP4. Quick check of one shot's staging
   --no-gif           skip the preview GIF
   --keep-tmp         keep plates for inspection / resumable re-renders
   --force            re-render plates that already exist
@@ -6456,17 +6460,18 @@ Backends (--backend):
 
     const outDir = outDirArg ? path.resolve(outDirArg) : path.join(path.dirname(absSpec), "assets");
     const tmpRoot = getArg("--raw-dir") ? path.resolve(getArg("--raw-dir")) : path.join(outDir, ".render_tmp");
+    const shotsOnly = process.argv.includes("--shots-only");
 
     if (shardArg) {
       const [sIdx, sTotal] = shardArg.split("/").map(Number);
-      renderCustomSpecShard(absSpec, tmpRoot, force, sIdx, sTotal, outDir, overrides);
+      renderCustomSpecShard(absSpec, tmpRoot, force, sIdx, sTotal, outDir, overrides, shotsOnly);
       process.exit(0);
     }
 
     fs.mkdirSync(outDir, { recursive: true });
     fs.mkdirSync(tmpRoot, { recursive: true });
     if (activeBackend === "blender") {
-      if (process.argv.includes("--shots-only")) {
+      if (shotsOnly) {
         const blenderScript = path.join(ROOT, "scripts", "render_blender.py");
         const bArgs = ["-b", "--factory-startup", "--python", blenderScript, "--", "--mode", "spec", "--spec", absSpec, "--raw-dir", tmpRoot, "--out-dir", outDir, "--style", getRenderStyle(), "--shots-only"];
         console.log(`Rendering true 3D polygon-mesh Roblox keyframes via Blender: ${blenderExe}`);
@@ -6485,8 +6490,10 @@ Backends (--backend):
     const stale = syncPlateManifest(tmpRoot, slug, specData, timeline, profile, [path.join(outDir, "avatars")]);
     if (stale > 0) console.log(`Cleared ${stale} stale plates / keyframes (spec, profile or renderer changed)`);
     console.log(
-      `Rendering "${slug}": ${timeline.shots.length} shots, ${timeline.totalSec.toFixed(1)}s, ${plateTotal} plates ` +
-        `(${profile.renderW}x${profile.renderH} @ ${profile.renderFps}fps) -> ${profile.outW}x${profile.outH} @ ${profile.fps}fps, ${workers} workers [${profile.name}]`
+      shotsOnly
+        ? `Rendering "${slug}": ${timeline.shots.length} keyframe stills (--shots-only: no plates, no edit), ${workers} workers`
+        : `Rendering "${slug}": ${timeline.shots.length} shots, ${timeline.totalSec.toFixed(1)}s, ${plateTotal} plates ` +
+            `(${profile.renderW}x${profile.renderH} @ ${profile.renderFps}fps) -> ${profile.outW}x${profile.outH} @ ${profile.fps}fps, ${workers} workers [${profile.name}]`
     );
     const renderStart = Date.now();
     const passthrough = [];
@@ -6498,12 +6505,13 @@ Backends (--backend):
         return new Promise((resolve, reject) => {
           const args = [process.argv[1], "--spec", absSpec, "--out-dir", outDir, "--raw-dir", tmpRoot, "--shard", `${i}/${workers}`, ...passthrough];
           if (force) args.push("--force");
+          if (shotsOnly) args.push("--shots-only");
           const child = spawn(process.execPath, args, { stdio: "inherit" });
           child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`Custom shard ${i} exited ${code}`))));
         });
       })
     );
-    console.log(`Plates rendered in ${((Date.now() - renderStart) / 60000).toFixed(1)} min`);
+    console.log(`${shotsOnly ? "Keyframes" : "Plates"} rendered in ${((Date.now() - renderStart) / 60000).toFixed(1)} min`);
 
     const { castEntries, buildShotScene } = buildDeclarativeEpisodeBuilder(specData);
 
@@ -6580,6 +6588,11 @@ Backends (--backend):
         const src = path.join(tmpRoot, `${slug}_shot_${idx}.png`);
         if (fs.existsSync(src)) fs.copyFileSync(src, path.join(outDir, `shot_${String(idx + 1).padStart(2, "0")}.png`));
       });
+    }
+
+    if (shotsOnly) {
+      console.log(`Keyframe stills written to ${outDir} (shot_01.png ... shot_${String(specData.shots.length).padStart(2, "0")}.png)`);
+      process.exit(0);
     }
 
     writeEditDecisionList(outDir, specData, timeline, profile);

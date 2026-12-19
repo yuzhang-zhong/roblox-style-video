@@ -259,6 +259,8 @@ test("publish kit picks a readable cover frame and writes copy from the spec's o
   const en = buildPublishCopy(spec, { lang: "en" });
   assert.ok(en.hashtags.includes("#roblox") && en.hashtags.includes("#office"));
   assert.ok(!en.hashtags.some((t) => /[一-鿿]/.test(t)), "no Chinese tags on the English post");
+  const ownOnly = buildPublishCopy({ ...spec, publish: { ...spec.publish, hashtags: ["加班", "office"], baseTags: false } }, { lang: "zh" });
+  assert.deepEqual(ownOnly.hashtags, ["#加班", "#office"], "baseTags: false keeps only the user's tags");
   assert.deepEqual(en.platforms.map((p) => p.id), ["tiktok", "shorts", "reels"]);
   assert.ok(!buildPublishCopy({ ...spec, logline: undefined }, { lang: "zh" }).description, "no invented description");
 

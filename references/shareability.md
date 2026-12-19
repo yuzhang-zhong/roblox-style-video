@@ -111,6 +111,10 @@ In a screenplay the same fields are `STYLE:`, `PLATFORM:`, `LOGLINE:`, `COVER:`,
 invented. Title limits printed in `publish.md` (Xiaohongshu about 20 characters, YouTube Shorts
 about 100, Bilibili about 80) are reminders, check the app before posting.
 
+Your own hashtags come first. The kit then adds Roblox tags (`#roblox`, `#罗布乐思`, …) and tags
+for the tone, up to eight in all. For a video that only borrows the blocky look and is not about
+Roblox, set `"baseTags": false` in `publish` to keep only your own tags.
+
 ## 9. Delivery check / 成片质检
 
 `publish.md` ends with a check of the finished file. It is advisory and never blocks a render.
