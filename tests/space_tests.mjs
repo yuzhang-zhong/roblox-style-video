@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import {
   buildAvatarRig,
   buildDeclarativeEpisodeBuilder,
+  collisionModel,
   evalAvatarSDF,
   resolvePersonalSpace,
   sampleActorMotion,
@@ -270,7 +271,10 @@ test("touching one neighbour at the shoulder never lets an arm into someone else
   };
   const alone = reach(false);
   assert.ok(alone < 1, `the arm raised forward yields to the person in front (${alone.toFixed(2)})`);
-  assert.equal(reach(true), alone, "a third person pressed against the shoulder changes nothing");
+  // Pressed against the shoulder, the third person's torso already holds the hanging arm; that
+  // contact allows the gesture nothing more, here or into their head just above it.
+  const pressed = reach(true);
+  assert.ok(pressed <= alone, `the gesture is never larger for a third person at the shoulder (${pressed.toFixed(2)})`);
 });
 
 test("an R15 forearm bent into a neighbour folds back like the rest of the gesture", () => {
@@ -355,4 +359,203 @@ test("an arm raised over a neighbour's head comes down rather than through it", 
   assert.ok(riggedOverlap(mots[0], mots[1]) > atRest, "straight up, the arm goes through the head");
   yieldArms([{ castId: "a", anchor: true }, { castId: "b", anchor: true }], mots, {});
   assert.ok(riggedOverlap(mots[0], mots[1]) <= atRest, `arm pitch ${mots[0].armRPitch.toFixed(2)}`);
+});
+
+// ---- The collision model itself: the renderer's own parts, measured exactly ----
+
+const { bodyBoxes, armBoxes, boxClearance } = collisionModel;
+
+/** A small deterministic random sequence, so every run checks the same poses. */
+function lcg(seed) {
+  let x = seed;
+  return () => ((x = (x * 16807) % 2147483647) / 2147483647);
+}
+
+const insideBox = (b, p, tol) =>
+  b.u.every((u, i) => Math.abs((p.x - b.c.x) * u.x + (p.y - b.c.y) * u.y + (p.z - b.c.z) * u.z) <= b.h[i] + tol);
+
+/** Every box of a pose: torso, head and legs, then both arms at their own angles. */
+const poseBoxes = (m) => [
+  ...bodyBoxes(m),
+  ...armBoxes(m, -1, m.armLPitch, m.armLRoll, m.elbowLPitch),
+  ...armBoxes(m, 1, m.armRPitch, m.armRRoll, m.elbowRPitch)
+];
+
+test("every part the renderer draws lies inside the collision boxes, however the head tilts, turns or nods", () => {
+  const rnd = lcg(3);
+  for (let t = 0; t < 16; t += 1) {
+    const rig = t % 2 ? "r15" : "r6";
+    const r = (span, from = -0.5) => (rnd() + from) * span;
+    const m = {
+      rig, pos: { x: 0, y: 0, z: 0 }, yaw: r(3), roll: r(0.6), bodyPitch: r(0.8), waistPitch: r(0.8),
+      headRoll: r(1.2), headPitch: r(0.8), headYaw: r(1.6), legLPitch: r(1.2), legRPitch: r(1.2),
+      kneeLPitch: r(1.4, 0), kneeRPitch: r(1.4, 0), armLPitch: r(4, -0.3), armRPitch: r(4, -0.3),
+      armLRoll: r(1.5, 0), armRRoll: r(1.5, 0), elbowLPitch: r(1.5, 0), elbowRPitch: r(1.5, 0)
+    };
+    const cfg = { ...m, theme: "noob", noAccessories: true };
+    cfg.__rig = buildAvatarRig(cfg);
+    const boxes = poseBoxes(m);
+    let missed = 0;
+    for (let x = -1.3; x <= 1.3; x += 0.04)
+      for (let y = -1.2; y <= 1.6; y += 0.04)
+        for (let z = -1.3; z <= 1.3; z += 0.04) {
+          const p = { x, y, z };
+          if (evalAvatarSDF(p, cfg).d < 0 && !boxes.some((b) => insideBox(b, p, 0.005))) missed += 1;
+        }
+    assert.equal(missed, 0, `pose ${t} (${rig}, head roll ${m.headRoll.toFixed(2)}): ${missed} drawn cells outside every box`);
+  }
+});
+
+test("a tilted head counts: a neighbour's leg is never left inside it", () => {
+  // The head tilts about a point above the neck, so its centre moves sideways with it.
+  const mots = [
+    { pos: { x: 0, y: 0, z: 0 }, yaw: 0, headRoll: -0.5 },
+    { pos: { x: 0.64, y: 1.4, z: 0 }, yaw: 0 }
+  ];
+  assert.ok(riggedOverlap(mots[0], mots[1]) > 0, "on these marks the raised leg is inside the tilted head");
+  resolvePersonalSpace([{ castId: "a" }, { castId: "b" }], mots, {});
+  assert.equal(riggedOverlap(mots[0], mots[1]), 0, `apart after spacing (${mots[1].pos.x.toFixed(2)})`);
+});
+
+test("two boxes crossing edge across edge meet as deep as they really do", () => {
+  // Two cubes turned 45 degrees about different axes so only their edges cross, the crossing
+  // between any points sampled along them: no corner or sampled point of either is inside the
+  // other, yet the deeper crossing must still measure deeper.
+  const s = Math.SQRT1_2;
+  const box = (c, u) => ({ c, u, h: [0.5, 0.5, 0.5], r: Math.hypot(0.5, 0.5, 0.5) });
+  const A = box({ x: 0, y: 0, z: 0.125 }, [{ x: s, y: s, z: 0 }, { x: -s, y: s, z: 0 }, { x: 0, y: 0, z: 1 }]);
+  const at = (depth) => boxClearance(A, box({ x: 2 * s - depth, y: 0.125, z: 0 }, [{ x: s, y: 0, z: -s }, { x: 0, y: 1, z: 0 }, { x: s, y: 0, z: s }]));
+  assert.ok(at(-0.03) > 0, "apart before the edges reach each other");
+  assert.ok(Math.abs(at(0.03) + 0.03) < 1e-9, `a shallow crossing is 0.03 deep (${at(0.03)})`);
+  assert.ok(Math.abs(at(0.09) + 0.09) < 1e-9, `a deeper crossing is 0.09 deep (${at(0.09)})`);
+});
+
+test("resting against a neighbour's torso never lets an arm into their head", () => {
+  // The hanging arm already touches the torso beside it; raised straight up it would pass
+  // through the head above. Every part keeps its own floor, so the head allows nothing.
+  const a = { pos: { x: 0, y: 0, z: 0 }, yaw: 0, armRPitch: Math.PI };
+  const b = { pos: { x: 0.85, y: 0.1, z: 0 }, yaw: 0 };
+  /** Cells inside both bodies above the hanging arm's top (y 0.52), where only the head and the raised arm can meet. */
+  const high = (m0, m1) => {
+    const p0 = rigged(m0);
+    const p1 = rigged(m1);
+    let n = 0;
+    for (let x = 0.3; x <= 1.3; x += 0.02)
+      for (let z = -0.4; z <= 0.4; z += 0.02)
+        for (let y = 0.62; y <= 1.3; y += 0.02) {
+          const p = { x, y, z };
+          if (evalAvatarSDF(p, p0).d < 0 && evalAvatarSDF(p, p1).d < 0) n += 1;
+        }
+    return n;
+  };
+  assert.ok(high(a, b) > 0, "straight up, the arm goes through the head");
+  const mots = [{ ...a }, { ...b }];
+  yieldArms([{ castId: "a", anchor: true }, { castId: "b", anchor: true }], mots, {});
+  assert.equal(high(mots[0], mots[1]), 0, `arm pitch ${mots[0].armRPitch.toFixed(2)}`);
+});
+
+test("after the arms give way, no arm meets any part of anyone deeper than it does hanging at rest", () => {
+  // Crowds packed close with every arm gesturing at once: pairs of arms that give way can
+  // undo each other, so every pair is checked on the angles finally written.
+  const rnd = lcg(11);
+  for (let t = 0; t < 40; t += 1) {
+    const rig = t % 2 ? "r15" : "r6";
+    const n = 3 + (t % 3);
+    const mots = Array.from({ length: n }, () => ({
+      rig, pos: { x: (rnd() - 0.5) * 2.2, y: 0, z: (rnd() - 0.5) * 1.6 }, yaw: (rnd() - 0.5) * 2,
+      armLPitch: (rnd() - 0.3) * 4, armRPitch: (rnd() - 0.3) * 4, armLRoll: rnd() * 1.6, armRRoll: rnd() * 1.6,
+      elbowLPitch: rnd() * 1.5, elbowRPitch: rnd() * 1.5, headRoll: rnd() - 0.5
+    }));
+    yieldArms(mots.map((_, i) => ({ castId: `p${i}`, anchor: true })), mots, {});
+    const arm = (m, side) => (side > 0 ? armBoxes(m, 1, m.armRPitch, m.armRRoll, m.elbowRPitch) : armBoxes(m, -1, m.armLPitch, m.armLRoll, m.elbowLPitch));
+    const noDeeper = (posed, rest, other) => posed.every((p, i) => other.every((o) => boxClearance(p, o) >= Math.min(0, boxClearance(rest[i], o)) - 1e-9));
+    for (let i = 0; i < n; i += 1)
+      for (let j = 0; j < n; j += 1) {
+        if (i === j) continue;
+        for (const side of [-1, 1]) {
+          const posed = arm(mots[i], side);
+          const rest = armBoxes(mots[i], side, 0, 0, 0);
+          // Against each body part, and against each part of the other arms (both at rest for the floor).
+          for (const o of bodyBoxes(mots[j])) assert.ok(noDeeper(posed, rest, [o]), `crowd ${t}: arm ${i}/${side} into body ${j}`);
+          if (j < i) continue;
+          for (const s2 of [-1, 1]) {
+            const other = arm(mots[j], s2);
+            const otherRest = armBoxes(mots[j], s2, 0, 0, 0);
+            const ok = posed.every((p, a) => other.every((o, b) => boxClearance(p, o) >= Math.min(0, boxClearance(rest[a], otherRest[b])) - 1e-9));
+            assert.ok(ok, `crowd ${t}: arm ${i}/${side} into arm ${j}/${s2}`);
+          }
+        }
+      }
+  }
+});
+
+test("a crowd costs in proportion to the people within arm's reach of each other", () => {
+  // Pairs standing shoulder to shoulder, the pairs well apart: four times the crowd should be
+  // about four times the work, not sixteen or sixty-four.
+  const crowd = (pairs) => {
+    const mots = [];
+    for (let k = 0; k < pairs; k += 1)
+      for (const dx of [0, 0.9])
+        mots.push({ pos: { x: (k % 5) * 3 + dx, y: 0, z: Math.floor(k / 5) * 3 }, yaw: 0, armRPitch: 1.3, armLPitch: -0.8, armRRoll: 0.6, armLRoll: 0.3 });
+    return yieldArms(mots.map((_, i) => ({ castId: `p${i}` })), mots, {});
+  };
+  const small = crowd(5);
+  const large = crowd(20);
+  // Both the boxes measured and the candidates looked at to find who is within reach.
+  for (const work of ["boxTests", "gridLooks"]) {
+    assert.ok(small[work] > 0, `${work}: the pairs within reach are found`);
+    assert.ok(large[work] <= small[work] * 4.5, `${work}: ${small[work]} for 10 people, ${large[work]} for 40`);
+  }
+});
+
+test("an arm that only grazes a neighbour still gives way, however little", () => {
+  // The neighbour stands where the raised arm's far end meets their torso a tenth of a
+  // millimetre deep, so the arm need only come down a hair: that hair is still written.
+  const { armBoxes, bodyBoxes, boxClearance } = collisionModel;
+  const pitch = 1.0;
+  const a = { pos: { x: 0, y: 0, z: 0 }, yaw: 0, armRPitch: pitch };
+  const deepest = (m, b) => Math.min(...armBoxes(m, 1, m.armRPitch, 0, 0).flatMap((p) => bodyBoxes(b).map((o) => boxClearance(p, o))));
+  const at = (z) => ({ pos: { x: 0.51, y: 0, z }, yaw: 0 });
+  let lo = 0.3;
+  let hi = 2;
+  for (let n = 0; n < 60; n += 1) {
+    const mid = (lo + hi) / 2;
+    if (deepest(a, at(mid)) < -1e-4) lo = mid;
+    else hi = mid;
+  }
+  const b = at(lo);
+  assert.ok(Math.abs(deepest(a, b) + 1e-4) < 1e-7, "the raised arm grazes the neighbour");
+  assert.ok(deepest({ ...a, armRPitch: 0 }, b) > 0, "hanging, the arm is clear");
+  const mots = [{ ...a }, { ...b }];
+  yieldArms([{ castId: "a", anchor: true }, { castId: "b", anchor: true }], mots, {});
+  assert.ok(mots[0].armRPitch < pitch, `the arm comes down (pitch ${mots[0].armRPitch})`);
+  assert.ok(deepest(mots[0], mots[1]) >= -1e-9, `the arm is clear of the neighbour (${deepest(mots[0], mots[1])})`);
+});
+
+test("room is kept for a look at someone: the head can turn toward a neighbour standing higher", () => {
+  // b stands on a step, so b's legs are at a's head height; a looks up at b. People are placed
+  // before anyone looks, so the place a gets must leave room for the whole turn of a's head.
+  const { bodyBoxes, boxClearance } = collisionModel;
+  const rnd = lcg(5);
+  let looked = 0;
+  for (let t = 0; t < 24; t += 1) {
+    const bx = 0.25 + rnd() * 0.35;
+    const by = 1.25 + rnd() * 0.3;
+    const bz = (rnd() - 0.5) * 0.6;
+    const spec = {
+      slug: "gaze_t",
+      cast: CAST.slice(0, 2),
+      shots: [{ id: "s", durationSec: 1, camera: { size: "ws" }, actors: [
+        { castId: "a", pos: [0, 0, 0], yaw: (rnd() - 0.5) * 1.2, gaze: "b" },
+        { castId: "b", pos: [bx, by, bz], anchor: true }
+      ] }]
+    };
+    const { buildShotScene } = buildDeclarativeEpisodeBuilder(spec);
+    const [ca, cb] = buildShotScene(0, 0.5, 0.5).scene.actorCfgs;
+    if (Math.abs(ca.headYaw) > 0.1 || Math.abs(ca.headPitch) > 0.05) looked += 1;
+    const head = bodyBoxes(ca).find((_, i, all) => i === (all.length === 4 ? 1 : 2));
+    const deepest = Math.min(...bodyBoxes(cb).map((o) => boxClearance(head, o)));
+    assert.ok(deepest >= -1e-9, `case ${t}: a's turned head meets b (${deepest.toFixed(4)})`);
+  }
+  assert.ok(looked > 12, `a really turns to look (${looked} of 24)`);
 });
