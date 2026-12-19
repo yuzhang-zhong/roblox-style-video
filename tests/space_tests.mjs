@@ -559,3 +559,51 @@ test("room is kept for a look at someone: the head can turn toward a neighbour s
   }
   assert.ok(looked > 12, `a really turns to look (${looked} of 24)`);
 });
+
+test("the room kept for a look holds the head at every angle of the turn, not only at its ends", () => {
+  // A corner turned through a range runs on a circle, so its highest point can fall inside the
+  // range. Copilot's case: leaning forward 0.904, a nod of -0.119 lifts the head top above both
+  // ends of the nod range. Random poses then check every turn in range, finely and at random.
+  const { bodyBoxes, poseExtent } = collisionModel;
+  const turn = { yaw: 0.28, pitch: 0.18 };
+  const headOf = (m) => bodyBoxes(m)[String(m.rig) === "r15" ? 2 : 1];
+  const corners = (b) => {
+    const out = [];
+    for (let n = 0; n < 8; n += 1) {
+      const s = [n & 1 ? 1 : -1, n & 2 ? 1 : -1, n & 4 ? 1 : -1];
+      out.push(["x", "y", "z"].reduce((p, k) => ({ ...p, [k]: b.c[k] + s[0] * b.h[0] * b.u[0][k] + s[1] * b.h[1] * b.u[1][k] + s[2] * b.h[2] * b.u[2][k] }), {}));
+    }
+    return out;
+  };
+  const inside = (m, dy, dp, range = turn) => {
+    const g = poseExtent(m, range)[String(m.rig) === "r15" ? 2 : 1];
+    const yaw = Number(m.yaw) || 0;
+    const turned = { ...m, pos: { x: 0, y: 0, z: 0 }, headYaw: (m.headYaw || 0) + dy, headPitch: (m.headPitch || 0) + dp };
+    return corners(headOf(turned)).every((w) => {
+      const qx = w.x * Math.cos(yaw) - w.z * Math.sin(yaw);
+      const qz = w.x * Math.sin(yaw) + w.z * Math.cos(yaw);
+      return qx >= g.box[0] - 1e-9 && qx <= g.box[1] + 1e-9 && qz >= g.box[2] - 1e-9 && qz <= g.box[3] + 1e-9 && w.y >= g.y[0] - 1e-9 && w.y <= g.y[1] + 1e-9;
+    });
+  };
+  const lean = { pos: { x: 0, y: 0, z: 0 }, yaw: 0, bodyPitch: 0.9043981634 };
+  // (A look that may only nod: the actor set their own head turn.)
+  assert.ok(inside(lean, 0, -0.119, { yaw: 0, pitch: 0.18 }), "Copilot's case: the head top at a nod of -0.119 is inside the room kept");
+  const rnd = lcg(23);
+  for (let t = 0; t < 60; t += 1) {
+    const m = {
+      rig: t % 2 ? "r15" : "r6", pos: { x: 0, y: 0, z: 0 }, yaw: (rnd() - 0.5) * 3,
+      bodyPitch: (rnd() - 0.5) * 2, waistPitch: (rnd() - 0.5) * 1.2, roll: (rnd() - 0.5) * 0.8,
+      headRoll: (rnd() - 0.5) * 1.2, headYaw: (rnd() - 0.5) * 1.4, headPitch: (rnd() - 0.5) * 0.8
+    };
+    for (let i = 0; i <= 12; i += 1) for (let j = 0; j <= 12; j += 1) {
+      const dy = turn.yaw * (i / 6 - 1);
+      const dp = turn.pitch * (j / 6 - 1);
+      assert.ok(inside(m, dy, dp), `pose ${t}: head outside its room at turn ${dy.toFixed(3)}, nod ${dp.toFixed(3)}`);
+    }
+    for (let k = 0; k < 20; k += 1) {
+      const dy = turn.yaw * (2 * rnd() - 1);
+      const dp = turn.pitch * (2 * rnd() - 1);
+      assert.ok(inside(m, dy, dp), `pose ${t}: head outside its room at turn ${dy.toFixed(4)}, nod ${dp.toFixed(4)}`);
+    }
+  }
+});
