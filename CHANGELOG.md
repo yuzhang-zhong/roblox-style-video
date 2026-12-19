@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Two open issues, fixed where the behaviour comes from:
+
+- **`--shots-only` for episodes on the default renderer** (#2): the flag was read on the Blender branch only, so an SDF episode render ignored it and rendered every plate and the MP4. The flag now reaches the render workers, which stop after one keyframe per shot and the character sheets; the run writes `shot_XX.png` and exits before the edit. Restaging one shot of a long episode no longer costs a full render.
+- **Publish kit tags** (#4): `publish.baseTags: false` keeps only the spec's own hashtags. By default the kit still adds Roblox and tone tags after them; videos that only borrow the blocky look can now leave out `#roblox` and `#罗布乐思`.
+- Tests: a publish-kit case that fails on the code before this change.
+
 Fixes from the 1.15.0 review (Copilot and Codex on #14). Each one changes the shared rule the problem came from, and each has a test.
 
 - **Worlds**: a world's `seed` is normalised once (`worldSeed`): negative and fractional seeds no longer crash the hallway, and `seed=1.5` is the same place as `seed=1`. The hallway floor shows its ceiling lights again (the renderer passed an already mirrored ray, so the reflection never hit); the floor's world look now lives in one helper, `worldFloorShade`. Walls of an indoor set are found with one slab test (`shellExit`), so a ray from outside the set never hits a wall beyond its ends; looking in through the open front is still the set's cutaway. A set that names its own `floor` style uses the set's floor colours instead of the world's.
