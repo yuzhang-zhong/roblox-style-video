@@ -242,6 +242,31 @@ test("render_preview produces a valid PNG from the documented custom episode spe
   }
 });
 
+test("render_preview --spec --shots-only stops after the keyframes on the default renderer", { timeout: 90_000 }, () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "roblox-style-video-shots-only-"));
+  const specPath = path.join(ROOT, "templates", "custom_story_spec.json");
+  const shotCount = JSON.parse(fs.readFileSync(specPath, "utf8")).shots.length;
+  try {
+    // Two workers, so the flag has to reach the spawned shard processes.
+    execFileSync(
+      process.execPath,
+      [path.join(ROOT, "scripts", "render_preview.mjs"), "--spec", specPath, "--out-dir", outDir, "--shots-only", "--workers", "2", "--no-gif", "--no-publish-kit", "--no-boards"],
+      { cwd: ROOT, encoding: "utf8", timeout: 85_000 }
+    );
+    for (let i = 1; i <= shotCount; i++) {
+      const png = fs.readFileSync(path.join(outDir, `shot_${String(i).padStart(2, "0")}.png`));
+      assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+    }
+    const outFiles = fs.readdirSync(outDir);
+    assert.ok(!outFiles.some((f) => f.endsWith(".mp4")), "no MP4 is encoded");
+    assert.ok(!outFiles.includes("edit_decision_list.json"), "no edit list is written");
+    const rawFiles = fs.readdirSync(path.join(outDir, ".render_tmp"));
+    assert.ok(!rawFiles.some((f) => /_s\d{3}_p\d{4}\.png$/.test(f)), "no animation plates are rendered");
+  } finally {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+});
+
 test("v1.7.0 two-layer Character DNA, acting-priority compiler, and Gates 9-10 separate Geometry from Acting", () => {
   const moSpec = buildAvatarSpec({
     archetype: "chibi-plush",
