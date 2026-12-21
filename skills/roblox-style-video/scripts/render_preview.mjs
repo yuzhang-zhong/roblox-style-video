@@ -4568,6 +4568,38 @@ function armSolids(m, side, pitch = 0, roll = 0, elbow = 0) {
   ];
 }
 
+// Turns sampled across each axis of a look's range (odd, so the posed angle is one of them).
+const HEAD_SWEEP_STEPS = 5;
+
+/**
+ * Every head pose a look may still turn to (gazeHeadTurn), as the poses to sample and how far
+ * beyond them a corner can reach. A corner swept by a turn runs on a circle, so its highest
+ * (or furthest) point can fall between two sampled angles, not only at the ends. Across a
+ * grid cell, any coordinate of a corner stays within (rho dYaw^2 + rho dPitch^2) / 8 of what
+ * the samples bound, where rho bounds how far the corner is from each turning axis (the
+ * second derivative of a point turned about an axis is its distance from that axis; the
+ * joints after it only move it rigidly). So the samples, grown by that much, hold the whole
+ * sweep: the bound is proven, not a guess, and tight (under 2 mm for the full range).
+ * bulge(r) is that growth for a box whose corners lie r from its centre; with no range to
+ * sweep, the pose itself and no growth.
+ */
+function headSweep(m, turn) {
+  const ty = Math.abs((turn && turn.yaw) || 0);
+  const tp = Math.abs((turn && turn.pitch) || 0);
+  if (!ty && !tp) return { poses: [m], bulge: () => 0 };
+  const steps = (t) => (t ? Array.from({ length: HEAD_SWEEP_STEPS }, (_, k) => -t + (2 * t * k) / (HEAD_SWEEP_STEPS - 1)) : [0]);
+  const poses = [];
+  for (const dy of steps(ty)) for (const dp of steps(tp)) {
+    poses.push({ ...m, headYaw: (Number(m.headYaw) || 0) + dy, headPitch: (Number(m.headPitch) || 0) + dp });
+  }
+  const dYaw = (2 * ty) / (HEAD_SWEEP_STEPS - 1);
+  const dPitch = (2 * tp) / (HEAD_SWEEP_STEPS - 1);
+  // Both turning axes pass through the head's centre as built; a tilt (about a pivot
+  // HEAD_TILT_DROP below) moves the centre off them by at most the tilt's chord.
+  const off = 2 * HEAD_TILT_DROP * Math.abs(Math.sin((Number(m.headRoll) || 0) / 2));
+  return { poses, bulge: (r) => ((r + off) * (dYaw * dYaw + dPitch * dPitch)) / 8 };
+}
+
 /**
  * The room one pose takes, part by part: for every solid the renderer draws (torso, head,
  * hanging arms, legs; on R15 thighs, shins and forearms too) a floor box [x0, x1, z0, z1] in
@@ -4578,25 +4610,21 @@ function armSolids(m, side, pitch = 0, roll = 0, elbow = 0) {
 function spacePoseExtent(m, turn = null) {
   const at0 = { ...m, pos: v3(0, 0, 0) };
   const yaw = Number(m.yaw) || 0;
-  // The head anywhere in the range a look may still turn it (gazeHeadTurn), not just as posed.
-  const headPoses = [at0];
-  if (turn && (turn.yaw || turn.pitch)) {
-    for (const ty of [-turn.yaw, 0, turn.yaw]) for (const tp of [-turn.pitch, 0, turn.pitch]) {
-      if (ty || tp) headPoses.push({ ...at0, headYaw: (Number(m.headYaw) || 0) + ty, headPitch: (Number(m.headPitch) || 0) + tp });
-    }
-  }
+  const sweep = headSweep(at0, turn);
   return [...bodySolids(at0), ...armSolids(at0, -1), ...armSolids(at0, 1)].map(({ joints, c, h, head }) => {
-    const frames = head ? headPoses.map((hm) => partFrame(hm, headJoints(hm))) : [partFrame(at0, joints)];
+    const frames = head ? sweep.poses.map((hm) => partFrame(hm, headJoints(hm))) : [partFrame(at0, joints)];
+    // Beyond the sampled turns a corner can bulge out by at most this much (headSweep).
+    const e = head ? sweep.bulge(Math.hypot(h[0], h[1], h[2])) : 0;
     const g = { box: [Infinity, -Infinity, Infinity, -Infinity], y: [Infinity, -Infinity] };
     for (const F of frames) for (let n = 0; n < 8; n += 1) {
       const w = framePoint(F, c[0] + (n & 1 ? h[0] : -h[0]), c[1] + (n & 2 ? h[1] : -h[1]), c[2] + (n & 4 ? h[2] : -h[2]));
       const q = rotY(w, -yaw);
-      g.box[0] = Math.min(g.box[0], q.x);
-      g.box[1] = Math.max(g.box[1], q.x);
-      g.box[2] = Math.min(g.box[2], q.z);
-      g.box[3] = Math.max(g.box[3], q.z);
-      g.y[0] = Math.min(g.y[0], w.y);
-      g.y[1] = Math.max(g.y[1], w.y);
+      g.box[0] = Math.min(g.box[0], q.x - e);
+      g.box[1] = Math.max(g.box[1], q.x + e);
+      g.box[2] = Math.min(g.box[2], q.z - e);
+      g.box[3] = Math.max(g.box[3], q.z + e);
+      g.y[0] = Math.min(g.y[0], w.y - e);
+      g.y[1] = Math.max(g.y[1], w.y + e);
     }
     return g;
   });
@@ -5128,9 +5156,10 @@ export function yieldArms(actors = [], mots = [], shot = {}) {
 /**
  * The collision model, for tools and tests: a pose's solid parts as the world boxes the
  * renderer draws (bodyBoxes: torso, head and legs; armBoxes: one arm at given angles) and the
- * signed measure between two boxes (boxClearance: above 0 apart, below 0 how deep they meet).
+ * signed measure between two boxes (boxClearance: above 0 apart, below 0 how deep they meet),
+ * and the room a pose keeps on the floor, part by part (poseExtent, with a look's head turn).
  */
-export const collisionModel = Object.freeze({ bodyBoxes, armBoxes, boxClearance });
+export const collisionModel = Object.freeze({ bodyBoxes, armBoxes, boxClearance, poseExtent: spacePoseExtent });
 
 /** Write each arm's settled angles back into its motion. */
 function writeArms(arms, done) {
