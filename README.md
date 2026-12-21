@@ -8,6 +8,7 @@ Turn a script into a **Roblox-style video**. This Agent Skill for Claude Code, C
 [![Skill validation](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml/badge.svg)](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml)
 [![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#under-the-hood)
 [![MIT license](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
+[![Open Source in this Town: Resident](https://yuzhang-zhong.github.io/town/badge/resident.svg)](https://yuzhang-zhong.github.io/town/#resident-roblox-style-video)
 
 **[Watch the 45-second film](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit)** · [Try a prompt](https://yuzhang-zhong.github.io/roblox-style-video/#start) · [Install](#install-as-an-agent-skill)
 
