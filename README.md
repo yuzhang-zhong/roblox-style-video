@@ -9,11 +9,44 @@ Turn a script into a **Roblox-style video**. This Agent Skill for Claude Code, C
 [![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#under-the-hood)
 [![MIT license](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[Watch the 45-second film](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit)** · [Try a prompt](https://yuzhang-zhong.github.io/roblox-style-video/#start) · [Install v1.15.0](#install-as-an-agent-skill)
+**[Watch the 45-second film](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit)** · [Try a prompt](https://yuzhang-zhong.github.io/roblox-style-video/#start) · [Install](#install-as-an-agent-skill)
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
 </div>
+
+## Install as an Agent Skill
+
+One command installs the skill for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI or Pi (needs Node.js 18+):
+
+```bash
+npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
+```
+
+Other ways to install:
+
+- **Claude Code plugin**, which follows the default branch:
+
+  ```text
+  /plugin marketplace add yuzhang-zhong/roblox-style-video
+  /plugin install roblox-style-video@roblox-style-video
+  ```
+
+- **GitHub CLI**, pinned to the [v1.15.0 release](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0) (needs a `gh` version with the `skill` command):
+
+  ```bash
+  gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
+  ```
+
+- **Manual copy**: put the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video) in your agent's Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/` and `assets/` together.
+
+Once installed, try prompting your agent:
+
+```text
+Use $roblox-style-video to generate a 15-second 9:16 short set in a dim hotel corridor (doors-horror):
+an R6 avatar in a blue hoodie sweeps a flashlight past Door 050 when the lights flicker.
+Produce the local MP4/GIF animatic, character sheet, 4-shot storyboard, and optional Kling / Seedance I2V prompts.
+```
 
 ## From script to finished video
 
@@ -70,37 +103,6 @@ Twelve classic blocky story formats are built in, from Obby runs and Brookhaven 
   <a href="assets/library/face_library_atlas.png"><img src="assets/library/face_library_atlas.png" width="172" alt="Face library: 41 face decals with their ids" /></a>
   <a href="assets/library/cast_library_atlas.png"><img src="assets/library/cast_library_atlas.png" width="113" alt="Character library: 55 blocky characters with their ids" /></a>
 </p>
-
-## Install as an Agent Skill
-
-Pin the [v1.15.0 Git tag](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0) to get the director engine, optional bounce motion, story arc notes, cinematic finish, publish kit and acting workflow shown above:
-
-```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
-```
-
-Or install from the default branch with the cross-agent Skills CLI (Claude Code, GitHub Copilot, Codex, Cursor, Gemini CLI, and Pi):
-
-```bash
-npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
-```
-
-In Claude Code you can also add this repository as a plugin marketplace and install the plugin, which tracks the default branch:
-
-```text
-/plugin marketplace add yuzhang-zhong/roblox-style-video
-/plugin install roblox-style-video@roblox-style-video
-```
-
-If your agent host does not have a CLI installer, copy the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video) into its Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/`, and `assets/` together.
-
-Once installed, try prompting your agent:
-
-```text
-Use $roblox-style-video to generate a 15-second 9:16 short set in a dim hotel corridor (doors-horror):
-an R6 avatar in a blue hoodie sweeps a flashlight past Door 050 when the lights flicker.
-Produce the local MP4/GIF animatic, character sheet, 4-shot storyboard, and optional Kling / Seedance I2V prompts.
-```
 
 ## How a short comes together
 

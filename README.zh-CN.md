@@ -9,11 +9,44 @@
 [![命令行需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#深入使用与脚本工具)
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
 
-**[看 45 秒成片](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit)** · [复制第一条提示词](https://yuzhang-zhong.github.io/roblox-style-video/#start) · [安装 v1.15.0](#作为-agent-skill-安装调用)
+**[看 45 秒成片](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit)** · [复制第一条提示词](https://yuzhang-zhong.github.io/roblox-style-video/#start) · [安装](#作为-agent-skill-安装调用)
 
 [English](README.md) · **简体中文** · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
 </div>
+
+## 作为 Agent Skill 安装调用
+
+一条命令即可装进 Claude Code、Codex、Cursor、GitHub Copilot、Gemini CLI 或 Pi（需要 Node.js 18+）：
+
+```bash
+npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
+```
+
+其他安装方式：
+
+- **Claude Code 插件**（跟随默认分支更新）：
+
+  ```text
+  /plugin marketplace add yuzhang-zhong/roblox-style-video
+  /plugin install roblox-style-video@roblox-style-video
+  ```
+
+- **GitHub CLI**，固定到 [v1.15.0 版本](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0)（需要带 `skill` 命令的 `gh` 版本）：
+
+  ```bash
+  gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
+  ```
+
+- **手动复制**：把[该标签下的 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video)放进 Agent 的 Skills 文件夹，保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
+
+装好后，可以直接这样向 Agent 提需求：
+
+```text
+使用 $roblox-style-video 生成一支 15 秒 9:16 竖屏短片，场景用惊悚酒店走廊（doors-horror）：
+穿蓝卫衣的 R6 小人举着手电筒走过 050 号木门时壁灯突然闪烁，身后出现白眼，最后躲进木衣柜。
+请直接输出本地 MP4/GIF、角色设定卡、4 镜头分镜表，以及可选的可灵 / Seedance 图生视频提示词。
+```
 
 ## 从剧本到成片
 
@@ -70,37 +103,6 @@
   <a href="assets/library/face_library_atlas.png"><img src="assets/library/face_library_atlas.png" width="172" alt="表情库：41 种表情及其 id" /></a>
   <a href="assets/library/cast_library_atlas.png"><img src="assets/library/cast_library_atlas.png" width="113" alt="人物库：55 个人物及其 id" /></a>
 </p>
-
-## 作为 Agent Skill 安装调用
-
-固定安装 [v1.15.0 Git 标签](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0)即可获得上面的导演引擎、可选的弹性动作、故事起伏提示、电影感成片、发布套件与表演工作流：
-
-```bash
-gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
-```
-
-也可以通过跨 Agent 的 Skills CLI 从默认分支安装（支持 Claude Code、GitHub Copilot、Codex、Cursor、Gemini CLI 与 Pi）：
-
-```bash
-npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video
-```
-
-在 Claude Code 里，也可以把本仓库添加为插件市场，再安装插件（跟随默认分支更新）：
-
-```text
-/plugin marketplace add yuzhang-zhong/roblox-style-video
-/plugin install roblox-style-video@roblox-style-video
-```
-
-如果宿主没有自带安装命令，直接把[该标签下的完整 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video)复制到宿主的 Skills 文件夹即可，注意保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
-
-装好后，可以直接这样向 Agent 提需求：
-
-```text
-使用 $roblox-style-video 生成一支 15 秒 9:16 竖屏短片，场景用惊悚酒店走廊（doors-horror）：
-穿蓝卫衣的 R6 小人举着手电筒走过 050 号木门时壁灯突然闪烁，身后出现白眼，最后躲进木衣柜。
-请直接输出本地 MP4/GIF、角色设定卡、4 镜头分镜表，以及可选的可灵 / Seedance 图生视频提示词。
-```
 
 ## 一支短片是怎么拆出来的
 
