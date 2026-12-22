@@ -6,6 +6,7 @@ Two findings from the review of #16 and #17 (Copilot and Codex):
 
 - **Chinese storyboards name a retired engine like the English ones**: the Chinese motion-prompt heading printed the raw engine id, so a Sora storyboard saved under `examples/` failed `npm run validate`. Every heading now uses one engine name, `sora (legacy)`.
 - **README language check** (`scripts/readme_language.mjs`, new): the page is read with Markdown's own block structure (quotes, list items, fences, indented code, tables) and code spans are matched inside one block, so Chinese inside code passes and Chinese prose after a fence or a stray backtick no longer slips through.
+- **Model list check**: a legacy marker covers its own sentence or table cell instead of every mention on the line, so `Sora (legacy). Try Sora today.` is reported.
 
 Two open issues, fixed where the behaviour comes from:
 

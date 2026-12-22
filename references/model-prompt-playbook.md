@@ -22,7 +22,7 @@ Which models are supported, and which are retired, is set in one place: [`script
 | **Seedance / Jimeng (即梦视频)** | I2V / 首尾帧控制 | 4s–5s | Direct Chinese rhythm & camera phrases (`固定机位微俯拍`, `镜头跟随轻微震动`) | Lock first frame (and end frame for loop shots); concise single-clause motion |
 | **Hailuo MiniMax (海螺 I2V-01-Director)** | I2V-01-Director | 6s | Bracketed English commands: `[Push in]`, `[Pull out]`, `[Pan left]`, `[Tilt up]`, `[Shake]`, `[Static shot]` | Place `[Camera Command]` at the exact timestamp or opening of the prompt |
 | **Wan 2.1 / Wan 2.6 (通义万相)** | I2V / T2V (14B) | 5s | Explicit lens + lighting + motion sentence (`Medium shot, slow dolly in, 3D blocky toy style`) | CFG `5.0–6.0`, strong negative prompt block required to block human hands |
-| **Sora** (discontinued 2026; legacy packs only) | I2V / Storyboard | 5s–10s | Cinematic physical description (`Wide-angle 35mm macro lens, low-angle tracking shot`) | Specify rigid hinge physics so Sora does not apply soft-body deformation to limbs |
+| **Sora** (discontinued 2026; legacy packs only) | I2V / Storyboard | 5s–10s | Cinematic physical description (`Wide-angle 35mm macro lens, low-angle tracking shot`) | Specify rigid hinge physics so limbs do not get soft-body deformation |
 | **PixVerse V7** (Dec 2026) | I2V / multi-shot T2V | 3–60s, 2K | Time markers written into the prompt, one per beat (for example `[0.0s]`, `[3.5s]`) | Native audio in the same pass; up to 30 reference images, 5 video and 5 audio clips (30s total each) per the official V7 guide |
 | **Runway Gen-3 / Gen-4** | I2V | 5s | `[Camera Moto]: Subject motion` structure (`Low angle static camera: The blocky character...`) | Structure prompt as `Camera: ... Subject: ... Scene: ...` |
 
