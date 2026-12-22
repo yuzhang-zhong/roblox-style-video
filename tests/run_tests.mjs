@@ -956,6 +956,18 @@ test("README language check: code, links and tags may hold Chinese, prose may no
   assert.deepEqual(lines("Hello", "", "这是正文"), [3]);
   assert.deepEqual(lines(F, "~~~", F, "这是正文"), [4]);
   assert.deepEqual(lines(`${F}js`, "code", F, "``代码`` 这是正文"), [4]);
+  // Indented code is code, and a fence indented like code opens nothing.
+  assert.deepEqual(lines("    中文示例", "\t中文示例"), []);
+  assert.deepEqual(lines("    ~~~", "", "这是正文"), [3]);
+  // A fence ends with the list item or quote that holds it, closed or not.
+  assert.deepEqual(lines("- ~~~", "  中文示例", "- 这是正文"), [3]);
+  assert.deepEqual(lines("- ~~~", "  中文示例", "", "这是正文"), [4]);
+  assert.deepEqual(lines("> ~~~", "> 中文示例", "这是正文"), [3]);
+  // Rules, headings, quoted blank lines and table cells end a code span; a bare "|" does not.
+  for (const end of ["***", "---", "===", "# Title"]) assert.deepEqual(lines("a ` b", end, "这是正文 ` c"), [3], end);
+  assert.deepEqual(lines("> a ` b", ">", "> 这是正文 ` c"), [3]);
+  assert.deepEqual(lines("| a ` | 这是正文 ` |", "| --- | --- |", "| `代码` | 这是正文 |"), [1, 3]);
+  assert.deepEqual(lines("Use `code", "| 提示词` here"), []);
   // An unmatched or escaped backtick opens nothing, and a span never reaches the next list item or paragraph.
   assert.deepEqual(lines("a ` 这是正文"), [1]);
   assert.deepEqual(lines("\\`这是正文\\`"), [1]);
