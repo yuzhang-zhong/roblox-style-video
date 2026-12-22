@@ -104,34 +104,29 @@ function engineMentions(line) {
     .sort((a, b) => a.start - b.start);
 }
 
+/** The sentences and table cells of a line: how far a legacy marker reaches. A semicolon does not end a sentence. */
+const sentences = (line) => line.split(/[。！？!?|]|\.\s/);
+
 /**
  * Names of retired engines that a line mentions without marking them legacy.
- * Each legacy marker counts only for the nearest engine mention in the same
- * sentence or table cell, so "Kling, Runway and the legacy Sora" marks Sora
- * but not Kling.
+ * Every sentence or table cell stands on its own: a marker labels the nearest
+ * retired engine beside it and says nothing about the rest of the line, so
+ * "Sora (legacy). Try Sora today." still names Sora unmarked.
  */
 export function unmarkedLegacyMentions(line) {
-  const mentions = engineMentions(line).filter((m) => m.engine.status === "legacy");
-  if (!mentions.length) return [];
-  // A marker labels the nearest legacy mention in its own sentence or table cell.
-  const breaks = [...line.matchAll(/[。；;！？!?|]|\.\s/g)].map((b) => b.index);
-  const clause = (pos) => breaks.filter((b) => b < pos).length;
-  const marked = new Set();
-  for (const mk of line.matchAll(new RegExp(LEGACY_MARKERS.source, "gi"))) {
-    const s = mk.index;
-    const e = s + mk[0].length;
-    let nearest = null;
-    let best = Infinity;
-    for (const m of mentions.filter((m) => clause(m.start) === clause(s))) {
-      const gap = m.end <= s ? s - m.end : m.start >= e ? m.start - e : 0;
-      if (gap <= best) {
-        best = gap;
-        nearest = m;
-      }
-    }
-    if (nearest) marked.add(nearest.engine.id);
-  }
-  return [...new Set(mentions.filter((m) => !marked.has(m.engine.id)).map((m) => m.engine.name))];
+  const unmarked = sentences(line).flatMap((sentence) => {
+    const mentions = engineMentions(sentence).filter((m) => m.engine.status === "legacy");
+    if (!mentions.length) return [];
+    const gap = (m, start, end) => Math.max(start - m.end, m.start - end, 0);
+    const marked = new Set(
+      [...sentence.matchAll(new RegExp(LEGACY_MARKERS.source, "gi"))].map((mark) => {
+        const distance = (m) => gap(m, mark.index, mark.index + mark[0].length);
+        return mentions.reduce((near, m) => (distance(m) <= distance(near) ? m : near)).engine;
+      })
+    );
+    return mentions.filter((m) => !marked.has(m.engine)).map((m) => m.engine.name);
+  });
+  return [...new Set(unmarked)];
 }
 
 /** Package keywords that still advertise a retired engine under any of its names. */
