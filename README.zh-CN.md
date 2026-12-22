@@ -18,7 +18,7 @@
   <a href="examples/obby-sky-run/assets/obby_sky_run.mp4"><img src="examples/obby-sky-run/assets/obby_sky_run.gif" width="24%" alt="Sky Obby 9:16 animated preview" /></a>
   <a href="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.mp4"><img src="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.gif" width="24%" alt="Cozy Cafe 9:16 animated preview" /></a>
   <a href="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.mp4"><img src="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.gif" width="24%" alt="Doors Hallway 9:16 animated preview" /></a>
-  <a href="examples/runway-outfit-drop/assets/runway_outfit_drop.mp4"><img src="examples/runway-outfit-drop/assets/runway_outfit_drop.gif" width="24%" alt="Runway Drop 9:16 animated preview" /></a>
+  <a href="examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4"><img src="examples/crossroads-sword-duel/assets/crossroads_sword_duel.gif" width="24%" alt="Sword Duel 9:16 animated preview" /></a>
 </p>
 <p align="center"><sub>十二套短剧题材里的四套，都在本地渲染。点击动图可播放 MP4。</sub></p>
 
@@ -86,10 +86,10 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 <p align="center">
   <a href="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4"><img src="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.gif" width="98" alt="Monday Alarm 9:16 animated preview" /></a>
   <a href="examples/duo-bestie-contrast/assets/duo_bestie_contrast.mp4"><img src="examples/duo-bestie-contrast/assets/duo_bestie_contrast.gif" width="98" alt="Y2K vs. Noob 9:16 animated preview" /></a>
+  <a href="examples/runway-outfit-drop/assets/runway_outfit_drop.mp4"><img src="examples/runway-outfit-drop/assets/runway_outfit_drop.gif" width="98" alt="Runway Drop 9:16 animated preview" /></a>
   <a href="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.mp4"><img src="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.gif" width="98" alt="Burnt Pizza 9:16 animated preview" /></a>
   <a href="examples/disaster-tower-tornado/assets/disaster_tower_tornado.mp4"><img src="examples/disaster-tower-tornado/assets/disaster_tower_tornado.gif" width="98" alt="Tornado Tower 9:16 animated preview" /></a>
   <a href="examples/brookhaven-police-chase/assets/brookhaven_police_chase.mp4"><img src="examples/brookhaven-police-chase/assets/brookhaven_police_chase.gif" width="98" alt="Police Chase 9:16 animated preview" /></a>
-  <a href="examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4"><img src="examples/crossroads-sword-duel/assets/crossroads_sword_duel.gif" width="98" alt="Sword Duel 9:16 animated preview" /></a>
   <a href="examples/classroom-exam-panic/assets/classroom_exam_panic.mp4"><img src="examples/classroom-exam-panic/assets/classroom_exam_panic.gif" width="98" alt="Exam Panic 9:16 animated preview" /></a>
   <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="98" alt="Red Light Freeze 9:16 animated preview" /></a>
 </p>
