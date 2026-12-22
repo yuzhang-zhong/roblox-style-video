@@ -4,6 +4,9 @@
 
 Turn a script into a **Roblox-style video**. This Agent Skill for Claude Code, Codex, Cursor and GitHub Copilot directs the shots and renders a vertical MP4 with sound and captions. **Local rendering is free.** You can also edit clips from an external video model into the same story.
 
+<p align="center"><a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/script-to-film.webp" width="100%" alt="Five script lines from The Last Cake, each playing below as the shot the renderer made from it: Mo spots the last cake, Noob claims it, Mo grabs it, Bacon arrives with a bigger cake, Mo cries"></a></p>
+<p align="center"><sub>Five lines of <a href="examples/director-last-cake/script.txt">the script</a> and the shots the local renderer made from them. No video model involved.</sub></p>
+
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](skills/roblox-style-video/SKILL.md)
 [![Skill validation](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml/badge.svg)](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml)
 [![Node.js 18+ for the CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#under-the-hood)

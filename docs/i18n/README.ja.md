@@ -4,6 +4,8 @@
 
 Claude Code・Cursor・GitHub Copilot・Codex 向けの **Agent Skill**（`SKILL.md` + リファレンスガイド + 依存関係ゼロの CLI ツール）。R6 ブロックアバターの比率固定、9:16 縦型ショート動画の 4 カット構成、モデル別プロンプト生成、ローカル 3D プレビューを一貫して行います。
 
+<p align="center"><a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="../script-to-film.webp" width="100%" alt="『The Last Cake』の脚本5行と、そこからレンダリングされたショット"></a></p>
+
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](../../skills/roblox-style-video/SKILL.md)
 [![CLI は Node.js 18+ 対応](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#skill-ワークフローとクイックスタート)
 [![MIT License](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](../../LICENSE)

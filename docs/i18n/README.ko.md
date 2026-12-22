@@ -4,6 +4,8 @@
 
 Claude Code, Cursor, GitHub Copilot, Codex용 **Agent Skill** (`SKILL.md` + 레퍼런스 가이드 + 무의존성 오프라인 CLI 도구). R6 블록 아바타 비율 고정, 9:16 세로형 숏폼 4컷 스토리보드 설계, 모델별 비디오 프롬프트 컴파일, 로컬 3D 애니매틱 프리뷰를 지원합니다.
 
+<p align="center"><a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="../script-to-film.webp" width="100%" alt="The Last Cake 대본 다섯 줄과 그 대본으로 렌더링한 장면"></a></p>
+
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](../../skills/roblox-style-video/SKILL.md)
 [![CLI Node.js 18+ 필요](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#skill-워크플로-및-빠른-시작)
 [![MIT License](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](../../LICENSE)

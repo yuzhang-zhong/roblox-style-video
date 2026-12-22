@@ -4,6 +4,8 @@
 
 Ein **Agent Skill** (`SKILL.md` + Referenzhandbücher + abhängigkeitsfreie Offline-CLI-Tools) für Claude Code, Cursor, GitHub Copilot und Codex zum Planen vertikaler `9:16`-Shorts im Blocky-R6-Stil, Fixieren der Proportionen, Kompilieren modellspezifischer Shot-Prompts und lokalen 3D-Vorschau-Rendern.
 
+<p align="center"><a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="../script-to-film.webp" width="100%" alt="Fünf Drehbuchzeilen aus The Last Cake und die daraus gerenderten Einstellungen"></a></p>
+
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](../../skills/roblox-style-video/SKILL.md)
 [![Node.js 18+ für die CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#skill-workflow-und-schnellstart)
 [![MIT-Lizenz](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](../../LICENSE)
