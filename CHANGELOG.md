@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+Two findings from the review of #16 and #17 (Copilot and Codex):
+
+- **Chinese storyboards name a retired engine like the English ones**: the Chinese motion-prompt heading printed the raw engine id, so a Sora storyboard saved under `examples/` failed `npm run validate`. Every heading now uses one engine name, `sora (legacy)`.
+- **README language check** (`scripts/readme_language.mjs`, new): code is recognised the way Markdown defines it (fence character and length, backtick runs of any length, spans over two lines), so Chinese inside code passes and Chinese prose after a mixed fence no longer slips through.
+
 Two open issues, fixed where the behaviour comes from:
 
 - **`--shots-only` for episodes on the default renderer** (#2): the flag was read on the Blender branch only, so an SDF episode render ignored it and rendered every plate and the MP4. The flag now reaches the render workers, which stop after one keyframe per shot and the character sheets; the run writes `shot_XX.png` and exits before the edit. Restaging one shot of a long episode no longer costs a full render.

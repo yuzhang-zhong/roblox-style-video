@@ -1626,11 +1626,12 @@ export function formatStoryboardMarkdown(plan, rawLang = "en") {
   const lang = normalizeLang(rawLang);
   const useZhText = lang === "zh" || lang === "zh-tw" || lang === "zh-en";
   const showLastFrame = Boolean(plan.loop || plan.engine === "seedance");
+  const engineName = engineTag(plan.engine);
   const lines = [];
   lines.push(`# 9:16 Storyboard & Prompt Pack: ${plan.title} (\`lang: ${lang}\`)`);
   lines.push("");
   lines.push(`- **Source**: \`${plan.template}\``);
-  lines.push(`- **Target Engine**: \`${engineTag(plan.engine)}\` — ${plan.engineLabel}`);
+  lines.push(`- **Target Engine**: \`${engineName}\` — ${plan.engineLabel}`);
   lines.push(`- **Rig & Material**: \`${plan.rig}\` · \`${plan.material}\``);
   lines.push(
     `- **Format & Timing**: \`${plan.aspect}\` · \`${plan.durationSeconds}s\` (\`${plan.shotCount}\` unique shots; generate \`${plan.nativeClipSeconds.toFixed(1)}s\` source clips and trim to exact beat windows)`
@@ -1685,14 +1686,14 @@ export function formatStoryboardMarkdown(plan, rawLang = "en") {
       if (showLastFrame) {
         lines.push(`- **Last-Frame / Loop Anchor (EN)**: \`${s.lastFramePromptEn}\``);
       }
-      lines.push(`- **Motion Prompt (${engineTag(plan.engine)} · EN)**: \`${s.i2vPromptEn}\``);
+      lines.push(`- **Motion Prompt (${engineName} · EN)**: \`${s.i2vPromptEn}\``);
     }
     if (useZhText) {
       lines.push(`- **首帧静帧提示词 (ZH)**: \`${s.firstFramePromptZh}\``);
       if (showLastFrame) {
         lines.push(`- **尾帧/循环锚点提示词 (ZH)**: \`${s.lastFramePromptZh}\``);
       }
-      lines.push(`- **动态提示词 (${plan.engine} · ZH)**: \`${s.i2vPromptZh}\``);
+      lines.push(`- **动态提示词 (${engineName} · ZH)**: \`${s.i2vPromptZh}\``);
     }
     lines.push(`- **Negative Prompt**: \`${lang === "zh" ? s.negativePromptZh : s.negativePromptEn}\``);
     if (Array.isArray(s.clipPlan) && s.clipPlan.length && plan.engine !== "local3d") {
