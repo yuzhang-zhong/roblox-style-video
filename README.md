@@ -15,12 +15,12 @@ Turn a script into a **Roblox-style video**. This Agent Skill for Claude Code, C
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
 
 <p align="center">
-  <a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/last-cake/cake.webp" width="24%" alt="The last strawberry cake on a cafe counter" /></a>
-  <a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/last-cake/grab.webp" width="24%" alt="Mo, a blocky avatar in a teal hoodie, grabs the cake" /></a>
-  <a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/last-cake/bigger.webp" width="24%" alt="Bacon arrives with a three-tier cake" /></a>
-  <a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/last-cake/regret.webp" width="24%" alt="Mo wipes away tears next to the bigger cake" /></a>
+  <a href="examples/obby-sky-run/assets/obby_sky_run.mp4"><img src="examples/obby-sky-run/assets/obby_sky_run.gif" width="24%" alt="Sky Obby 9:16 animated preview" /></a>
+  <a href="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.mp4"><img src="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.gif" width="24%" alt="Cozy Cafe 9:16 animated preview" /></a>
+  <a href="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.mp4"><img src="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.gif" width="24%" alt="Doors Hallway 9:16 animated preview" /></a>
+  <a href="examples/runway-outfit-drop/assets/runway_outfit_drop.mp4"><img src="examples/runway-outfit-drop/assets/runway_outfit_drop.gif" width="24%" alt="Runway Drop 9:16 animated preview" /></a>
 </p>
-<p align="center"><sub>Four shots from <em>The Last Cake</em>, rendered locally from a <a href="examples/director-last-cake/script.txt">plain-text script</a>.</sub></p>
+<p align="center"><sub>Four of the twelve story formats, rendered locally. Click one to play its MP4.</sub></p>
 
 </div>
 
@@ -81,22 +81,17 @@ Both previews use the exact same cast, subway car, camera, and 15-second timing.
 
 ## Video examples
 
-Twelve classic blocky story formats are built in, from Obby runs and Brookhaven chases to hotel horror corridors and slapstick comedy. Each 4-second loop below is an offline 3D animatic rendered locally (click any GIF to play its MP4). These previews let you check character proportions, camera movement, and overhead chat bubbles before taking the prompts to an external video model.
+Twelve classic blocky story formats are built in, from Obby runs and Brookhaven chases to hotel horror corridors and slapstick comedy. Each 4-second loop, here and at the top of the page, is an offline 3D animatic rendered locally (click any GIF to play its MP4). These previews let you check character proportions, camera movement, and overhead chat bubbles before taking the prompts to an external video model.
 
 <p align="center">
-  <a href="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4"><img src="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.gif" width="100" alt="Monday Alarm 9:16 animated preview" /></a>
-  <a href="examples/obby-sky-run/assets/obby_sky_run.mp4"><img src="examples/obby-sky-run/assets/obby_sky_run.gif" width="100" alt="Sky Obby 9:16 animated preview" /></a>
-  <a href="examples/duo-bestie-contrast/assets/duo_bestie_contrast.mp4"><img src="examples/duo-bestie-contrast/assets/duo_bestie_contrast.gif" width="100" alt="Y2K vs. Noob 9:16 animated preview" /></a>
-  <a href="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.mp4"><img src="examples/cozy-cafe-tycoon/assets/cozy_cafe_tycoon.gif" width="100" alt="Cozy Cafe 9:16 animated preview" /></a>
-  <a href="examples/runway-outfit-drop/assets/runway_outfit_drop.mp4"><img src="examples/runway-outfit-drop/assets/runway_outfit_drop.gif" width="100" alt="Runway Drop 9:16 animated preview" /></a>
-  <a href="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.mp4"><img src="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.gif" width="100" alt="Burnt Pizza 9:16 animated preview" /></a>
-  <br />
-  <a href="examples/disaster-tower-tornado/assets/disaster_tower_tornado.mp4"><img src="examples/disaster-tower-tornado/assets/disaster_tower_tornado.gif" width="100" alt="Tornado Tower 9:16 animated preview" /></a>
-  <a href="examples/brookhaven-police-chase/assets/brookhaven_police_chase.mp4"><img src="examples/brookhaven-police-chase/assets/brookhaven_police_chase.gif" width="100" alt="Police Chase 9:16 animated preview" /></a>
-  <a href="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.mp4"><img src="examples/doors-flashlight-hallway/assets/doors_flashlight_hallway.gif" width="100" alt="Doors Hallway 9:16 animated preview" /></a>
-  <a href="examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4"><img src="examples/crossroads-sword-duel/assets/crossroads_sword_duel.gif" width="100" alt="Sword Duel 9:16 animated preview" /></a>
-  <a href="examples/classroom-exam-panic/assets/classroom_exam_panic.mp4"><img src="examples/classroom-exam-panic/assets/classroom_exam_panic.gif" width="100" alt="Exam Panic 9:16 animated preview" /></a>
-  <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="100" alt="Red Light Freeze 9:16 animated preview" /></a>
+  <a href="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.mp4"><img src="examples/monday-alarm-meltdown/assets/monday_alarm_meltdown.gif" width="98" alt="Monday Alarm 9:16 animated preview" /></a>
+  <a href="examples/duo-bestie-contrast/assets/duo_bestie_contrast.mp4"><img src="examples/duo-bestie-contrast/assets/duo_bestie_contrast.gif" width="98" alt="Y2K vs. Noob 9:16 animated preview" /></a>
+  <a href="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.mp4"><img src="examples/burnt-pizza-slapstick/assets/burnt_pizza_slapstick.gif" width="98" alt="Burnt Pizza 9:16 animated preview" /></a>
+  <a href="examples/disaster-tower-tornado/assets/disaster_tower_tornado.mp4"><img src="examples/disaster-tower-tornado/assets/disaster_tower_tornado.gif" width="98" alt="Tornado Tower 9:16 animated preview" /></a>
+  <a href="examples/brookhaven-police-chase/assets/brookhaven_police_chase.mp4"><img src="examples/brookhaven-police-chase/assets/brookhaven_police_chase.gif" width="98" alt="Police Chase 9:16 animated preview" /></a>
+  <a href="examples/crossroads-sword-duel/assets/crossroads_sword_duel.mp4"><img src="examples/crossroads-sword-duel/assets/crossroads_sword_duel.gif" width="98" alt="Sword Duel 9:16 animated preview" /></a>
+  <a href="examples/classroom-exam-panic/assets/classroom_exam_panic.mp4"><img src="examples/classroom-exam-panic/assets/classroom_exam_panic.gif" width="98" alt="Exam Panic 9:16 animated preview" /></a>
+  <a href="examples/red-light-freeze/assets/red_light_freeze.mp4"><img src="examples/red-light-freeze/assets/red_light_freeze.gif" width="98" alt="Red Light Freeze 9:16 animated preview" /></a>
 </p>
 
 **Short films made with the director** (`scripts/director.mjs` from a plain-text script; every frame animated): [The Last Subway Seat](examples/director-subway-seat-war/) (80 s, 33 shots) and [The Last Cake](examples/director-last-cake/) (45 s, free-form set, props and outfits). [Pick Your Quality](examples/promo-quality-select/) is a 57-second promo for `--quality` and `--style`, cut from the same shots rendered at every setting.
@@ -206,6 +201,8 @@ The default local renderer runs on Node.js 18+ with zero npm dependencies. It ne
 Local previews come with synthesized sound, so you can judge pacing, staging and proportions before you pay for video generation. For finished AI clips, `shot_compiler.mjs` writes prompts for Kling, Seedance, Jimeng, Hailuo, Wan and Runway. OpenAI discontinued Sora in 2026; the `sora` profile stays only so older prompt packs still compile.
 
 If Blender 4.2+ is installed, `--backend auto` switches the previewer to beveled meshes and classic clothing textures. For director episodes, Blender renders per-shot keyframe stills (`--backend blender --shots-only`); the animated cut always comes from the built-in renderer. You can also export any story spec to a runnable Roblox Studio Luau (`.luau`) script.
+
+<a name="under-the-hood"></a>
 
 <details>
 <summary>Under the hood: CLI commands, scripts, references, and verification</summary>
