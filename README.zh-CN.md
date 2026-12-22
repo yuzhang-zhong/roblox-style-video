@@ -8,7 +8,7 @@
 [![Skill validation](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml/badge.svg)](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml)
 [![命令行需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#深入使用与脚本工具)
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](LICENSE)
-[![Open Source in this Town: Resident](https://opensource-inthistown.com/badge/resident.svg)](https://opensource-inthistown.com/about/#resident-roblox-style-video)
+[![Open Source in this Town: Resident](https://opensource-inthistown.com/badge/resident.svg)](https://opensource-inthistown.com/#roblox-style-video)
 
 **[看 45 秒成片](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit)** · [复制第一条提示词](https://yuzhang-zhong.github.io/roblox-style-video/#start) · [安装](#作为-agent-skill-安装调用)
 
