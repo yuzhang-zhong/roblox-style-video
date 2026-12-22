@@ -4,8 +4,6 @@
 
 Un **Agent Skill** (`SKILL.md` + guides de référence + outils CLI hors ligne sans dépendances) pour Claude Code, Cursor, GitHub Copilot et Codex permettant de planifier des shorts verticaux `9:16` d'avatars blocky de style Roblox, verrouiller les proportions R6, compiler les prompts plan par plan et prévisualiser le montage 3D localement.
 
-<p align="center"><a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="../script-to-film.webp" width="100%" alt="Cinq lignes du scénario de The Last Cake et les plans rendus à partir de chacune"></a></p>
-
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](../../skills/roblox-style-video/SKILL.md)
 [![Node.js 18+ pour la CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#flux-du-skill-et-démarrage-rapide)
 [![Licence MIT](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](../../LICENSE)

@@ -4,8 +4,6 @@
 
 **Agent Skill** (`SKILL.md` + справочные руководства + автономные CLI-инструменты без зависимостей) для Claude Code, Cursor, GitHub Copilot и Codex: фиксация пропорций R6, раскадровка вертикальных `9:16` роликов в блочном стиле Roblox, компиляция покадровых промптов и локальный 3D-предпросмотр.
 
-<p align="center"><a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="../script-to-film.webp" width="100%" alt="Пять строк сценария The Last Cake и кадры, отрендеренные по ним"></a></p>
-
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](../../skills/roblox-style-video/SKILL.md)
 [![Node.js 18+ для CLI](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#рабочий-процесс-skill-и-быстрый-старт)
 [![Лицензия MIT](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](../../LICENSE)

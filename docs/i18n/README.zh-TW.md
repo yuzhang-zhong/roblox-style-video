@@ -4,8 +4,6 @@
 
 一套面向 Claude Code、Cursor、GitHub Copilot 與 Codex 的 **Agent Skill**（`SKILL.md` + 領域參考手冊 + 零依賴命令列腳本）：鎖住 R6 方塊比例、拆解 9:16 直式四鏡分鏡、逐鏡編譯影片提示詞，並在本機離線預演動態成片。
 
-<p align="center"><a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="../script-to-film.webp" width="100%" alt="《最後一塊蛋糕》劇本裡的五行，以及渲染出來的對應鏡頭"></a></p>
-
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](../../skills/roblox-style-video/SKILL.md)
 [![命令列需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#skill-工作流與安裝使用)
 [![MIT 授權條款](https://img.shields.io/badge/License-MIT-2563eb?style=flat-square)](../../LICENSE)

@@ -4,9 +4,6 @@
 
 把剧本做成 Roblox 风格的 9:16 竖屏短片。用 Claude Code、Codex、Cursor 或 GitHub Copilot 编排角色、镜头和表演，在本地免费导出带声音和字幕的 MP4。也可以把外部视频模型生成的片段剪成成片。
 
-<p align="center"><a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/script-to-film.webp" width="100%" alt="《最后一块蛋糕》剧本里的五行，下面就是渲染出来的对应镜头：Mo 看到最后一块蛋糕，Noob 说是他的，Mo 抢走，Bacon 端来更大的蛋糕，Mo 哭了"></a></p>
-<p align="center"><sub><a href="examples/director-last-cake/script.txt">剧本</a>里的五行，和本地渲染出来的镜头，没有用视频模型。</sub></p>
-
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-0f172a?style=flat-square)](skills/roblox-style-video/SKILL.md)
 [![Skill validation](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml/badge.svg)](https://github.com/yuzhang-zhong/roblox-style-video/actions/workflows/skill-validation.yml)
 [![命令行需要 Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-268354?style=flat-square)](#深入使用与脚本工具)
@@ -16,6 +13,14 @@
 **[看 45 秒成片](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit)** · [复制第一条提示词](https://yuzhang-zhong.github.io/roblox-style-video/#start) · [安装](#作为-agent-skill-安装调用)
 
 [English](README.md) · **简体中文** · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Русский](docs/i18n/README.ru.md)
+
+<p align="center">
+  <a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/last-cake/cake.webp" width="24%" alt="咖啡馆柜台上最后一块草莓蛋糕" /></a>
+  <a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/last-cake/grab.webp" width="24%" alt="穿青色卫衣的方块角色 Mo 抢走蛋糕" /></a>
+  <a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/last-cake/bigger.webp" width="24%" alt="Bacon 端来三层大蛋糕" /></a>
+  <a href="https://yuzhang-zhong.github.io/roblox-style-video/#exhibit"><img src="docs/last-cake/regret.webp" width="24%" alt="Mo 在大蛋糕旁边抹眼泪" /></a>
+</p>
+<p align="center"><sub>四个镜头都来自《最后一块蛋糕》，用一份<a href="examples/director-last-cake/script.txt">纯文字剧本</a>在本地渲染。</sub></p>
 
 </div>
 
