@@ -49,6 +49,19 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
 
 - **手动复制**：把[该标签下的 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video)放进 Agent 的 Skills 文件夹，保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
 
+### 官方来源
+
+这个 Skill 只在 `github.com/yuzhang-zhong/roblox-style-video` 发布。链接指回这里的目录和列表都没问题，装之前看一眼命令里写的是不是 `yuzhang-zhong/roblox-style-video`。
+
+已经装好的，可以和本仓库比对一下。最后那个路径换成你的 Agent 存放 Skills 的位置：
+
+```bash
+git clone --depth 1 https://github.com/yuzhang-zhong/roblox-style-video rsv-official
+diff -r rsv-official/skills/roblox-style-video ~/.claude/skills/roblox-style-video
+```
+
+没有任何输出就是完全一致。旧版本会列出后来改过的行；用 `gh skill` 装的，`SKILL.md` 开头会多几行 `github-` 信息。如果里面有 `node_modules` 文件夹、`.exe` 文件，或者要求装完马上运行某个东西，那一定不是从这里来的。
+
 装好后，可以直接这样向 Agent 提需求：
 
 ```text
@@ -258,7 +271,10 @@ npm run validate && npm run test:discovery && npm test
 生成前跑一遍 `drift_check.mjs`。它会查出提示词里容易跑偏的写法，补上负面词，保持光滑方块材质。一个镜头只放一个动作，也能大幅减少串味。
 
 **支持哪些视频模型？**
-可灵（Kling）、Seedance、即梦、海螺（Hailuo）、通义万相（Wan）和 Runway。Sora 已在 2026 年停止服务。PixVerse V7（2026 年 12 月）能一次生成整段 15 秒分镜，手册里写了怎样把分镜时间码改成写在 V7 提示词里的时间标记（目前还没有专门的 pixverse 配置）。
+可灵（Kling）、Seedance、即梦、海螺（Hailuo）、通义万相（Wan）和 Runway。Sora 已在 2026 年停止服务。Seedance 2.6（2026 年 12 月）一次最长能生成 30 秒，还自带声音，所以 `--engine seedance` 会多写一条覆盖整个故事的提示词。PixVerse V7（2026 年 12 月）能一次生成整段 15 秒分镜，手册里写了怎样把分镜时间码改成写在 V7 提示词里的时间标记（目前还没有专门的 pixverse 配置）。
+
+**在别处看到同名的 Skill，是你做的吗？**
+只有来自 GitHub 上 `yuzhang-zhong/roblox-style-video` 的才是。2026 年 12 月，[JFrog 在 skills.sh 上发现了几千个假 Skill](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)，不少直接用了热门 Skill 的名字，专门偷 Windows 电脑上的浏览器密码、加密钱包，还有 Steam 和 Roblox 的登录。那里的安装量再高也说明不了什么，装之前先看来源，已经装了的可以[比对一下](#官方来源)。
 
 ## Star 历史
 

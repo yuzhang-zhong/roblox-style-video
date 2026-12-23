@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seedance 2.6** (`scripts/engines.mjs`): the `seedance` entry now carries what the model does in one generation (4 to 30 seconds, cuts between shots, sound with the picture). `onePassPrompt` turns any story that fits into one timed prompt, and the storyboard prints it after the single-shot prompts (`onePass` in `--json`). Other engines and longer stories are unchanged. Clip planning for Seedance picks any whole second from 4 to 30 instead of 5 or 10, so a long take is no longer split in two.
+- **Where to install from**: the README names the one official source and shows how to check a copy you already have.
+
 Two findings from the review of #16 and #17 (Copilot and Codex):
 
 - **Chinese storyboards name a retired engine like the English ones**: the Chinese motion-prompt heading printed the raw engine id, so a Sora storyboard saved under `examples/` failed `npm run validate`. Every heading now uses one engine name, `sora (legacy)`.
