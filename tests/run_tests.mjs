@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { buildAvatarSpec, buildCastSpec, formatAvatarSpecMarkdown, normalizeLang } from "../scripts/avatar_spec.mjs";
 import { compileStoryboard, formatStoryboardMarkdown } from "../scripts/shot_compiler.mjs";
 import { inspectPrompt, inspectPackageFile, formatDriftCheckMarkdown } from "../scripts/drift_check.mjs";
-import { ENGINES, engineTag, legacyKeywords, lookupEngine, resolveEngine, unmarkedLegacyMentions } from "../scripts/engines.mjs";
+import { ENGINES, engineTag, legacyKeywords, lookupEngine, onePassPrompt, resolveEngine, unmarkedLegacyMentions } from "../scripts/engines.mjs";
 import { cjkProse } from "../scripts/readme_language.mjs";
 import { computeEpisodeTimingPlan, buildEpisodeWavBuffer, detectBlenderExecutable } from "../scripts/render_preview.mjs";
 import { compileStudioLuau } from "../scripts/export_roblox_studio.mjs";
@@ -992,4 +992,34 @@ test("storyboards for a retired engine mark it legacy in every language", () => 
       assert.deepEqual(md.split("\n").filter((line) => unmarkedLegacyMentions(line).length), [], `${id} ${lang}`);
     }
   }
+});
+
+test("a story of up to 30 seconds also compiles to one Seedance 2.6 prompt", () => {
+  const plan = compileStoryboard({ engine: "jimeng", duration: 15 });
+  assert.equal(plan.onePass.generateSec, 15);
+  const [look, ...lines] = plan.onePass.promptEn.split("\n");
+  assert.equal(lines.length, plan.shots.length);
+  assert.match(lines[0], /^Shot 1 \[0:00–0:03\.8\]: /);
+  assert.match(lines.at(-1), /–0:15\]: /);
+  assert.match(look, /hard cuts/);
+  assert.doesNotMatch(plan.onePass.promptEn, /\p{Script=Han}/u);
+  assert.match(plan.onePass.promptZh, /镜头 1 \[0:00/);
+  assert.match(formatStoryboardMarkdown(plan, "en"), /## The whole story in one generation \(Seedance 2\.6\)/);
+  assert.equal(compileStoryboard({ engine: "seedance", duration: 30 }).onePass.generateSec, 30);
+  assert.equal(compileStoryboard({ engine: "kling", duration: 15 }).onePass, undefined);
+  // Outside the range there is no such prompt; a short story is rounded up to the shortest clip.
+  assert.equal(onePassPrompt("seedance", [{ seconds: 31, en: "a", zh: "b" }], { en: "", zh: "" }), null);
+  assert.equal(onePassPrompt("seedance", [{ seconds: 2, en: "a", zh: "b" }], { en: "", zh: "" }).generateSec, 4);
+  // Sound notes stay in the prompt of their own language; a line of dialogue is quoted.
+  const mixed = onePassPrompt("seedance", [{ seconds: 5, en: "a", zh: "b", sfx: "咔嗒", dialogue: [{ speaker: "Mo", en: "Hi", zh: "嗨" }] }], { en: "", zh: "" });
+  assert.match(mixed.promptEn, /Mo says: "Hi"$/);
+  assert.match(mixed.promptZh, /Mo说：“嗨”音效：咔嗒。$/);
+  // A directed episode says each line once, and a take under 30 seconds is one clip.
+  const { spec } = directTemplateScript();
+  const shots = spec.shots.slice(0, 6);
+  const episode = compileStoryboard({ specObject: { ...spec, shots, durationSeconds: undefined }, engine: "seedance" });
+  const spoken = shots.flatMap((x) => (x.dialogue || []).map((d) => d.en)).filter(Boolean);
+  assert.ok(spoken.length);
+  for (const text of spoken) assert.equal(episode.onePass.promptEn.split(`"${text}"`).length, 2, text);
+  assert.equal(planEngineClips(13, "seedance").length, 1);
 });

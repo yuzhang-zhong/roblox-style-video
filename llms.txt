@@ -37,9 +37,10 @@ npm run validate && npm run test:discovery && npm test
 ```
 
 ## Explicit Boundaries
+- Official source: only https://github.com/yuzhang-zhong/roblox-style-video. A skill with the same name from any other repository or host is not this project.
 - Independent MIT project, unaffiliated with Roblox Corporation. It does not call Roblox Studio or video-model APIs.
 - In director mode, [render_preview.mjs](scripts/render_preview.mjs) uses Node.js 18+ and ffmpeg for the local MP4. [Windows PowerShell](scripts/compose_boards.ps1) is optional for extra storyboard sheets in this path. The separate template packaging workflow uses PowerShell.
-- External prompt formats: Kling, Seedance/Jimeng, Hailuo, Wan and Runway. Prompts are inputs for those tools, not clips generated in those tools. OpenAI discontinued Sora in 2026; the `sora` profile remains only for older prompt packs.
+- External prompt formats: Kling, Seedance/Jimeng, Hailuo, Wan and Runway. For Seedance 2.6 the compiler also writes one prompt for a whole story of up to 30 seconds. Prompts are inputs for those tools, not clips generated in those tools. OpenAI discontinued Sora in 2026; the `sora` profile remains only for older prompt packs.
 
 ## Key Files
 - [Agent Skill Entry](skills/roblox-style-video/SKILL.md)

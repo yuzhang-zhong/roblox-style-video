@@ -19,7 +19,7 @@ Which models are supported, and which are retired, is set in one place: [`script
 | Engine | Best Mode | Clip Length | Camera Control Syntax | Recommended Settings |
 | --- | --- | --- | --- | --- |
 | **Kling (可灵 1.6 / 2.0)** | I2V (High Quality / Master) | 5s | Natural language (`Camera slowly pushes in`, `镜头快速推近`) or Camera Control sliders | Creativity `0.4–0.5`, Motion scale `Medium`, Negative prompt enabled |
-| **Seedance / Jimeng (即梦视频)** | I2V / 首尾帧控制 | 4s–5s | Direct Chinese rhythm & camera phrases (`固定机位微俯拍`, `镜头跟随轻微震动`) | Lock first frame (and end frame for loop shots); concise single-clause motion |
+| **Seedance 2.6 / Jimeng (即梦视频)** | I2V / 首尾帧控制, or one prompt for the whole story | 4–30s | Direct Chinese rhythm & camera phrases (`固定机位微俯拍`, `镜头跟随轻微震动`) | Lock first frame (and end frame for loop shots); concise single-clause motion |
 | **Hailuo MiniMax (海螺 I2V-01-Director)** | I2V-01-Director | 6s | Bracketed English commands: `[Push in]`, `[Pull out]`, `[Pan left]`, `[Tilt up]`, `[Shake]`, `[Static shot]` | Place `[Camera Command]` at the exact timestamp or opening of the prompt |
 | **Wan 2.1 / Wan 2.6 (通义万相)** | I2V / T2V (14B) | 5s | Explicit lens + lighting + motion sentence (`Medium shot, slow dolly in, 3D blocky toy style`) | CFG `5.0–6.0`, strong negative prompt block required to block human hands |
 | **Sora** (discontinued 2026; legacy packs only) | I2V / Storyboard | 5s–10s | Cinematic physical description (`Wide-angle 35mm macro lens, low-angle tracking shot`) | Specify rigid hinge physics so limbs do not get soft-body deformation |
@@ -39,6 +39,15 @@ Which models are supported, and which are retired, is set in one place: [`script
 - **Structure**: `[画风与材质锁定] + [镜头机位] + [干脆利落的单步动作] + [光影氛围]`
 - **Example (Chinese)**:
   `高光SmoothPlastic材质Roblox方块小人，中景微俯拍镜头快速推近。小人保持2x2x1倒角方柱躯干与1x2x1实心平头方块手，猛地向前倾倒扑在带键帽细节的微缩笔记本电脑键盘上，脸部2D贴图切换为流泪破防表情，桌面双铃闹钟与暖光台灯产生柔和塑料高光反射，动作干脆利落。`
+
+### Seedance 2.6: the whole story in one generation / 一次生成整条
+
+Seedance 2.6 (Dec 2026) makes clips of 4 to 30 seconds with sound, so a 15 or 30 second story fits in one generation. With `--engine seedance`, `shot_compiler.mjs` adds that prompt at the end of the storyboard (`onePass` in `--json`) whenever the story is 30 seconds or shorter. It names the look once and then gives each shot a line with its time window.
+
+- **Cuts** have no switch of their own. They come from the prompt: numbered shots with times, such as `Shot 2 [0:04–0:08]`, and the words "hard cuts". ByteDance's own [Seedance 2.6 tutorial](https://ark.volcengine.com/region:cn-beijing/docs/seedance-2-5-and-2-6) writes them this way.
+- **Sound** comes out with the picture. Put spoken lines in double quotes, once, in the shot where they are said. Sound notes from the storyboard go into the prompt when they are in the same language.
+- **References**: up to 30 images, 10 videos and 10 audio clips in one request. Attach the turnaround sheet and say which character it shows. How you point at it in the prompt (`@图片1`, `[Image1]`) depends on the site you use.
+- **When to stay with single shots**: a shot keeps drifting, you need an exact cut point, or your site still runs an older Seedance version with shorter clips. Cut times in one generation are a request to the model, not a guarantee.
 
 ### Hailuo MiniMax (海螺 Director) Formula
 

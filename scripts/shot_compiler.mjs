@@ -13,7 +13,7 @@ import { CAMERA_MOVES, TRANSITIONS, describeCamera, isCinematicCamera } from "./
 import { buildEditTimeline, resolveQualityProfile, stripEmphasis } from "./edit_pipeline.mjs";
 import { describeAsset, describeOutfit, describeSet, hasCustomOutfitColours, isAssetPlacement } from "./scene_kit.mjs";
 import { EXTRA_FACE_IDS, FACE_LIBRARY } from "./face_library.mjs";
-import { DEFAULT_ENGINE, engineHelpList, engineProfile as profileFor, engineTag, resolveEngine } from "./engines.mjs";
+import { DEFAULT_ENGINE, engineHelpList, engineProfile as profileFor, engineTag, onePassMarkdown, onePassPrompt, resolveEngine } from "./engines.mjs";
 
 export const ACTING_ANCHORS = {
   "punchy-celebration": {
@@ -1246,6 +1246,26 @@ function formatEnginePrompt(shot, subjectEn, subjectZh, envEn, envZh, engine, as
   return { firstFramePromptEn, firstFramePromptZh, i2vPromptEn, i2vPromptZh, lastFramePromptEn, lastFramePromptZh };
 }
 
+/**
+ * One shot as a line of a one-pass prompt: only what changes in this shot. The model speaks
+ * whatever is in quotes, so a line is quoted once and acting notes that repeat it stay out.
+ */
+function onePassShot(shot, { seconds, sfx, dialogue = [], castEn = "", castZh = "", worldEn = "", worldZh = "" }) {
+  // A shot where nobody talks may still mention an earlier line; without quotes it stays silent.
+  const quiet = (text) => (dialogue.length ? text : text.replace(/["“”]/g, ""));
+  return {
+    seconds,
+    en: [`${shot.cameraEn}.`, castEn && `In frame: ${castEn}.`, worldEn && `Place: ${worldEn}.`, `Action: ${quiet(shot.actionEn)}.`, `Face: ${shot.faceEn}.`].filter(Boolean).join(" "),
+    zh: [`${shot.cameraZh}。`, castZh && `画面里：${castZh}。`, worldZh && `场景：${worldZh}。`, `动作：${quiet(shot.actionZh)}。`, `表情：${shot.faceZh}。`].filter(Boolean).join(""),
+    sfx,
+    dialogue: dialogue.map((d) => ({
+      speaker: d.speaker,
+      en: d.en && !shot.actionEn.includes(d.en) ? d.en : "",
+      zh: d.zh && !shot.actionZh.includes(d.zh) ? d.zh : ""
+    }))
+  };
+}
+
 const THEME3D_TO_ARCHETYPE = {
   noob: "classic-noob",
   bacon: "bacon-hair",
@@ -1379,6 +1399,8 @@ export function compileStoryboard(rawOpts = {}) {
 
     let shot1StartEn = "";
     let shot1StartZh = "";
+    const onePassShots = [];
+    let lastWorldEn = "";
     const promptProfile = normalizePromptProfile(rawOpts.promptProfile ?? specData.promptProfile ?? "compact");
     const compiledShots = specData.shots.map((s, idx) => {
       const dur = Number(s.durationSec) || defaultSlot;
@@ -1408,32 +1430,35 @@ export function compileStoryboard(rawOpts = {}) {
       const subjZh = activeCast.length > 0 ? activeCast.map((c) => c.shotAnchorZh).join("；") : defaultSubjZh;
 
       const isFinalShot = idx === specData.shots.length - 1;
+      const promptShot = {
+        beatIntent: s.beatIntent || "",
+        beatIntentZh: s.beatIntentZh || "",
+        audienceRead: s.audienceRead || "",
+        audienceReadZh: s.audienceReadZh || "",
+        actingAnchor: s.actingAnchor || "",
+        performance: s.performance || null,
+        interaction: s.interaction || null,
+        actionEn: s.actionEn || "performs one crisp rigid blocky motion",
+        actionZh: s.actionZh || s.actionEn || "执行单一刚性方块动作",
+        faceEn: s.faceEn || (derivedFace && derivedFace.en) || "flat 2D Default Smile decal",
+        faceZh: s.faceZh || (derivedFace && derivedFace.zh) || s.faceEn || "纯平2D默认微笑贴图",
+        cameraEn: (cine && cine.en) || s.cameraEn || "Medium 9:16 framing, steady camera",
+        cameraZh: (cine && cine.zh) || s.cameraZh || s.cameraEn || "竖屏中景稳定机位",
+        hailuoTag: s.hailuoTag || (cine && cine.hailuoTag) || "[Static shot]",
+        nameOf: nameOfTarget,
+        firstFrameEn: s.firstFrameEn,
+        firstFrameZh: s.firstFrameZh,
+        endFrameEn: s.endFrameEn,
+        endFrameZh: s.endFrameZh
+      };
+      const worldEn = describeShotWorld(specData, s, "en");
+      const worldZh = describeShotWorld(specData, s, "zh");
       const prompts = formatEnginePrompt(
-        {
-          beatIntent: s.beatIntent || "",
-          beatIntentZh: s.beatIntentZh || "",
-          audienceRead: s.audienceRead || "",
-          audienceReadZh: s.audienceReadZh || "",
-          actingAnchor: s.actingAnchor || "",
-          performance: s.performance || null,
-          interaction: s.interaction || null,
-          actionEn: s.actionEn || "performs one crisp rigid blocky motion",
-          actionZh: s.actionZh || s.actionEn || "执行单一刚性方块动作",
-          faceEn: s.faceEn || (derivedFace && derivedFace.en) || "flat 2D Default Smile decal",
-          faceZh: s.faceZh || (derivedFace && derivedFace.zh) || s.faceEn || "纯平2D默认微笑贴图",
-          cameraEn: (cine && cine.en) || s.cameraEn || "Medium 9:16 framing, steady camera",
-          cameraZh: (cine && cine.zh) || s.cameraZh || s.cameraEn || "竖屏中景稳定机位",
-          hailuoTag: s.hailuoTag || (cine && cine.hailuoTag) || "[Static shot]",
-          nameOf: nameOfTarget,
-          firstFrameEn: s.firstFrameEn,
-          firstFrameZh: s.firstFrameZh,
-          endFrameEn: s.endFrameEn,
-          endFrameZh: s.endFrameZh
-        },
+        promptShot,
         subjEn,
         subjZh,
-        [specData.environmentEn, describeShotWorld(specData, s, "en")].filter(Boolean).join("; ") || undefined,
-        [specData.environmentZh, describeShotWorld(specData, s, "zh")].filter(Boolean).join("；") || undefined,
+        [specData.environmentEn, worldEn].filter(Boolean).join("; ") || undefined,
+        [specData.environmentZh, worldZh].filter(Boolean).join("；") || undefined,
         engine,
         aspect,
         rig,
@@ -1446,6 +1471,22 @@ export function compileStoryboard(rawOpts = {}) {
         shot1StartEn = prompts.firstFramePromptEn;
         shot1StartZh = prompts.firstFramePromptZh;
       }
+
+      const dialogue = Array.isArray(s.dialogue) ? s.dialogue.map((d) => ({ speaker: d.speaker, zh: stripEmphasis(d.zh || ""), en: stripEmphasis(d.en || "") })) : [];
+      const inFrame = activeCast.map((c) => c.name);
+      const sameWorld = worldEn === lastWorldEn;
+      lastWorldEn = worldEn;
+      onePassShots.push(
+        onePassShot(promptShot, {
+          seconds: endSec - startSec,
+          sfx: s.sfx,
+          dialogue: dialogue.map((d) => ({ ...d, speaker: nameOfTarget(d.speaker) || d.speaker })),
+          castEn: inFrame.join(", "),
+          castZh: inFrame.join("、"),
+          worldEn: sameWorld ? "" : worldEn,
+          worldZh: sameWorld ? "" : worldZh
+        })
+      );
 
       const fmtOld = `${startSec.toFixed(1)}s–${endSec.toFixed(1)}s`;
       const fmtExact = `${startSec.toFixed(2)}s–${endSec.toFixed(2)}s`;
@@ -1478,7 +1519,7 @@ export function compileStoryboard(rawOpts = {}) {
         cameraMotivation: cine ? cine.motivation : "",
         transitionIn: transIn.type,
         transitionInZh: (TRANSITIONS[transIn.type] || TRANSITIONS.cut).zh,
-        dialogue: Array.isArray(s.dialogue) ? s.dialogue.map((d) => ({ speaker: d.speaker, zh: stripEmphasis(d.zh || ""), en: stripEmphasis(d.en || "") })) : [],
+        dialogue,
         clipPlan,
         chatEn: s.chatEn || "",
         sfx: s.sfx || "Plastic clack",
@@ -1504,6 +1545,11 @@ export function compileStoryboard(rawOpts = {}) {
           )
         : null;
 
+    const onePass = onePassPrompt(engine, onePassShots, {
+      en: `${aspect} video. Cast: ${defaultSubjEn}. ${compactWorldTailEn(rig, specData.environmentEn)}`,
+      zh: `${aspect}视频。角色：${defaultSubjZh}。${compactWorldTailZh(rig, specData.environmentZh)}`
+    });
+
     return {
       template: "custom-spec",
       title: `${specData.titleZh || specData.titleEn || "Custom Episode"} / ${specData.titleEn || specData.titleZh || "Custom Episode"}`,
@@ -1528,7 +1574,8 @@ export function compileStoryboard(rawOpts = {}) {
           ? "node scripts/render_preview.mjs --spec <episode.json> --out-dir <out>"
           : "node scripts/assemble_clips.mjs --spec <episode.json> --clips <clips-dir> --out <final.mp4>",
       clipCount: compiledShots.reduce((acc, s) => acc + s.clipPlan.length, 0),
-      shots: compiledShots
+      shots: compiledShots,
+      ...(onePass && { onePass })
     };
   }
 
@@ -1604,6 +1651,15 @@ export function compileStoryboard(rawOpts = {}) {
     });
   }
 
+  const onePass = onePassPrompt(
+    engine,
+    expandedBeats.map((beat) => onePassShot(beat, { seconds: slotSeconds, sfx: beat.sfx })),
+    {
+      en: `${aspect} video. ${tpl.subjectEn}. ${compactWorldTailEn(rig)}`,
+      zh: `${aspect}视频。${tpl.subjectZh}。${compactWorldTailZh(rig)}`
+    }
+  );
+
   return {
     template: templateKey,
     title: `${tpl.titleZh} / ${tpl.titleEn}${topicNote}`,
@@ -1618,7 +1674,8 @@ export function compileStoryboard(rawOpts = {}) {
     durationSeconds: duration,
     shotCount: compiledShots.length,
     workflowMode: engine === "local3d" ? "Direct Local 3D Render (render_preview.mjs)" : "First-Frame I2V (首帧图生视频)",
-    shots: compiledShots
+    shots: compiledShots,
+    ...(onePass && { onePass })
   };
 }
 
@@ -1706,6 +1763,8 @@ export function formatStoryboardMarkdown(plan, rawLang = "en") {
     }
     lines.push("");
   }
+
+  lines.push(...onePassMarkdown(plan.onePass, { en: lang !== "zh", zh: useZhText }));
 
   if (plan.assembleCommand && plan.engine !== "local3d") {
     lines.push(useZhText ? "## 成片组装" : "## Assemble the edit");

@@ -49,6 +49,19 @@ Other ways to install:
 
 - **Manual copy**: put the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video) in your agent's Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/` and `assets/` together.
 
+### Official source
+
+This repository, `github.com/yuzhang-zhong/roblox-style-video`, is the only place the skill is published. Directories and lists that link here are fine; check that the command they give you names `yuzhang-zhong/roblox-style-video`.
+
+To check a copy you already have, compare it with this repository. Change the last path to where your agent keeps its skills:
+
+```bash
+git clone --depth 1 https://github.com/yuzhang-zhong/roblox-style-video rsv-official
+diff -r rsv-official/skills/roblox-style-video ~/.claude/skills/roblox-style-video
+```
+
+No output means the two are the same. An older copy shows the lines that changed since, and `gh skill` adds a few `github-` lines at the top of `SKILL.md`. A `node_modules` folder, an `.exe` or an instruction to run something right after installing never comes from here.
+
 Once installed, try prompting your agent:
 
 ```text
@@ -259,10 +272,13 @@ No. The local renderer only needs Node.js 18+ and ffmpeg, with zero npm dependen
 Video models drift toward human hands, Lego C-claws, floor studs or voxel skin, especially when one clip holds too many actions. Run `drift_check.mjs` before you spend credits: it flags those words, adds negative prompts, keeps the `SmoothPlastic` material and checks that faces and props still read at `64x64`. The [drift fixes guide](references/rescue-and-anti-drift.md) lists each symptom and its fix.
 
 **Which video models does it write prompts for?**
-Kling, Seedance, Jimeng, Hailuo, Wan and Runway, with clip lengths matched to each engine. OpenAI discontinued Sora in 2026, so new projects should pick another engine. PixVerse V7 (Dec 2026) can render a whole 15-second beat sheet in one generation; the playbook shows how to turn the shot timecodes into time markers in a V7 prompt by hand, since there is no dedicated `pixverse` profile yet. See the [model prompt playbook](references/model-prompt-playbook.md).
+Kling, Seedance, Jimeng, Hailuo, Wan and Runway, with clip lengths matched to each engine. OpenAI discontinued Sora in 2026, so new projects should pick another engine. Seedance 2.6 (Dec 2026) makes up to 30 seconds with sound in one go, so `--engine seedance` also writes one prompt for the whole story. PixVerse V7 (Dec 2026) can render a whole 15-second beat sheet in one generation; the playbook shows how to turn the shot timecodes into time markers in a V7 prompt by hand, since there is no dedicated `pixverse` profile yet. See the [model prompt playbook](references/model-prompt-playbook.md).
 
 **Can it make longer stories, not just 15-second loops?**
 Yes. The director mode turns a plain-text screenplay into a 1 to 2 minute short with coverage, camera moves, music, sound effects and a story arc check. [The Last Subway Seat](examples/director-subway-seat-war/) runs 80 seconds over 33 shots.
+
+**I found a skill with the same name somewhere else. Is it yours?**
+Only if it comes from `yuzhang-zhong/roblox-style-video` on GitHub. In December 2026 [JFrog found thousands of fake skills](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/) on skills.sh, many under the names of popular ones. They were built to steal browser passwords, crypto wallets, and Steam and Roblox logins from Windows computers. A high install count proved nothing there, so check the source before you install, or [compare your copy](#official-source).
 
 **Is it affiliated with Roblox?**
 No. It is an independent MIT-licensed project and is not endorsed by Roblox Corporation.
