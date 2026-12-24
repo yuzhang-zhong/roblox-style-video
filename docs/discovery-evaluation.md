@@ -12,7 +12,7 @@ npm run validate
 npm test
 ```
 
-The first command verifies that the standard Skill path, name, install commands, and all fixed discovery queries remain represented in the public metadata. It does not contact a search service.
+The first command verifies the standard Skill path, the name and the install commands in `README.md`. It does not contact a search service, and it does not require the query phrases to appear in the docs: writing them in produces keyword lists that readers cannot use.
 
 Run the live GitHub search checks only after a release has propagated:
 

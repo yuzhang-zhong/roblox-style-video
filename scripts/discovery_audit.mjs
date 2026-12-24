@@ -31,23 +31,7 @@ export function auditLocalDiscovery(root = ROOT) {
     "utf8"
   );
   const frontmatter = parseFrontmatter(skillMarkdown);
-  const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-  const searchableSurface = normalize(
-    [
-      frontmatter.text,
-      fs.readFileSync(path.join(root, "README.md"), "utf8"),
-      fs.readFileSync(path.join(root, "README.zh-CN.md"), "utf8"),
-      fs.readFileSync(path.join(root, "llms.txt"), "utf8"),
-      fs.readFileSync(path.join(root, "CITATION.cff"), "utf8"),
-      fs.readFileSync(path.join(root, "plugin.json"), "utf8"),
-      skillMarkdown,
-      packageJson.description,
-      packageJson.keywords.join(" "),
-      fs.readFileSync(path.join(root, ".claude-plugin", "plugin.json"), "utf8"),
-      fs.readFileSync(path.join(root, ".cursor-plugin", "plugin.json"), "utf8"),
-      fs.readFileSync(path.join(root, "agents", "openai.yaml"), "utf8")
-    ].join("\n")
-  );
+  const readme = normalize(fs.readFileSync(path.join(root, "README.md"), "utf8"));
 
   const checks = [
     {
@@ -70,22 +54,11 @@ export function auditLocalDiscovery(root = ROOT) {
   }
 
   for (const command of config.requiredInstallCommands) {
-    const passed = searchableSurface.includes(normalize(command));
+    const passed = readme.includes(normalize(command));
     checks.push({
       id: `install:${command.split(" ").slice(0, 2).join(" ")}`,
       passed,
-      detail: passed ? "documented" : "missing from README/search metadata"
-    });
-  }
-
-  for (const query of config.queries) {
-    const missingTerms = query.requiredTerms.filter(
-      (term) => !searchableSurface.includes(normalize(term))
-    );
-    checks.push({
-      id: `query:${query.id}`,
-      passed: missingTerms.length === 0,
-      detail: missingTerms.length === 0 ? query.query : `missing: ${missingTerms.join(", ")}`
+      detail: passed ? "documented" : "missing from README.md"
     });
   }
 

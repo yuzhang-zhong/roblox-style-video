@@ -286,6 +286,12 @@ for (const relativePath of BUNDLE_FILES) {
   }
 }
 
+// llms-full.txt is generated, and llms.txt may only link to files that exist.
+{
+  const { checkLlms } = await import("./build_llms.mjs");
+  for (const problem of checkLlms(ROOT)) fail(problem);
+}
+
 // README.md is the English page; every other language has its own file behind
 // the language switcher. What counts as prose is decided in readme_language.mjs,
 // so tests cover it.

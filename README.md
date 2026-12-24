@@ -265,8 +265,17 @@ See [the discovery evaluation protocol](docs/discovery-evaluation.md) and [fixed
 **What is roblox-style-video?**
 An open-source Agent Skill that turns a script into a Roblox-style vertical video. It plans the shots, keeps R6/R15 blocky avatars consistent, and renders a 9:16 MP4 or GIF on your own computer for free. It works in Claude Code, Codex, Cursor, GitHub Copilot and other agents that read `SKILL.md`.
 
-**Do I need Roblox Studio or a video API key?**
-No. The local renderer only needs Node.js 18+ and ffmpeg, with zero npm dependencies. Roblox Studio is optional: `export_roblox_studio.mjs` writes a `.luau` scene if you want to keep working there.
+**Can I make a Roblox video without Roblox Studio?**
+Yes, and without a video API key. The local renderer only needs Node.js 18+ and ffmpeg, with zero npm dependencies. Roblox Studio is optional: `export_roblox_studio.mjs` writes a `.luau` scene if you want to keep working there.
+
+**Is it free?**
+Yes. The skill is MIT-licensed and local rendering costs nothing. Your coding agent or an external video service may charge for their own use.
+
+**Do I need a coding agent?**
+No. From a clone of the repository you can write a screenplay in a text file and run `director.mjs` and `render_preview.mjs` yourself, with the [commands above](#1-to-2-minute-shorts-script-to-director-to-render). An agent such as Claude Code or Codex writes the screenplay and runs them for you.
+
+**Can I use my own Roblox avatar?**
+It does not import an avatar from a Roblox account. Describe the look in words, such as `"look": "red hoodie, blue jeans, black ponytail, glasses"`, or pick one of the built-in characters.
 
 **Why does the AI video model give my R6 avatar five human fingers?**
 Video models drift toward human hands, Lego C-claws, floor studs or voxel skin, especially when one clip holds too many actions. Run `drift_check.mjs` before you spend credits: it flags those words, adds negative prompts, keeps the `SmoothPlastic` material and checks that faces and props still read at `64x64`. The [drift fixes guide](references/rescue-and-anti-drift.md) lists each symptom and its fix.

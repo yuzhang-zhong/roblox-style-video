@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Shorter `llms.txt`, generated `llms-full.txt`**: `llms.txt` is now a plain summary with links, and `llms-full.txt` is built from it and the README by `scripts/build_llms.mjs`; `npm run validate` fails when it is stale. The local discovery check no longer requires query phrases to appear in the docs, which is what had filled them with keyword lists.
 - **Seedance 2.6** (`scripts/engines.mjs`): the `seedance` entry now carries what the model does in one generation (4 to 30 seconds, cuts between shots, sound with the picture). `onePassPrompt` turns any story that fits into one timed prompt, and the storyboard prints it after the single-shot prompts (`onePass` in `--json`). Other engines and longer stories are unchanged. Clip planning for Seedance picks any whole second from 4 to 30 instead of 5 or 10, so a long take is no longer split in two.
 - **Where to install from**: the README names the one official source and shows how to check a copy you already have.
 
