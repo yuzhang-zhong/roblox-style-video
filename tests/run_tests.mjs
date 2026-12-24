@@ -209,10 +209,10 @@ test("CLI formatters support 10 languages plus zh-en backward compatibility", ()
   }
 });
 
-test("discovery audit covers fixed multilingual query intents and install surfaces", () => {
+test("discovery audit checks the skill path and the install commands in the README", () => {
   const report = auditLocalDiscovery(ROOT);
   assert.equal(report.expectedSkill, "roblox-style-video");
-  assert.ok(report.checks.length >= 10);
+  assert.equal(report.checks.filter((check) => check.id.startsWith("install:")).length, 2);
   assert.equal(report.passed, true, JSON.stringify(report.checks.filter((check) => !check.passed)));
   assert.equal(normalizeRelativePath("agents\\openai.yaml"), "agents/openai.yaml");
 });

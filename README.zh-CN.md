@@ -264,8 +264,17 @@ npm run validate && npm run test:discovery && npm test
 **这是什么？**
 一个开源 Agent Skill：把剧本变成罗布乐思（Roblox）风格的 9:16 竖屏短视频。它负责分镜、锁定 R6/R15 方块人外形，并在本机免费渲染 MP4 或 GIF，适合发抖音、小红书和 YouTube Shorts。
 
-**不装 Roblox Studio、不买视频模型额度能用吗？**
-能。本地渲染只要 Node.js 18+ 和 ffmpeg。想接着在 Studio 里调灯光和镜头，可以用 `export_roblox_studio.mjs` 导出 `.luau` 脚本。
+**不装 Roblox Studio 能做 Roblox 视频吗？**
+能，也不用买视频模型额度。本地渲染只要 Node.js 18+ 和 ffmpeg。想接着在 Studio 里调灯光和镜头，可以用 `export_roblox_studio.mjs` 导出 `.luau` 脚本。
+
+**要花钱吗？**
+不用。Skill 是 MIT 许可，本地渲染免费。你用的编程助手或外部视频服务可能按它们自己的规则收费。
+
+**没有编程助手也能用吗？**
+能。克隆仓库后，把剧本写进文本文件，自己运行 `director.mjs` 和 `render_preview.mjs` 就行。Claude Code、Codex 这类助手只是帮你写剧本、跑命令。
+
+**能用我自己的 Roblox 角色形象吗？**
+暂时不能从 Roblox 账号导入。可以用文字描述造型，比如 `"look": "红色卫衣、牛仔裤、黑色马尾、戴眼镜"`，或直接选内置角色。
 
 **可灵、即梦生成的方块人长出五根人类手指，或者手变成乐高爪子，怎么办？**
 生成前跑一遍 `drift_check.mjs`。它会查出提示词里容易跑偏的写法，补上负面词，保持光滑方块材质。一个镜头只放一个动作，也能大幅减少串味。
