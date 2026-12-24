@@ -1,40 +1,35 @@
 # Roblox Style Video Skill
 
-> Create Roblox-style videos with Claude Code or Codex. Direct R6 or R15 characters, render an MP4 locally for free or assemble clips from a video service.
-> 用剧本制作 Roblox 风格竖屏短视频。设定角色、编排镜头、本地渲染成片，也能导出提示词、合成外部片段并准备封面。
+> An open-source Agent Skill and Node.js command-line tool that turns a script into a 9:16 Roblox-style video with blocky R6 or R15 characters, sound and captions. Local rendering is free and needs Node.js 18+ and ffmpeg. Roblox Studio and video API keys are not needed. MIT licensed; not affiliated with Roblox Corporation.
+> 把剧本做成罗布乐思（Roblox）风格的竖屏短视频：本机免费渲染，不需要装 Roblox Studio。
 
-## Guides
+Latest release: 1.15.0. The only official source is https://github.com/yuzhang-zhong/roblox-style-video; a skill with the same name from anywhere else is not this project.
 
-- [Make a Roblox-style video from a script](https://yuzhang-zhong.github.io/roblox-style-video/)
-- [方块人竖屏短片静音后，怎样让观众看懂角色在指什么？](https://yuzhang-zhong.github.io/roblox-style-video/zh/)
-- [GitHub README](https://github.com/yuzhang-zhong/roblox-style-video#readme)
+## Install
 
-## Sources
+- Any supported agent: `npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblox-style-video`
+- GitHub CLI, pinned to the release: `gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0`
+- Claude Code plugin: `/plugin marketplace add yuzhang-zhong/roblox-style-video`, then `/plugin install roblox-style-video@roblox-style-video`
 
-- [Compare the source clips and inputs](https://github.com/yuzhang-zhong/roblox-style-video/blob/3448140332fadfa65efdbd5e53b3bf2e4418ca15/examples/subway-acting-versus-baseline/README.md)
-- [Check the avatar geometry reference](https://github.com/yuzhang-zhong/roblox-style-video/blob/3448140332fadfa65efdbd5e53b3bf2e4418ca15/references/avatar-geometry-and-materials.md)
+## Docs
 
-The default local renderer can preview PNG frames without Roblox Studio or a video API key. For a directed episode, Node.js 18+ and ffmpeg render the local MP4. Windows PowerShell is optional for extra storyboard sheets in this path.
+- [README](https://github.com/yuzhang-zhong/roblox-style-video/blob/main/README.md): install, examples, how a short is made, FAQ
+- [Skill instructions](https://github.com/yuzhang-zhong/roblox-style-video/blob/main/skills/roblox-style-video/SKILL.md): what the agent follows
+- [Cinematography and editing](https://github.com/yuzhang-zhong/roblox-style-video/blob/main/references/cinematography-and-editing.md): screenplay format, camera, quality and style options
+- [Model prompt playbook](https://github.com/yuzhang-zhong/roblox-style-video/blob/main/references/model-prompt-playbook.md): prompts for Kling, Seedance, Jimeng, Hailuo, Wan and Runway
+- [Drift fixes](https://github.com/yuzhang-zhong/roblox-style-video/blob/main/references/rescue-and-anti-drift.md): human fingers, toy claws, floor studs and other character errors in AI video
+- [Faces and characters](https://github.com/yuzhang-zhong/roblox-style-video/blob/main/references/face-and-cast-library.md): built-in face and character ids
+- [Changelog](https://github.com/yuzhang-zhong/roblox-style-video/blob/main/CHANGELOG.md)
 
-## Start here
+## Examples
 
-- [Render The Last Cake from a script](https://yuzhang-zhong.github.io/roblox-style-video/#make-film)
-- [Assemble clips from an external model](https://yuzhang-zhong.github.io/roblox-style-video/#external)
-- [Example script, shot list and film](https://github.com/yuzhang-zhong/roblox-style-video/tree/3448140332fadfa65efdbd5e53b3bf2e4418ca15/examples/director-last-cake)
-- [Covers, posting copy and delivery checks](https://github.com/yuzhang-zhong/roblox-style-video/blob/3448140332fadfa65efdbd5e53b3bf2e4418ca15/scripts/publish_kit.mjs)
-- [Make your first short](https://yuzhang-zhong.github.io/roblox-style-video/#start)
-- [Local storyboard check](https://yuzhang-zhong.github.io/roblox-style-video/#audit) node scripts/drift_check.mjs --pack templates/custom_story_spec.json --engine local3d --lang en
-- [Synchronized acting comparison](https://yuzhang-zhong.github.io/roblox-style-video/#compare-takes)
+- [The Last Cake](https://github.com/yuzhang-zhong/roblox-style-video/tree/main/examples/director-last-cake): 45-second comedy with its script and shot list
+- [The Last Subway Seat](https://github.com/yuzhang-zhong/roblox-style-video/tree/main/examples/director-subway-seat-war): 80 seconds, 33 shots
+- [One scene, two takes](https://github.com/yuzhang-zhong/roblox-style-video/tree/main/examples/subway-acting-versus-baseline): the same shot with and without acting
 
-## Filmmaking questions
+## Optional
 
-- [How do I keep one R6 avatar across cuts?](https://yuzhang-zhong.github.io/roblox-style-video/#rig)
-- [How do I stage a seat offer without dialogue?](https://yuzhang-zhong.github.io/roblox-style-video/#brief)
-- [Can I plan a vertical machinima short before opening Studio?](https://yuzhang-zhong.github.io/roblox-style-video/#studio)
-- [How do I compare gaze and gestures in the same shot?](https://yuzhang-zhong.github.io/roblox-style-video/#shape)
-- [What can I check before spending video credits?](https://yuzhang-zhong.github.io/roblox-style-video/#seedance)
-
-## Interactive example
-
-- [One script. 23 shots.](https://yuzhang-zhong.github.io/roblox-style-video/#exhibit) The Last Cake is a 45-second comedy made with the local renderer. See how a café scene goes from a script to a finished short.
-- [Source for the example](https://github.com/yuzhang-zhong/roblox-style-video/blob/1e9d094761bc64d5f77585be0e04d6957c7a1d91/examples/director-last-cake/assets/the_last_cake.mp4)
+- [Project page](https://yuzhang-zhong.github.io/roblox-style-video/): watch the films
+- [中文说明](https://github.com/yuzhang-zhong/roblox-style-video/blob/main/README.zh-CN.md)
+- [lego-style-video](https://github.com/yuzhang-zhong/lego-style-video): the same workflow for brickfilms
+- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video): the same workflow for voxel shorts
