@@ -1,6 +1,21 @@
 # Changelog
 
-## Unreleased
+## 1.16.0
+
+- **One Seedance 2.6 prompt for a whole story**: `--engine seedance` now ends the storyboard with a single timed prompt for any story up to 30 seconds, with the shots, lines and sound in it. The prompts for single shots are still there.
+- **Quick stills of an episode**: `--shots-only` works on the default renderer. It writes one picture per shot and stops, so restaging a shot no longer costs a full render.
+- **Groups stand close without touching**: heads, arms and bent knees are measured where they are drawn, so gestures in a crowd stay out of the people next to them.
+- **Street, suburb, hallway and room worlds**: fixes for negative and fractional seeds, hallway reflections, a set's own floor colours, and kept plates that showed old traffic after an earlier shot changed length.
+- **Your own hashtags only**: set `publish.baseTags` to `false` for videos that borrow the blocky look but are not about Roblox.
+- **One official source**: the README says where the skill is published and how to check a copy you already have.
+
+What changes for existing scripts:
+
+- Seedance clips are planned at any whole second from 4 to 30 instead of 5 or 10, so a long take is no longer split in two.
+- `--shots-only` on the default renderer used to be ignored and still made the MP4. Leave the flag out when you want the video.
+- Crowded shots can look slightly different, and kept plates are rendered again once.
+
+### Details
 
 - **Shorter `llms.txt`, generated `llms-full.txt`**: `llms.txt` is now a plain summary with links, and `llms-full.txt` is built from it and the README by `scripts/build_llms.mjs`; `npm run validate` fails when it is stale. The local discovery check no longer requires query phrases to appear in the docs, which is what had filled them with keyword lists.
 - **Seedance 2.6** (`scripts/engines.mjs`): the `seedance` entry now carries what the model does in one generation (4 to 30 seconds, cuts between shots, sound with the picture). `onePassPrompt` turns any story that fits into one timed prompt, and the storyboard prints it after the single-shot prompts (`onePass` in `--json`). Other engines and longer stories are unchanged. Clip planning for Seedance picks any whole second from 4 to 30 instead of 5 or 10, so a long take is no longer split in two.

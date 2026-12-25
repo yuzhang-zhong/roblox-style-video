@@ -41,13 +41,13 @@ npx skills add https://github.com/yuzhang-zhong/roblox-style-video --skill roblo
   /plugin install roblox-style-video@roblox-style-video
   ```
 
-- **GitHub CLI**，固定到 [v1.15.0 版本](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0)（需要带 `skill` 命令的 `gh` 版本）：
+- **GitHub CLI**，固定到 [v1.16.0 版本](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.16.0)（需要带 `skill` 命令的 `gh` 版本）：
 
   ```bash
-  gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
+  gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.16.0
   ```
 
-- **手动复制**：把[该标签下的 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video)放进 Agent 的 Skills 文件夹，保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
+- **手动复制**：把[该标签下的 Skill 目录](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.16.0/skills/roblox-style-video)放进 Agent 的 Skills 文件夹，保留 `SKILL.md`、`scripts/`、`references/`、`templates/` 和 `assets/` 在同一目录。
 
 ### 官方来源
 
