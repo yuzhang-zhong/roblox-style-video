@@ -121,6 +121,13 @@ Twelve classic blocky story formats are built in, from Obby runs and Brookhaven 
   <a href="assets/library/cast_library_atlas.png"><img src="assets/library/cast_library_atlas.png" width="113" alt="Character library: 55 blocky characters with their ids" /></a>
 </p>
 
+## The same workflow in two other styles
+
+Two sister skills make 9:16 shorts the same way, and local rendering is free there too:
+
+- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video): voxel characters, mobs and blocks, from creeper ambushes to redstone loops.
+- [lego-style-video](https://github.com/yuzhang-zhong/lego-style-video): brickfilms with minifigures that move like stop motion.
+
 ## How a short comes together
 
 ### One clear beat per shot
@@ -314,8 +321,6 @@ Agent replies and CLI `--lang` output support `en`, `zh`, `zh-tw`, `ja`, `ko`, `
 
 More AI video, workflow, and Agent Skill projects by [Yuzhang Zhong](https://github.com/yuzhang-zhong):
 
-- [lego-style-video](https://github.com/yuzhang-zhong/lego-style-video): 9:16 LEGO-style brickfilm stop-motion short-video Agent Skill and local 3D previewer.
-- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video): 9:16 Minecraft voxel character, mob, and block short-video Agent Skill and local 3D animatic CLI.
 - [yuzhang-style-notion](https://github.com/yuzhang-zhong/yuzhang-style-notion): Agent Skill for figure-led Notion research notes, skimmable paper walkthroughs, and literature reviews.
 - [Relay](https://github.com/yuzhang-zhong/Relay): Local-first visual multi-agent workspace with approval checkpoints, rework impact previews, and artifact checks.
 - [skill-onboarding](https://github.com/yuzhang-zhong/skill-onboarding): Post-install read-only Agent Skill probe that builds a one-page cheat sheet of hidden commands and prompts.
