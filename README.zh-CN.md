@@ -121,6 +121,13 @@ diff -r rsv-official/skills/roblox-style-video ~/.claude/skills/roblox-style-vid
   <a href="assets/library/cast_library_atlas.png"><img src="assets/library/cast_library_atlas.png" width="113" alt="人物库：55 个人物及其 id" /></a>
 </p>
 
+## 同样的做法，另外两种画风
+
+还有两个姊妹 Skill，也是做 9:16 竖屏短片，本地渲染同样免费：
+
+- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video)：Minecraft 体素画风，有角色、生物和方块，能拍苦力怕偷袭，也能做红石机关的循环动画。
+- [lego-style-video](https://github.com/yuzhang-zhong/lego-style-video)：乐高人仔的定格短片，动作一格一格的。
+
 ## 一支短片是怎么拆出来的
 
 ### 每个镜头只做一件事
@@ -307,8 +314,6 @@ Agent Skill 回复与命令行 `--lang` 支持 `en`、`zh`、`zh-tw`、`ja`、`k
 
 来自 [Yuzhang Zhong](https://github.com/yuzhang-zhong) 的其他 AI 短视频、工作流与 Agent Skill 项目：
 
-- [lego-style-video](https://github.com/yuzhang-zhong/lego-style-video)：9:16 乐高风格定格积木短视频 Agent Skill 与本地 3D 预演工具。
-- [minecraft-style-video](https://github.com/yuzhang-zhong/minecraft-style-video)：9:16 Minecraft 体素短视频 Agent Skill 与本地 3D 预演引擎。
 - [yuzhang-style-notion](https://github.com/yuzhang-zhong/yuzhang-style-notion)：面向论文精读、图文对应与文献综述的 Notion 研究笔记 Agent Skill。
 - [Relay](https://github.com/yuzhang-zhong/Relay)：本地优先的可视化多智能体协作工作台，支持审批关卡、返工范围预览与产物核查。
 - [skill-onboarding](https://github.com/yuzhang-zhong/skill-onboarding)：新装 Agent Skill 安全只读探测与一页式速查卡生成工具。
