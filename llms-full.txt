@@ -3,7 +3,7 @@
 > An open-source Agent Skill and Node.js command-line tool that turns a script into a 9:16 Roblox-style video with blocky R6 or R15 characters, sound and captions. Local rendering is free and needs Node.js 18+ and ffmpeg. Roblox Studio and video API keys are not needed. MIT licensed; not affiliated with Roblox Corporation.
 > 把剧本做成罗布乐思（Roblox）风格的竖屏短视频：本机免费渲染，不需要装 Roblox Studio。
 
-Latest release: 1.15.0. The only official source is https://github.com/yuzhang-zhong/roblox-style-video; a skill with the same name from anywhere else is not this project.
+Latest release: 1.16.0. The only official source is https://github.com/yuzhang-zhong/roblox-style-video; a skill with the same name from anywhere else is not this project.
 
 ## Install as an Agent Skill
 
@@ -22,13 +22,13 @@ Other ways to install:
   /plugin install roblox-style-video@roblox-style-video
   ```
 
-- **GitHub CLI**, pinned to the [v1.15.0 release](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0) (needs a `gh` version with the `skill` command):
+- **GitHub CLI**, pinned to the [v1.16.0 release](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.16.0) (needs a `gh` version with the `skill` command):
 
   ```bash
-  gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
+  gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.16.0
   ```
 
-- **Manual copy**: put the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video) in your agent's Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/` and `assets/` together.
+- **Manual copy**: put the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.16.0/skills/roblox-style-video) in your agent's Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/` and `assets/` together.
 
 ### Official source
 

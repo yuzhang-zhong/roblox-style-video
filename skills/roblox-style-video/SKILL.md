@@ -6,7 +6,7 @@ description: |
   中文触发词包括 Roblox 视频生成、罗布乐思 R6 动画与竖屏分镜本地渲染、方块人竖屏短视频分镜、Obby 跑酷/Brookhaven/DOORS 与 Bacon Hair 小剧场、Luau 导出 Studio、眼神表演控制、防五指（防长五根人类手指）、防乐高积木凸点 C 型爪与 AI 视频防串味提示词。
 license: MIT
 metadata:
-  version: "1.15.0"
+  version: "1.16.0"
 ---
 
 # Roblox Style Video Skill

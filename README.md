@@ -41,13 +41,13 @@ Other ways to install:
   /plugin install roblox-style-video@roblox-style-video
   ```
 
-- **GitHub CLI**, pinned to the [v1.15.0 release](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0) (needs a `gh` version with the `skill` command):
+- **GitHub CLI**, pinned to the [v1.16.0 release](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.16.0) (needs a `gh` version with the `skill` command):
 
   ```bash
-  gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.15.0
+  gh skill install yuzhang-zhong/roblox-style-video roblox-style-video@v1.16.0
   ```
 
-- **Manual copy**: put the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.15.0/skills/roblox-style-video) in your agent's Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/` and `assets/` together.
+- **Manual copy**: put the [tagged Skill directory](https://github.com/yuzhang-zhong/roblox-style-video/tree/v1.16.0/skills/roblox-style-video) in your agent's Skills folder, keeping `SKILL.md`, `scripts/`, `references/`, `templates/` and `assets/` together.
 
 ### Official source
 
