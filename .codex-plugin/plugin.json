@@ -1,0 +1,45 @@
+{
+  "name": "roblox-style-video",
+  "version": "1.16.0",
+  "description": "Roblox video generation for R6/R15 blocky avatars: generate 9:16 shorts, storyboards, offline MP4/GIF animatics, I2V/T2V prompts, and anti-drift checks.",
+  "author": {
+    "name": "Yuzhang Zhong",
+    "url": "https://github.com/yuzhang-zhong"
+  },
+  "homepage": "https://github.com/yuzhang-zhong/roblox-style-video",
+  "repository": "https://github.com/yuzhang-zhong/roblox-style-video",
+  "license": "MIT",
+  "keywords": [
+    "codex-plugin",
+    "roblox",
+    "video-generation",
+    "storyboard",
+    "animatic",
+    "short-video"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Roblox Style Video",
+    "shortDescription": "Blocky R6/R15 avatar shorts, storyboards and offline MP4/GIF animatics",
+    "longDescription": "Turn a story idea into a 9:16 Roblox-style short: a shot-by-shot storyboard, a locked character spec, an offline MP4/GIF animatic rendered on your machine with Node.js and ffmpeg, and optional image-to-video or text-to-video prompts for Kling, Seedance, Hailuo, Wan or Runway. A drift checker flags prompts or renders that break the blocky look.",
+    "developerName": "Yuzhang Zhong",
+    "category": "Creative",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Use $roblox-style-video to generate an offline 9:16 Roblox-style MP4/GIF from my story, plus the storyboard, character lock, and optional I2V/T2V prompts."
+    ],
+    "brandColor": "#E11D48",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "screenshots": [
+      "./examples/obby-sky-run/assets/obby_sky_run.gif"
+    ],
+    "websiteURL": "https://github.com/yuzhang-zhong/roblox-style-video",
+    "privacyPolicyURL": "https://github.com/yuzhang-zhong/roblox-style-video/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/yuzhang-zhong/roblox-style-video/blob/main/LICENSE"
+  }
+}

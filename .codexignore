@@ -1,0 +1,12 @@
+# Local secrets and caches
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+
+# Render scratch
+.render_tmp/
+tmp/
