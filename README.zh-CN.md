@@ -289,6 +289,9 @@ npm run validate && npm run test:discovery && npm test
 **支持哪些视频模型？**
 可灵（Kling）、Seedance、即梦、海螺（Hailuo）、通义万相（Wan）和 Runway。Sora 已在 2026 年停止服务。Seedance 2.6（2026 年 12 月）一次最长能生成 30 秒，还自带声音，所以 `--engine seedance` 会多写一条覆盖整个故事的提示词。PixVerse V7（2026 年 12 月）能一次生成整段 15 秒分镜，手册里写了怎样把分镜时间码改成写在 V7 提示词里的时间标记（目前还没有专门的 pixverse 配置）。
 
+**需要很好的显卡，或者 MAGI-2 这类开源视频模型吗？**
+都不需要。本地渲染用 CPU 逐帧画，不用下载 AI 模型。MAGI-2 是 2026 年 12 月开放权重的视频模型，配置要求高得多：官方代码要 [8 张显存约 240 GB 的显卡](https://github.com/SandAI-org/MAGI-2)，官方列出的量化方案也要 80 GB 以上的卡。这个 Skill 没有 MAGI-2 的专门配置。如果你在别处用它生成视频，发布前先看[许可证](https://github.com/SandAI-org/MAGI-2/blob/main/LICENSE)：只要视频有收入，包括广告和打赏，就得先拿到 Sand.ai 的书面授权。
+
 **在别处看到同名的 Skill，是你做的吗？**
 只有来自 GitHub 上 `yuzhang-zhong/roblox-style-video` 的才是。2026 年 12 月，[JFrog 在 skills.sh 上发现了几千个假 Skill](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/)，不少直接用了热门 Skill 的名字，专门偷 Windows 电脑上的浏览器密码、加密钱包，还有 Steam 和 Roblox 的登录。那里的安装量再高也说明不了什么，装之前先看来源，已经装了的可以[比对一下](#官方来源)。
 
